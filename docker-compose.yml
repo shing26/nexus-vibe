@@ -197,6 +197,9 @@ services:
       # LLM_TIMEOUT may be much larger (local Ollama), and three such attempts
       # cannot fit inside the application's service read timeout.
       AI_LLM_TIMEOUT: ${AI_LLM_TIMEOUT:-30s}
+      # json_schema is the local default. Providers that only offer schema-less JSON
+      # (DeepSeek, ADR-0006) set this to json_object; repair-parse still guards output.
+      AI_LLM_RESPONSE_FORMAT: ${AI_LLM_RESPONSE_FORMAT:-json_schema}
       AI_SERVICE_KEY: ${AI_SERVICE_KEY:-}
       AI_MAX_CONTEXT_TOKENS: ${AI_MAX_CONTEXT_TOKENS:-12000}
       TZ: Asia/Shanghai
