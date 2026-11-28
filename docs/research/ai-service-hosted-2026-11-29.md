@@ -82,7 +82,8 @@ between 0.90 and 0.95 across two runs; read it as a range, not a point estimate.
 - Two runs on one day, 20 cases, one corpus. `deepseek-chat` is an alias: a direct probe
   against the provider answered with `"model":"deepseek-flash"`, while the service
   reports the configured name. The served variant can change without a deploy.
-- Cost is not computed here; the run used 21,682 tokens.
+- Cost is not computed here. The first run used 21,682 tokens (17,864 prompt + 3,818
+  completion); the verifier re-run used 21,552 (17,872 + 3,680).
 - The comparison with qwen is a 20-case corpus fit, not a distribution estimate, and
   the two models were not run on a held-out set.
 - It says nothing about availability: a provider outage now fails reviews where the
