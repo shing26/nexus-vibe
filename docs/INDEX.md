@@ -75,6 +75,7 @@ Each of these names the command or script that produced its numbers. Reproduce b
 | [ai-service-evidence-2026-11-28](research/ai-service-evidence-2026-11-28.md) | Evidence anchoring measured: 15/20 cases supply an accepted quote, 27 quotes accepted and 29 rejected, 1 timeout, and the reasons a rejected count is not a relevance score |
 | [ai-service-quality-2026-11-28](research/ai-service-quality-2026-11-28.md) | D1 prompt recovery: eight runs, the accepted prompt at score 0.90 / severity 0.90 / evidence 17/20, one regression against C, three rejected band-alignment runs and why evidence enforcement still waits |
 | [ai-service-cpu-smoke-2026-11-29](research/ai-service-cpu-smoke-2026-11-29.md) | The D1 image rolled into the CPU compose stack: prompt version live, but 1 of 3 fresh reviews returned 504 after three 60 s attempts, and the successes took 115–160 s |
+| [ai-service-hosted-2026-11-29](research/ai-service-hosted-2026-11-29.md) | The switch to DeepSeek: `json_object` passthrough, three fresh reviews in 1.9–5.4 s, a 20-case baseline at score 0.90 / severity 0.95 / p95 2.07 s, and the two lenient misses |
 
 ## Work items — `docs/tickets/`
 
