@@ -70,12 +70,41 @@ attempts at 183 s, payload 9 succeeded on attempt 2, payload 10 on attempt 3.
   it calls the same service endpoint with the same budget.
 - It says nothing about whether a 90 s attempt would rescue payload 8; that was not run.
 
+## Second attempt: 90 s × 2 (rejected)
+
+Option 1 was tried rather than argued about. `AI_LLM_TIMEOUT` was raised to 90 s,
+`AI_LLM_MAX_ATTEMPTS=2` was forwarded through compose, and the application read timeout
+was pinned to 200 s. Three more fresh payloads:
+
+| payload | status | seconds | `X-Prompt-Version` |
+|---|---|---:|---|
+| 11 | 200 | 145.3 | `c2992c58aed9` |
+| 12 | 504 `model_timeout` | 181.6 | `c2992c58aed9` |
+| 13 | 200 | 172.5 | `c2992c58aed9` |
+
+Ollama's own timings for two completed generations: 52.9 s for 146 tokens (2.74 tok/s)
+and 79.3 s for 134 tokens (1.68 tok/s). The slow cases are past 90 s per attempt, so a
+longer attempt only moves the retry later.
+
+Rejected because the failure rate is unchanged (one in three) and the successes are
+slower: 145 s and 172 s against the 60 s × 3 run's 115 s and 160 s. The arithmetic also
+rules out going further:
+
+- 2 × 90 s + backoff ≈ 181 s < 200 s, the most the application waits;
+- 3 × 90 s = 271 s > 200 s, so the application would time out first;
+- the 240 s review lease rules out stretching the application timeout further.
+
+No retry-preserving timeout split inside 200 s covers this provider's tail. The live
+stack stays on 60 s × 3.
+
 ## Options, not decided here
 
-1. `AI_LLM_TIMEOUT=90s` with `AI_LLM_MAX_ATTEMPTS=2` (worst case ≈181 s). The compose
-   file currently forwards the timeout but not the attempts value, so this needs a
-   compose change, not just `.env`.
-2. Keep the CPU provider for demos and accept an occasional 504. Not acceptable for a
-   review that must complete.
-3. Use a GPU or hosted provider for the local stack. That changes cost and latency
-   assumptions that ADR-0026 deliberately kept out of scope.
+1. Keep the CPU provider for demos and accept an occasional 504. A failed review is
+   re-dispatched after the lease, so this is delay, not data loss — but it is still a
+   user-visible wait.
+2. Use a GPU or hosted provider for the local stack. That changes the cost and latency
+   assumptions ADR-0026 deliberately kept out of scope, and it is the only option here
+   that changes the generation speed itself.
+3. Shorten the prompt. D1 is about three times C's length and prompt processing is part
+   of the per-attempt cost; this is a prompt-design round with its own quality gate, not
+   a timeout change.
