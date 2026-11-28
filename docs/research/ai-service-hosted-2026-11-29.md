@@ -65,11 +65,23 @@ Two cases miss, both by being one band too lenient:
 This is a new reference point, not a pass/fail gate: the model changed, so the qwen
 targets from D1 do not apply.
 
+## Independent re-run
+
+The verifier re-ran the same 20 cases twelve minutes later, after the dedup TTL, so the
+run could not be served from cache (`dedup hit=0`, `miss 28→48`). It measured score
+0.95, severity 0.95, evidence 17/20, invalid 0.00, repair 0.00, p50/p95
+1,517.7/1,848.8 ms.
+
+No case went from pass to fail. Four cases moved: `ignored-error` 6→5 (now inside its
+2–5 band), `hardcoded-secret` 4→3, `mutable-default` 5→3/high, and `loose-equality`
+8→9 (still outside its 2–6 band). So the same prompt and model produce score agreement
+between 0.90 and 0.95 across two runs; read it as a range, not a point estimate.
+
 ## What this does not prove
 
-- One run on one day. `deepseek-chat` is an alias: a direct probe against the provider
-  answered with `"model":"deepseek-flash"`, while the service reports the configured
-  name. The served variant can change without a deploy.
+- Two runs on one day, 20 cases, one corpus. `deepseek-chat` is an alias: a direct probe
+  against the provider answered with `"model":"deepseek-flash"`, while the service
+  reports the configured name. The served variant can change without a deploy.
 - Cost is not computed here; the run used 21,682 tokens.
 - The comparison with qwen is a 20-case corpus fit, not a distribution estimate, and
   the two models were not run on a held-out set.
