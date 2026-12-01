@@ -1,13 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { BookOpen, FileText, LogIn, LogOut, Mail, Menu, Moon, PenSquare, Search, Settings, Sun, User, UserPlus } from 'lucide-react';
+import { FileText, LogIn, LogOut, Mail, Menu, Moon, PenSquare, Search, Settings, Sun, User, UserPlus } from 'lucide-react';
 import { useAuthStore } from '../stores/authStore';
 import { useThemeStore } from '../stores/themeStore';
-import { ADR_INDEX_URL, DRILL_URL, LOADTEST_URL } from '../links';
 import CommandPalette from './CommandPalette';
 import LanguageToggle from './LanguageToggle';
-import { ExternalLink } from './ui/ExternalLink';
 
 interface NavbarProps {
   onOpenDrawer: () => void;
@@ -34,9 +32,7 @@ export default function Navbar({ onOpenDrawer }: NavbarProps) {
   const { dark, toggle } = useThemeStore();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [evidenceOpen, setEvidenceOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
-  const evidenceRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -65,24 +61,6 @@ export default function Navbar({ onOpenDrawer }: NavbarProps) {
       document.removeEventListener('mousedown', onMouseDown);
     };
   }, [menuOpen]);
-
-  // The evidence menu mirrors the footer's three outbound links; the footer keeps
-  // them too, so a reader who scrolls to the end never loses the path.
-  useEffect(() => {
-    if (!evidenceOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setEvidenceOpen(false);
-    };
-    const onMouseDown = (e: MouseEvent) => {
-      if (evidenceRef.current && !evidenceRef.current.contains(e.target as Node)) setEvidenceOpen(false);
-    };
-    document.addEventListener('keydown', onKeyDown);
-    document.addEventListener('mousedown', onMouseDown);
-    return () => {
-      document.removeEventListener('keydown', onKeyDown);
-      document.removeEventListener('mousedown', onMouseDown);
-    };
-  }, [evidenceOpen]);
 
   const submitSearch = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -141,39 +119,9 @@ export default function Navbar({ onOpenDrawer }: NavbarProps) {
           </div>
         </form>
 
-        {/* Right cluster: evidence, theme, language, new post, user menu */}
+        {/* Right cluster: theme, language, new post, user menu. Engineering
+            evidence stays in the clearly labelled footer section, not here. */}
         <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:ml-0">
-          <div className="relative" ref={evidenceRef}>
-            <button
-              type="button"
-              onClick={() => setEvidenceOpen((v) => !v)}
-              aria-label={t('common:evidence.title')}
-              aria-haspopup="menu"
-              aria-expanded={evidenceOpen}
-              className="press-feedback inline-flex items-center gap-1 rounded-md p-2 text-xs text-vibe-muted transition-colors hover:bg-vibe-card hover:text-vibe-text"
-            >
-              <BookOpen className="h-4 w-4" />
-              <span className="hidden xl:inline">{t('common:evidence.title')}</span>
-            </button>
-            {evidenceOpen && (
-              <div
-                role="menu"
-                aria-label={t('common:evidence.title')}
-                className="absolute right-0 top-9 z-50 flex w-56 flex-col gap-1 rounded-lg border border-vibe-border bg-vibe-card p-2 shadow-lg"
-              >
-                <ExternalLink href={ADR_INDEX_URL} title={t('common:footer.adrTitle')}>
-                  {t('common:footer.adrs')}
-                </ExternalLink>
-                <ExternalLink href={LOADTEST_URL} title={t('common:footer.loadtestTitle')}>
-                  {t('common:footer.loadtest')}
-                </ExternalLink>
-                <ExternalLink href={DRILL_URL} title={t('common:footer.drillTitle')}>
-                  {t('common:footer.drill')}
-                </ExternalLink>
-              </div>
-            )}
-          </div>
-
           {/* Theme is a top-bar control for everyone, signed in or not. The user
               menu no longer repeats it; one control, one place. */}
           <button

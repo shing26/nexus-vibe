@@ -79,7 +79,11 @@ function AgentTicker() {
   }, [active, severityLabel, status, t]);
 
   return (
-    <div className="border-b border-vibe-border bg-vibe-card">
+    <details className="border-b border-vibe-border bg-vibe-card">
+      <summary className="flex cursor-pointer items-center gap-2 px-4 py-2 text-[11px] text-vibe-muted transition-colors hover:text-vibe-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-vibe-accent sm:px-6 lg:px-8">
+        <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-vibe-success" />
+        {t('ticker.summary', { status })}
+      </summary>
       <div className="mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-8">
         <div className="flex min-w-0 items-center gap-3 py-2 font-mono text-[11px]">
           <span className="flex shrink-0 items-center gap-1.5 text-vibe-muted">
@@ -112,7 +116,7 @@ function AgentTicker() {
           <Radio className="hidden shrink-0 text-vibe-faint md:block" aria-hidden="true" />
         </div>
       </div>
-    </div>
+    </details>
   );
 }
 
@@ -131,17 +135,22 @@ export default function Footer() {
       <div className="mx-auto max-w-[1400px] px-4 py-6 sm:px-6 lg:px-8">
         <div className="flex flex-col items-center justify-between gap-3 sm:flex-row">
           <p className="text-xs text-vibe-muted">{t('footer.rights', { year: new Date().getFullYear() })}</p>
-          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
-            <ExternalLink href={ADR_INDEX_URL} title={t('footer.adrTitle')}>
-              {t('footer.adrs')}
-            </ExternalLink>
-            <ExternalLink href={LOADTEST_URL} title={t('footer.loadtestTitle')}>
-              {t('footer.loadtest')}
-            </ExternalLink>
-            <ExternalLink href={DRILL_URL} title={t('footer.drillTitle')}>
-              {t('footer.drill')}
-            </ExternalLink>
-          </div>
+          <details className="w-full text-left">
+            <summary className="cursor-pointer text-xs text-vibe-muted transition-colors hover:text-vibe-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vibe-accent">
+              {t('footer.evidenceSummary')}
+            </summary>
+            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
+              <ExternalLink href={ADR_INDEX_URL} title={t('footer.adrTitle')}>
+                {t('footer.adrs')}
+              </ExternalLink>
+              <ExternalLink href={LOADTEST_URL} title={t('footer.loadtestTitle')}>
+                {t('footer.loadtest')}
+              </ExternalLink>
+              <ExternalLink href={DRILL_URL} title={t('footer.drillTitle')}>
+                {t('footer.drill')}
+              </ExternalLink>
+            </div>
+          </details>
           <p className="text-[11px] text-vibe-faint">{t('footer.tagline')}</p>
         </div>
       </div>

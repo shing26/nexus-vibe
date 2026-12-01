@@ -57,10 +57,12 @@
       "drafts": "Drafts",
       "messages": "Messages",
       "settings": "Settings",
-      "auditQueue": "Audit Queue",
-      "dashboard": "Dashboard",
-      "agentLogs": "Agent Logs",
-      "admin": "Admin",
+      "auditQueue": "Human review queue",
+      "dashboard": "Overview",
+      "agentLogs": "Review activity",
+      "admin": "Maintenance",
+      "maintenance": "Maintenance tools",
+      "statusDetails": "Service status & recent reviews",
       "community": "Community",
       "mine": "Mine",
       "primaryAria": "Primary",
@@ -77,7 +79,7 @@
       "newPost": "New Post"
     },
     "pulse": {
-      "title": "System pulse",
+      "title": "Service status",
       "apiServing": "API serving",
       "probing": "probing…",
       "allNormal": "All capabilities normal",
@@ -106,7 +108,8 @@
       "sections": {
         "actions": "Actions",
         "channels": "Channels",
-        "posts": "Posts"
+        "posts": "Posts",
+        "maintenance": "Maintenance (admin)"
       },
       "footer": {
         "navigate": "navigate",
@@ -119,7 +122,7 @@
         "drafts": "My Drafts",
         "tags": "Hot Tags",
         "messages": "Messages",
-        "agentLogs": "Agent Logs",
+        "agentLogs": "Review activity (admin)",
         "settings": "Settings",
         "copyLink": "Copy link"
       },
@@ -127,6 +130,7 @@
         "create": "create",
         "login": "login",
         "console": "console",
+        "maintenance": "admin",
         "post": "post"
       }
     },
@@ -135,7 +139,8 @@
     },
     "footer": {
       "rights": "© {{year}} Nexus-Vibe. All rights reserved.",
-      "tagline": "Prompt studio · Multi-agent review · Gravity-ranked feed",
+      "tagline": "Publish code, get a review you can check.",
+      "evidenceSummary": "Engineering evidence · decisions, load test, failure drill",
       "adrTitle": "Architecture decision records",
       "loadtestTitle": "Async pool load test report",
       "drillTitle": "Failure drill, including what it cannot prove",
@@ -144,8 +149,9 @@
       "drill": "Observability drill"
     },
     "ticker": {
-      "label": "Agent review ticker",
-      "idle": "Agent fleet idle. Publish a post with code to trigger auto review.",
+      "label": "Review activity",
+      "summary": "Recent review activity · {{status}}",
+      "idle": "No reviews yet. Publish a post with code to request one.",
       "verified": "[{{time}}] {{reviewer}} verified post \"{{title}}\" · Post #{{id}} · Severity: {{severity}} · Status: {{status}}",
       "verifiedNoTitle": "[{{time}}] {{reviewer}} verified post #{{id}} · Severity: {{severity}} · Status: {{status}}",
       "status": {
@@ -264,22 +270,34 @@
       "hotHint": "Gravity-decay ranking: score fades as posts age",
       "latest": "Latest",
       "aiVerified": "AI Verified",
-      "debug": "Debug",
+      "debug": "Code ER",
       "prompts": "Prompts"
     },
     "tabNotes": {
       "hot": "Ranked by heat: more likes and replies rise, older posts sink.",
       "latest": "Newest first, straight by publish time.",
       "ai-verified": "Only posts with a completed AI review, highest score first.",
-      "debug": "Only the Debug channel — questions and troubleshooting live here.",
+      "debug": "Only the Code ER channel — questions and troubleshooting live here.",
       "prompts": "Only prompt posts — fork one and use it yourself."
     },
+    "startHere": {
+      "eyebrow": "START HERE",
+      "title": "Share code. Get a review you can check.",
+      "desc": "This is a developer community where posts with code blocks receive an asynchronous review. If the model is unavailable, the post waits instead of being published without a check.",
+      "browse": "Read the community feed",
+      "browseDesc": "Real posts, reviews and discussion — no account needed.",
+      "demo": "See what happens when AI fails",
+      "demoDesc": "Five short cases, no sign-in, nothing you write is published.",
+      "post": "Write a post with code",
+      "postDesc": "Sign in, paste a fenced code block, then watch the review arrive.",
+      "note": "The featured review below is a replay of one recorded real run. The failure demo uses scripted model output to exercise real handling code; no number on this page is a claim about model accuracy."
+    },
     "missionControl": {
-      "title": "Mission Control",
+      "title": "More ways to start",
       "hint": "Pick a mission to start",
       "missions": {
         "debug": {
-          "label": "Debug",
+          "label": "Code ER",
           "sub": "Post an error, the AI helps locate it"
         },
         "prompt": {
@@ -888,8 +906,8 @@
     "cancel": "Cancel"
   },
   "agentLogs": {
-    "title": "agent_logs — AI Agent Operations Console",
-    "subtitle": "Review trail from autonomous safety & code agents",
+    "title": "Review activity",
+    "subtitle": "Recorded outcomes for published posts, including failures and checks still pending",
     "stats": {
       "totalReviews": "Total Reviews",
       "approved": "Approved",
@@ -897,7 +915,7 @@
       "critical": "Critical",
       "high": "High Severity"
     },
-    "recentReviews": "Recent Reviews",
+    "recentReviews": "Recorded reviews",
     "entries": "{{n}} entries",
     "filteredByPost": "Post #{{id}} only",
     "filters": {
@@ -906,17 +924,17 @@
       "safetyCheck": "Safety Check"
     },
     "row": {
-      "fileTitle": "ai_review_log — Log Entry #{{id}}",
+      "fileTitle": "Review entry #{{id}}",
       "severity": "Severity:",
       "status": "Status:",
       "timestamp": "Timestamp:",
       "postRef": "Post #{{id}}"
     },
-    "failedToLoad": "Failed to load agent logs",
+    "failedToLoad": "Failed to load review activity",
     "unexpectedError": "An unexpected error occurred",
     "empty": {
-      "title": "No agent reviews yet",
-      "desc": "Reviews appear here after a post is published and an agent finishes checking it; posts with code blocks are scored first."
+      "title": "No reviews recorded yet",
+      "desc": "A review appears here after a post is published and checked; posts with code blocks are checked first."
     },
     "severityNames": {
       "low": "low",

@@ -10,7 +10,7 @@ import ShowcaseEntry from '../components/ShowcaseEntry';
 import { TheatreEntry } from './TheatrePage';
 import Pagination from '../components/Pagination';
 import Skeleton from '../components/Skeleton';
-import { GitFork, Terminal, Bug, Palette } from 'lucide-react';
+import { ArrowRight, BookOpen, GitFork, PenSquare, Terminal, Bug, Palette } from 'lucide-react';
 
 type Tab = 'hot' | 'latest' | 'ai-verified' | 'debug' | 'prompts';
 
@@ -18,7 +18,7 @@ type Tab = 'hot' | 'latest' | 'ai-verified' | 'debug' | 'prompts';
  * The home feed. Signed-in readers get one featured strip (a real, recorded
  * review), the tab row and the topic-row list — no channel grid, because the
  * sidebar is the single navigation surface for channels. Signed-out visitors
- * additionally see the Mission Control band.
+ * additionally see a short start-here path and a collapsed set of other entries.
  */
 export default function HomePage() {
   const { t } = useTranslation(['home', 'common', 'theatre']);
@@ -120,22 +120,60 @@ export default function HomePage() {
   return (
     <div className="mx-auto max-w-[1200px] space-y-6 px-4 py-6">
       <h1 className="sr-only">{t('home:srTitle')}</h1>
-      {/* Start-a-task strip — shown to signed-out visitors only. Four equal
-          cards with coloured icon tiles read as a template; one quiet strip of
-          four entries does the same job without competing with the feed. */}
       {!isAuthenticated && (
-        <section className="overflow-hidden rounded-lg border border-vibe-border bg-vibe-surface">
-          <h2 className="px-4 pt-3 text-xs text-vibe-faint">{t('home:missionControl.title')}</h2>
-          <div className="grid grid-cols-2 divide-vibe-border sm:grid-cols-4 sm:divide-x">
+        <section data-testid="start-here" className="overflow-hidden rounded-lg border border-vibe-border bg-vibe-surface">
+          <div className="border-b border-vibe-border px-4 py-3">
+            <p className="text-xs font-medium text-vibe-accent">{t('home:startHere.eyebrow')}</p>
+            <h2 className="mt-1 text-lg font-semibold text-vibe-text sm:text-xl">{t('home:startHere.title')}</h2>
+            <p className="mt-1 max-w-2xl text-sm leading-relaxed text-vibe-muted">{t('home:startHere.desc')}</p>
+          </div>
+          <div className="grid grid-cols-1 gap-px bg-vibe-border sm:grid-cols-3">
+            {[
+              { href: '#feed', label: t('home:startHere.browse'), desc: t('home:startHere.browseDesc'), icon: BookOpen },
+              { href: '/theatre', label: t('home:startHere.demo'), desc: t('home:startHere.demoDesc'), icon: Terminal },
+              { href: '/post/new', label: t('home:startHere.post'), desc: t('home:startHere.postDesc'), icon: PenSquare },
+            ].map((item) => {
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.href}
+                  to={item.href}
+                  className="group/start flex min-h-[64px] items-start gap-2.5 bg-vibe-surface px-4 py-3 transition-colors hover:bg-vibe-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-vibe-accent"
+                >
+                  <Icon className="mt-0.5 h-4 w-4 shrink-0 text-vibe-accent" aria-hidden="true" />
+                  <span className="min-w-0">
+                    <span className="block text-sm font-medium text-vibe-text">{item.label}</span>
+                    <span className="mt-0.5 block text-xs leading-snug text-vibe-muted">{item.desc}</span>
+                  </span>
+                  <ArrowRight className="ml-auto mt-0.5 h-3.5 w-3.5 shrink-0 text-vibe-faint transition-colors group-hover/start:text-vibe-text" aria-hidden="true" />
+                </Link>
+              );
+            })}
+          </div>
+          <p className="border-t border-vibe-border px-4 py-2 text-xs leading-relaxed text-vibe-faint">
+            {t('home:startHere.note')}
+          </p>
+        </section>
+      )}
+
+      {/* The remaining entry points are real community tasks, but they are not the
+          first thing a visitor needs. They stay one summary away, with all four
+          original destinations intact. */}
+      {!isAuthenticated && (
+        <details className="rounded-lg border border-vibe-border bg-vibe-surface">
+          <summary className="cursor-pointer px-4 py-2.5 text-xs text-vibe-muted transition-colors hover:text-vibe-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-vibe-accent">
+            {t('home:missionControl.title')}
+          </summary>
+          <div className="grid grid-cols-2 divide-vibe-border border-t border-vibe-border sm:grid-cols-4 sm:divide-x">
             {missions.map((m) => {
               const Icon = m.icon;
               return (
                 <Link
                   key={m.to}
                   to={m.to}
-                  className="group/mission flex items-start gap-2.5 p-3.5 transition-colors hover:bg-vibe-card"
+                  className="group/mission flex items-start gap-2.5 p-3.5 transition-colors hover:bg-vibe-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-vibe-accent"
                 >
-                  <Icon className="mt-0.5 h-4 w-4 shrink-0 text-vibe-faint transition-colors group-hover/mission:text-vibe-text" />
+                  <Icon className="mt-0.5 h-4 w-4 shrink-0 text-vibe-faint transition-colors group-hover/mission:text-vibe-text" aria-hidden="true" />
                   <div className="min-w-0">
                     <p className="text-sm font-medium text-vibe-text">{m.label}</p>
                     <p className="mt-0.5 text-xs leading-snug text-vibe-muted">{m.sub}</p>
@@ -144,7 +182,7 @@ export default function HomePage() {
               );
             })}
           </div>
-        </section>
+        </details>
       )}
 
       {/* The featured strip: one real, recorded review — the product's claim,
@@ -160,7 +198,7 @@ export default function HomePage() {
 
       {/* Underline tabs — a bottom border per tab, the active one carries the
           text-color rail, nothing else moves. */}
-      <div className="flex flex-wrap items-center gap-1 border-b border-vibe-border">
+      <div id="feed" className="flex flex-wrap items-center gap-1 border-b border-vibe-border scroll-mt-16">
         {(['hot', 'latest', 'ai-verified', 'debug', 'prompts'] as Tab[]).map((key) => (
           <button
             key={key}
