@@ -1,5 +1,5 @@
 ﻿import { Link, useLocation } from 'react-router-dom';
-import { Activity, FileText, LayoutDashboard, Library, Mail, Settings, ShieldCheck, Tag, User } from 'lucide-react';
+import { Activity, FileText, LayoutDashboard, Library, Mail, Settings, ShieldCheck, Tag, User, Wrench } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '../stores/authStore';
@@ -99,16 +99,41 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
       )}
 
       {isAdmin && (
-        <>
-          <p className={sectionClass + ' pt-4'}>{t('common:nav.admin')}</p>
-          {row('/admin/audit', ShieldCheck, t('common:nav.auditQueue'), location.pathname === '/admin/audit')}
-          {row('/admin/dashboard', LayoutDashboard, t('common:nav.dashboard'), location.pathname === '/admin/dashboard')}
-          {row('/agent-logs', Activity, t('common:nav.agentLogs'), location.pathname.startsWith('/agent-logs'))}
-        </>
+        <details className="mx-2 mt-2">
+          <summary
+            title={t('common:nav.maintenance')}
+            aria-label={t('common:nav.maintenance')}
+            className={itemClass(false) + ' group cursor-pointer'}
+          >
+            <Wrench className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span className={labelClass}>{t('common:nav.maintenance')}</span>
+            {railTip(t('common:nav.maintenance'))}
+          </summary>
+          <div className="mt-1 flex flex-col gap-1 border-t border-vibe-border pt-1">
+            {row('/admin/audit', ShieldCheck, t('common:nav.auditQueue'), location.pathname === '/admin/audit')}
+            {row('/admin/dashboard', LayoutDashboard, t('common:nav.dashboard'), location.pathname === '/admin/dashboard')}
+            {row('/agent-logs', Activity, t('common:nav.agentLogs'), location.pathname.startsWith('/agent-logs'))}
+          </div>
+        </details>
       )}
 
-      <SystemPulse />
-      <SidebarReviews />
+      {/* Live probes are an operator aid, not a reader task: one collapsed row
+          keeps them reachable while the channel list stays quiet by default. */}
+      <details className="mx-2 mt-2">
+        <summary
+          title={t('common:nav.statusDetails')}
+          aria-label={t('common:nav.statusDetails')}
+          className={itemClass(false) + ' group cursor-pointer'}
+        >
+          <Activity className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className={labelClass}>{t('common:nav.statusDetails')}</span>
+          {railTip(t('common:nav.statusDetails'))}
+        </summary>
+        <div className="border-t border-vibe-border pt-1">
+          <SystemPulse />
+          <SidebarReviews />
+        </div>
+      </details>
     </nav>
   );
 }

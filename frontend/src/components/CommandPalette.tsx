@@ -58,6 +58,7 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
   const { t } = useTranslation('common');
   const navigate = useNavigate();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const isAdmin = useAuthStore((s) => s.user?.role === 'ADMIN');
   const addToast = useToastStore((s) => s.addToast);
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState(0);
@@ -158,14 +159,6 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
       run: () => navigate('/user/messages'),
     },
     {
-      id: 'agent-logs',
-      label: t('palette.items.agentLogs'),
-      hint: t('palette.hints.console'),
-      icon: Activity,
-      section: t('palette.sections.actions'),
-      run: () => navigate('/agent-logs'),
-    },
-    {
       id: 'settings',
       label: t('palette.items.settings'),
       icon: Settings,
@@ -173,6 +166,19 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
       run: () => navigate('/user/settings'),
     },
   ];
+
+  // Operator destinations sit in their own section and are only offered to an
+  // admin. The route guard still owns enforcement; this is presentation only.
+  const maintenanceActions: PaletteItem[] = isAdmin
+    ? [{
+        id: 'agent-logs',
+        label: t('palette.items.agentLogs'),
+        hint: t('palette.hints.maintenance'),
+        icon: Activity,
+        section: t('palette.sections.maintenance'),
+        run: () => navigate('/agent-logs'),
+      }]
+    : [];
 
   const channelItems: PaletteItem[] = channels.map((ch) => ({
     id: 'channel-' + ch.slug,
@@ -200,19 +206,21 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
     },
   }));
 
-  const visibleActions = baseActions.filter((a) => {
+  const matchesQuery = (a: PaletteItem) => {
     const q = query.trim().toLowerCase();
     if (!q) return true;
     return a.label.toLowerCase().includes(q) || a.hint?.toLowerCase().includes(q);
-  });
+  };
+  const visibleActions = baseActions.filter(matchesQuery);
+  const visibleMaintenance = maintenanceActions.filter(matchesQuery);
 
   const items: PaletteItem[] = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) {
-      return [...channelItems, ...visibleActions];
+      return [...channelItems, ...visibleActions, ...visibleMaintenance];
     }
-    return [...postItems, ...channelItems.filter((c) => c.label.toLowerCase().includes(q) || c.hint!.toLowerCase().includes(q)), ...visibleActions];
-  }, [query, channelItems, postItems, visibleActions]);
+    return [...postItems, ...channelItems.filter((c) => c.label.toLowerCase().includes(q) || c.hint!.toLowerCase().includes(q)), ...visibleActions, ...visibleMaintenance];
+  }, [query, channelItems, postItems, visibleActions, visibleMaintenance]);
 
   // `useSecondary` is the modifier state at the keystroke. A row without a
   // secondary still runs its primary action, so the modifier is never dead.
