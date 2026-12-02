@@ -32,7 +32,8 @@ const PAGE_SIZE = 50;
 
 /** The queue rows the admin endpoint serves; this page only needs to count them. */
 interface PendingPostRow {
-  id: number;
+  /** Long on the server, serialized as a string by JacksonConfig. */
+  id: string;
   title: string;
   status: number;
 }
@@ -223,7 +224,7 @@ export default function PostFlowPage() {
                 title={t('flow:how.steps.safety.title')}
                 desc={t('flow:how.steps.safety.desc')}
                 reads={t('flow:how.steps.safety.reads')}
-                badge={t('flow:how.badge.publish')}
+                badge={t('flow:how.badge.safety')}
               />
               <FlowStep
                 index={3}

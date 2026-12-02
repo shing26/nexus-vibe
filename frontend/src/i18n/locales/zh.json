@@ -1173,6 +1173,7 @@
       "reviewNote": "这一栏不决定发布。它记录的是帖子上线之后的结果，不会改变帖子的发布状态。",
       "badge": {
         "publish": "提交时",
+        "safety": "提交时 + 异步",
         "held": "仅在扣下时",
         "after": "发布之后"
       },
@@ -1184,18 +1185,18 @@
         },
         "safety": {
           "title": "安全门",
-          "desc": "发布前先做敏感词扫描和模型安全分类，决定帖子能否出现在信息流里。",
-          "reads": "安全结论 → 新行的 status"
+          "desc": "提交时同步执行敏感词扫描与模型健康判断；帖子落库后，模型安全分类异步执行，仍可把帖子转为待审核或已驳回。",
+          "reads": "提交时 DFA · 入队时模型健康 · 异步分类 → status 2 或 3"
         },
         "publish": {
           "title": "发布判定",
-          "desc": "干净 → 已发布；命中 critical 敏感词、被判 harmful/spam，或模型不可用 → 扣下等人工。",
-          "reads": "status 1 = 已发布 · 2 = 待审核"
+          "desc": "没有被任何检查扣下的帖子保持已发布。提交时命中 critical 敏感词或模型不可用 → 转待审核；异步安全分类还可能把帖子转为待审核（提示注入或模型输出不可用）或直接驳回（harmful/spam）。",
+          "reads": "status 1 已发布 · 2 待审核 · 3 已驳回"
         },
         "human": {
           "title": "人工审核",
-          "desc": "若被扣下，管理员放行（已发布）或驳回（已驳回）。没有别的路径能把待审帖变成已发布。",
-          "reads": "POST /admin/audit/{id} → status 1 或 3"
+          "desc": "被扣下的帖子，人工可放行（已发布）或驳回（已驳回）；由 pending-llm 标记扣下的帖子在模型恢复后还会被对账任务自动复检，可能自动放行。",
+          "reads": "POST /admin/audit/{id} → status 1 或 3 · 对账可把 2 自动恢复为 1"
         },
         "review": {
           "title": "AI 评审",
@@ -1232,8 +1233,8 @@
       "evidenceScore": "{{score}}/100",
       "evidenceNoScore": "评审完成但没有分数",
       "noEvidence": "这篇帖子没有可用的评审证据记录。",
-      "heldHint": "帖子被安全门扣下，正在等待人工决定。",
-      "rejectedHint": "帖子在人工审核中被驳回，不会出现在信息流里。",
+      "heldHint": "帖子被安全门扣下，等待人工决定；模型恢复后也可能被自动复检放行。",
+      "rejectedHint": "帖子被驳回（人工审核或安全分类），不会出现在信息流里。",
       "notRecordedHint": "这篇帖子还没有 AI 评审记录。",
       "reviewPendingHint": "AI 评审正在进行。帖子已经发布。",
       "reviewedHint": "评审已完成，分数与严重度记录在帖子上。",
@@ -1250,7 +1251,7 @@
     "sources": {
       "title": "这些状态从哪来",
       "postStatus": "帖子状态",
-      "postStatusValue": "GET /posts?userId=… 行内 status · 1 已发布，2 待审核，3 已驳回",
+      "postStatusValue": "GET /posts?userId=… 行内 status · 1 已发布，2 待审核，3 已驳回（提交时设定，之后也可能由异步安全分类或人工改变）",
       "reviewState": "AI 评审状态",
       "reviewStateValue": "GET /posts?userId=… 行内 aiReviewed · 0 未评审，1 已评审，2 评审中，3 评审失败",
       "reviewEvidence": "评审证据",

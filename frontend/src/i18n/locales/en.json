@@ -1173,6 +1173,7 @@
       "reviewNote": "This lane never gates publishing. It records a result on a post that is already live.",
       "badge": {
         "publish": "at submit",
+        "safety": "at submit, then async",
         "held": "only if held",
         "after": "after publish"
       },
@@ -1184,18 +1185,18 @@
         },
         "safety": {
           "title": "Safety gate",
-          "desc": "A sensitive-word scan and the model safety check decide whether the post may appear in the feed.",
-          "reads": "safety verdict → status on the new row"
+          "desc": "The sensitive-word scan runs synchronously at submit, alongside the model-health gate. After the row is written, the model safety classification runs asynchronously and can still move the post to pending review or rejected.",
+          "reads": "DFA at submit · model health at enqueue · async verdict → status 2 or 3"
         },
         "publish": {
           "title": "Publish decision",
-          "desc": "Clean → published. A critical phrase, a harmful or spam verdict, or an unavailable model → held for a human.",
-          "reads": "status 1 = published · 2 = held"
+          "desc": "A post that no check holds stays published. Critical sensitive words or an unavailable model at submit put it in the human queue; the async safety classification can also hold it (prompt injection or unusable output) or reject it (harmful, spam).",
+          "reads": "status 1 published · 2 held · 3 rejected"
         },
         "human": {
           "title": "Human review",
-          "desc": "If held, an admin approves (published) or rejects (rejected). Nothing else moves a held post.",
-          "reads": "POST /admin/audit/{id} → status 1 or 3"
+          "desc": "If held, a human can approve (published) or reject (rejected). Posts held by the pending-llm marker are also re-checked by the reconcile task when the model recovers, and may be released automatically.",
+          "reads": "POST /admin/audit/{id} → status 1 or 3 · reconcile can restore 2 → 1"
         },
         "review": {
           "title": "AI review",
@@ -1232,8 +1233,8 @@
       "evidenceScore": "{{score}}/100",
       "evidenceNoScore": "completed without a score",
       "noEvidence": "No review evidence row is available for this post.",
-      "heldHint": "The post is held at the safety gate and waits for a human decision.",
-      "rejectedHint": "The post was rejected at human review and is not visible in the feed.",
+      "heldHint": "The post is held at the safety gate; it waits for a human decision or for an automatic re-check when the model recovers.",
+      "rejectedHint": "The post was rejected — by a human decision or by the safety classification — and is not visible in the feed.",
       "notRecordedHint": "No AI review has been recorded for this post.",
       "reviewPendingHint": "The AI review is running. The post is already published.",
       "reviewedHint": "The review completed; its score and severity are recorded on the post.",
@@ -1250,7 +1251,7 @@
     "sources": {
       "title": "Where these states come from",
       "postStatus": "Post status",
-      "postStatusValue": "GET /posts?userId=… row status · 1 active, 2 pending review, 3 rejected",
+      "postStatusValue": "GET /posts?userId=… row status · 1 active, 2 pending review, 3 rejected (set at submit, then by async safety or a human)",
       "reviewState": "AI review state",
       "reviewStateValue": "GET /posts?userId=… row aiReviewed · 0 not reviewed, 1 reviewed, 2 reviewing, 3 failed",
       "reviewEvidence": "Review evidence",
