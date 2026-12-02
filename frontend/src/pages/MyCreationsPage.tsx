@@ -9,6 +9,7 @@ import { useAuthStore } from '../stores/authStore';
 import { AI_REVIEW } from '../lib/postStatus';
 import { timeAgo } from '../lib/time';
 import Skeleton from '../components/Skeleton';
+import { PostStateBadges } from '../components/PostCard';
 import type { PageResponse, PostPageVo } from '../types/post';
 
 const DRAFT_KEY = 'nexus_vibe_drafts';
@@ -34,6 +35,8 @@ interface Creation {
   time: string;
   score: number | null;
   deviceOnly: boolean;
+  /** The server row behind a creation; drafts have none. */
+  post: PostPageVo | null;
 }
 
 function readDrafts(): Draft[] {
@@ -59,6 +62,7 @@ function toCreation(post: PostPageVo): Creation {
       ? Math.round(post.aiReviewScore * 10)
       : null,
     deviceOnly: false,
+    post,
   };
 }
 
@@ -72,6 +76,7 @@ function draftToCreation(draft: Draft): Creation {
     time: draft.updatedAt,
     score: null,
     deviceOnly: true,
+    post: null,
   };
 }
 
@@ -201,6 +206,10 @@ export default function MyCreationsPage() {
                           <span className="rounded-full border border-vibe-border bg-vibe-card px-1.5 py-0.5 text-[11px] text-vibe-muted">
                             {t('kind.' + creation.kind)}
                           </span>
+                          {/* Same rows and the same mapping as the author profile:
+                              a held or rejected post must not look like an ordinary
+                              one here either. Drafts have no server row. */}
+                          {creation.post && <PostStateBadges post={creation.post} />}
                           {creation.deviceOnly && (
                             <span className="text-[11px] text-vibe-faint">{t('deviceOnly')}</span>
                           )}

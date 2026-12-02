@@ -28,6 +28,7 @@ const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 const MessagesPage = lazy(() => import('./pages/MessagesPage'));
 const DraftsPage = lazy(() => import('./pages/DraftsPage'));
 const MyCreationsPage = lazy(() => import('./pages/MyCreationsPage'));
+const PostFlowPage = lazy(() => import('./pages/PostFlowPage'));
 const TagsPage = lazy(() => import('./pages/TagsPage'));
 const AuditPage = lazy(() => import('./pages/AuditPage'));
 const AgentLogsPage = lazy(() => import('./pages/AgentLogsPage'));
@@ -99,6 +100,7 @@ export default function App() {
                   <Route path="user/messages" element={<ErrorBoundary section="messages"><MessagesPage /></ErrorBoundary>} />
                   <Route path="drafts" element={<ErrorBoundary section="drafts"><DraftsPage /></ErrorBoundary>} />
                   <Route path="creations" element={<ErrorBoundary section="my creations"><MyCreationsPage /></ErrorBoundary>} />
+                  <Route path="flow" element={<ErrorBoundary section="the post flow"><PostFlowPage /></ErrorBoundary>} />
                 </Route>
               </Route>
               <Route path="/" element={<AdminLayout />}>

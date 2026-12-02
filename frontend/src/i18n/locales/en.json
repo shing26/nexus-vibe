@@ -54,6 +54,7 @@
       "tagsAria": "Hot Tags",
       "myPosts": "My Posts",
       "myCreations": "My Creations",
+      "flow": "Post flow",
       "drafts": "Drafts",
       "messages": "Messages",
       "settings": "Settings",
@@ -1158,6 +1159,106 @@
       "writes": "write endpoints"
     },
     "railSource": "Numbers from one real replay on this machine"
+  },
+  "flow": {
+    "title": "Post flow",
+    "subtitle": "One post from submission through the safety gate, publication, human review and AI review — every state read from fields the forum already serves.",
+    "newPost": "Write a post",
+    "myCreations": "My creations",
+    "notAGate": "Publishing is decided by the safety gate. AI review runs after a post is already published, and a failed review never makes the post unpublished.",
+    "how": {
+      "title": "How a post travels",
+      "publishLane": "Publishing · decided at submit",
+      "reviewLane": "AI review · after publish",
+      "reviewNote": "This lane never gates publishing. It records a result on a post that is already live.",
+      "badge": {
+        "publish": "at submit",
+        "held": "only if held",
+        "after": "after publish"
+      },
+      "steps": {
+        "submit": {
+          "title": "Submit",
+          "desc": "The post is written to the database; the response returns its id and starting status.",
+          "reads": "POST /posts → { postId, status }"
+        },
+        "safety": {
+          "title": "Safety gate",
+          "desc": "A sensitive-word scan and the model safety check decide whether the post may appear in the feed.",
+          "reads": "safety verdict → status on the new row"
+        },
+        "publish": {
+          "title": "Publish decision",
+          "desc": "Clean → published. A critical phrase, a harmful or spam verdict, or an unavailable model → held for a human.",
+          "reads": "status 1 = published · 2 = held"
+        },
+        "human": {
+          "title": "Human review",
+          "desc": "If held, an admin approves (published) or rejects (rejected). Nothing else moves a held post.",
+          "reads": "POST /admin/audit/{id} → status 1 or 3"
+        },
+        "review": {
+          "title": "AI review",
+          "desc": "Runs asynchronously on a published post with reviewable content and records its own result.",
+          "reads": "aiReviewed 0 not recorded · 2 reviewing · 1 reviewed · 3 failed"
+        }
+      }
+    },
+    "summary": {
+      "published": "Published",
+      "held": "Held",
+      "rejected": "Rejected"
+    },
+    "stage": {
+      "held": "Held for human review",
+      "rejected": "Rejected",
+      "publishedReviewNotRecorded": "Published · no AI review recorded",
+      "publishedReviewing": "Published · AI review running",
+      "publishedReviewed": "Published · AI review complete",
+      "publishedReviewFailed": "Published · AI review failed",
+      "publishedReviewUnknown": "Published · AI review state unknown",
+      "unknown": "Unknown state"
+    },
+    "posts": {
+      "title": "Your posts on this flow",
+      "subtitle": "Newest first, including posts only you can see. Each row reads status and aiReviewed from the author view of the post list.",
+      "loadingAria": "Loading the post flow",
+      "empty": "No posts yet. Write one and it will appear here at the safety gate.",
+      "error": "Could not load your posts.",
+      "retry": "Retry",
+      "open": "Open post",
+      "justSubmitted": "You just submitted this post.",
+      "evidence": "Review evidence",
+      "evidenceScore": "{{score}}/100",
+      "evidenceNoScore": "completed without a score",
+      "noEvidence": "No review evidence row is available for this post.",
+      "heldHint": "The post is held at the safety gate and waits for a human decision.",
+      "rejectedHint": "The post was rejected at human review and is not visible in the feed.",
+      "notRecordedHint": "No AI review has been recorded for this post.",
+      "reviewPendingHint": "The AI review is running. The post is already published.",
+      "reviewedHint": "The review completed; its score and severity are recorded on the post.",
+      "reviewFailedHint": "The AI review failed; the post stays published while the backend retries it.",
+      "unknownHint": "This post cannot be placed on the flow from the fields the API returned."
+    },
+    "admin": {
+      "title": "Human review queue",
+      "waiting": "{{count}} posts are waiting for a human decision.",
+      "empty": "The human review queue is empty.",
+      "error": "Could not read the review queue.",
+      "open": "Open the review queue"
+    },
+    "sources": {
+      "title": "Where these states come from",
+      "postStatus": "Post status",
+      "postStatusValue": "GET /posts?userId=… row status · 1 active, 2 pending review, 3 rejected",
+      "reviewState": "AI review state",
+      "reviewStateValue": "GET /posts?userId=… row aiReviewed · 0 not reviewed, 1 reviewed, 2 reviewing, 3 failed",
+      "reviewEvidence": "Review evidence",
+      "reviewEvidenceValue": "GET /agent-logs/user/{id} → score, severity, reviewedAt",
+      "heldQueue": "Human review queue",
+      "heldQueueValue": "GET /admin/pending-posts (admins only)",
+      "note": "This page makes no other calls and invents no state values. It does not show live progress: the API has no streaming endpoint."
+    }
   },
   "creations": {
     "title": "My Creations",
