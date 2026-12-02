@@ -1233,7 +1233,7 @@
       "evidenceScore": "{{score}}/100",
       "evidenceNoScore": "评审完成但没有分数",
       "noEvidence": "这篇帖子没有可用的评审证据记录。",
-      "heldHint": "帖子被安全门扣下，等待人工决定；模型恢复后也可能被自动复检放行。",
+      "heldHint": "帖子被安全门扣下。因模型不可用（pending-llm 标记）被扣下的帖子，会在模型恢复后由对账任务自动复检，可能自动放行；因其他原因被扣下的仍需人工处理。",
       "rejectedHint": "帖子被驳回（人工审核或安全分类），不会出现在信息流里。",
       "notRecordedHint": "这篇帖子还没有 AI 评审记录。",
       "reviewPendingHint": "AI 评审正在进行。帖子已经发布。",

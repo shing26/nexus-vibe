@@ -1233,7 +1233,7 @@
       "evidenceScore": "{{score}}/100",
       "evidenceNoScore": "completed without a score",
       "noEvidence": "No review evidence row is available for this post.",
-      "heldHint": "The post is held at the safety gate; it waits for a human decision or for an automatic re-check when the model recovers.",
+      "heldHint": "The post is held at the safety gate. If it was held because the model was unavailable (the pending-llm marker), the reconcile task re-checks it and may release it automatically when the model recovers; posts held for any other reason still wait for a human.",
       "rejectedHint": "The post was rejected — by a human decision or by the safety classification — and is not visible in the feed.",
       "notRecordedHint": "No AI review has been recorded for this post.",
       "reviewPendingHint": "The AI review is running. The post is already published.",
