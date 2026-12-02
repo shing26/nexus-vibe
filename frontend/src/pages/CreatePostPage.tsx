@@ -257,7 +257,10 @@ export default function CreatePostPage() {
         // The post was held for moderation, not published — success-colored
         // relief for a warning event read as "it went through fine".
         addToast(t("heldForReview"), "info");
-        navigate(isAdmin ? "/admin/audit" : "/", { replace: true });
+        // A held post is invisible in the feed, so send its author to the flow
+        // view where it is shown at the safety gate instead of dumping them on
+        // the home page with no way to find it.
+        navigate(isAdmin ? "/admin/audit" : "/flow?post=" + res.data.data.postId, { replace: true });
       } else {
         addToast(t("published"), "success");
         navigate("/post/" + res.data.data.postId);

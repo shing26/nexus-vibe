@@ -54,6 +54,7 @@
       "tagsAria": "热门标签",
       "myPosts": "我的帖子",
       "myCreations": "创作物库",
+      "flow": "投稿流程",
       "drafts": "草稿",
       "messages": "消息",
       "settings": "设置",
@@ -1158,6 +1159,107 @@
       "writes": "个写接口"
     },
     "railSource": "数据来自本机管线的一次实测回放"
+  },
+  "flow": {
+    "title": "投稿流程",
+    "subtitle": "一篇帖子从提交、通过安全门、发布、人工审核到 AI 评审的完整去向——每一项都读论坛已有的真实字段。",
+    "newPost": "写一篇",
+    "myCreations": "我的创作",
+    "notAGate": "发布与否只由安全门决定。AI 评审在帖子已经发布之后才异步进行；评审失败不会让帖子变成未发布。",
+    "how": {
+      "title": "一篇帖子怎么走",
+      "publishLane": "发布 · 提交时决定",
+      "reviewLane": "AI 评审 · 发布之后",
+      "reviewNote": "这一栏不决定发布。它记录的是帖子上线之后的结果，不会改变帖子的发布状态。",
+      "badge": {
+        "publish": "提交时",
+        "safety": "提交时 + 异步",
+        "held": "仅在扣下时",
+        "after": "发布之后"
+      },
+      "steps": {
+        "submit": {
+          "title": "提交",
+          "desc": "帖子写入数据库，响应返回帖子 id 和初始状态。",
+          "reads": "POST /posts → { postId, status }"
+        },
+        "safety": {
+          "title": "安全门",
+          "desc": "提交时同步执行敏感词扫描与模型健康判断；帖子落库后，模型安全分类异步执行，仍可把帖子转为待审核或已驳回。",
+          "reads": "提交时 DFA · 入队时模型健康 · 异步分类 → status 2 或 3"
+        },
+        "publish": {
+          "title": "发布判定",
+          "desc": "没有被任何检查扣下的帖子保持已发布。提交时命中 critical 敏感词或模型不可用 → 转待审核；异步安全分类还可能把帖子转为待审核（提示注入或模型输出不可用）或直接驳回（harmful/spam）。",
+          "reads": "status 1 已发布 · 2 待审核 · 3 已驳回"
+        },
+        "human": {
+          "title": "人工审核",
+          "desc": "被扣下的帖子，人工可放行（已发布）或驳回（已驳回）；由 pending-llm 标记扣下的帖子在模型恢复后还会被对账任务自动复检，可能自动放行。",
+          "reads": "POST /admin/audit/{id} → status 1 或 3 · 对账可把 2 自动恢复为 1"
+        },
+        "review": {
+          "title": "AI 评审",
+          "desc": "只对已发布且内容可评审的帖子异步执行，记录自己的结果。",
+          "reads": "aiReviewed 0 未评审 · 2 评审中 · 1 已评审 · 3 评审失败"
+        }
+      }
+    },
+    "summary": {
+      "published": "已发布",
+      "held": "待审核",
+      "rejected": "已驳回"
+    },
+    "stage": {
+      "held": "已扣下，待人工审核",
+      "rejected": "已驳回",
+      "publishedReviewNotRecorded": "已发布 · 暂无 AI 评审记录",
+      "publishedReviewing": "已发布 · AI 评审中",
+      "publishedReviewed": "已发布 · AI 评审完成",
+      "publishedReviewFailed": "已发布 · AI 评审失败",
+      "publishedReviewUnknown": "已发布 · 评审状态未知",
+      "unknown": "未知状态"
+    },
+    "posts": {
+      "title": "你的帖子在这条流程上的位置",
+      "subtitle": "按最新排序，包含只有你能看到的帖子。每行读取作者视角帖子列表里的 status 与 aiReviewed。",
+      "loadingAria": "正在加载投稿流程",
+      "empty": "还没有帖子。写一篇，它就会出现在安全门这里。",
+      "error": "帖子加载失败。",
+      "retry": "重试",
+      "open": "打开帖子",
+      "justSubmitted": "你刚刚提交了这篇帖子。",
+      "evidence": "评审证据",
+      "evidenceScore": "{{score}}/100",
+      "evidenceNoScore": "评审完成但没有分数",
+      "noEvidence": "这篇帖子没有可用的评审证据记录。",
+      "heldHint": "帖子被安全门扣下。因模型不可用（pending-llm 标记）被扣下的帖子，会在模型恢复后由对账任务自动复检，可能自动放行；因其他原因被扣下的仍需人工处理。",
+      "rejectedHint": "帖子被驳回（人工审核或安全分类），不会出现在信息流里。",
+      "notRecordedHint": "这篇帖子还没有 AI 评审记录。",
+      "reviewPendingHint": "AI 评审正在进行。帖子已经发布。",
+      "reviewedHint": "评审已完成，分数与严重度记录在帖子上。",
+      "reviewFailedHint": "AI 评审失败；帖子仍是已发布状态，后端会自动重试评审。",
+      "unknownHint": "按接口返回的字段无法确定这篇帖子的阶段。"
+    },
+    "admin": {
+      "title": "人工审核队列",
+      "waiting": "{{count}} 篇帖子在等人工决定。",
+      "empty": "人工审核队列为空。",
+      "error": "审核队列读取失败。",
+      "open": "打开审核队列"
+    },
+    "sources": {
+      "title": "这些状态从哪来",
+      "postStatus": "帖子状态",
+      "postStatusValue": "GET /posts?userId=… 行内 status · 1 已发布，2 待审核，3 已驳回（提交时设定，之后也可能由异步安全分类或人工改变）",
+      "reviewState": "AI 评审状态",
+      "reviewStateValue": "GET /posts?userId=… 行内 aiReviewed · 0 未评审，1 已评审，2 评审中，3 评审失败",
+      "reviewEvidence": "评审证据",
+      "reviewEvidenceValue": "GET /agent-logs/user/{id} → score、severity、reviewedAt",
+      "heldQueue": "人工审核队列",
+      "heldQueueValue": "GET /admin/pending-posts（仅管理员）",
+      "note": "本页不发其他请求，也不自造状态值；它不展示实时进度，因为接口没有流式端点。"
+    }
   },
   "creations": {
     "title": "创作物库",
