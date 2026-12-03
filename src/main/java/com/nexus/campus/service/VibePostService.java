@@ -33,7 +33,13 @@ public interface VibePostService {
 
     boolean approvePost(Long postId);
 
-    boolean rejectPost(Long postId);
+    /**
+     * Rejects the post and stores the last rejection. {@code reason} may be null
+     * (the compatibility endpoint has no body), in which case the column is
+     * cleared and the author's view falls back to the safety classification.
+     * {@code operatorId} is the admin who performed the rejection.
+     */
+    boolean rejectPost(Long postId, String reason, Long operatorId);
 
     PageResult<PostPageVo> getActivePosts(int page, int size);
 

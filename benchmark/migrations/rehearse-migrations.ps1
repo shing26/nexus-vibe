@@ -100,6 +100,7 @@ $shapeByNumber = @{
     '0007' = @('column:vibe_post.review_attempts', 'column:vibe_post.review_lock_until', 'column:vibe_post.review_owner')
     '0008' = @('column:ai_review_log.comment_id', 'index:idx_ai_review_log_comment')
     '0009' = @('column:vibe_comment.sentiment')
+    '0010' = @('column:vibe_post.reject_reason', 'column:vibe_post.rejected_at', 'column:vibe_post.rejected_by')
 }
 foreach ($mig in $migrations) {
     if (-not $shapeByNumber[$mig.number]) {

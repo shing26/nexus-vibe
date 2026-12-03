@@ -28,6 +28,9 @@ import java.util.HashMap;
 @RequestMapping("/api/v1/admin")
 public class AdminController {
 
+    /** Wire-level cap for the admin's free-text rejection reason. */
+    private static final int MAX_REJECT_REASON_LENGTH = 500;
+
     @Autowired
     private VibePostService vibePostService;
 
@@ -83,17 +86,22 @@ public class AdminController {
     public ApiResponse<Void> auditPost(
             @PathVariable Long id,
             @RequestBody AuditRequest request,
-            @RequestAttribute("currentRole") String role) {
+            @RequestAttribute("currentRole") String role,
+            @RequestAttribute("currentUserId") Long operatorId) {
         AdminGuard.requireAdmin(role);
         if (request == null || request.getAction() == null) {
             throw BusinessException.badRequest("Missing 'action' field.");
         }
         switch (request.getAction().toUpperCase()) {
             case "APPROVED":
-                vibePostService.approvePost(id);
+                if (vibePostService.approvePost(id)) {
+                    clearRejectionColumns(id);
+                }
                 return ApiResponse.successMessage("Post approved and published.");
             case "REJECTED":
-                vibePostService.rejectPost(id);
+                // This endpoint is the one the admin page uses, so the reason is
+                // mandatory here. Blank must not reject silently with no explanation.
+                vibePostService.rejectPost(id, requireRejectReason(request.getReason()), operatorId);
                 return ApiResponse.successMessage("Post rejected.");
             default:
                 throw BusinessException.badRequest("Invalid action: " + request.getAction());
@@ -130,15 +138,78 @@ public class AdminController {
     @PostMapping("/audit/posts/{id}/approve")
     public ApiResponse<Void> approvePost(@PathVariable Long id, @RequestAttribute("currentRole") String role) {
         AdminGuard.requireAdmin(role);
-        vibePostService.approvePost(id);
+        if (vibePostService.approvePost(id)) {
+            clearRejectionColumns(id);
+        }
         return ApiResponse.successMessage("Post approved and published.");
     }
 
+    /**
+     * Compatibility endpoint kept from before the admin page used
+     * {@code POST /audit/{id}}. It has no body, and a missing or blank reason is
+     * legal: the row stores null and the author's view falls back to the safety
+     * classification. Rejecting without a reason must never 500.
+     */
     @PostMapping("/audit/posts/{id}/reject")
-    public ApiResponse<Void> rejectPost(@PathVariable Long id, @RequestAttribute("currentRole") String role) {
+    public ApiResponse<Void> rejectPost(@PathVariable Long id,
+                                        @RequestBody(required = false) AuditRequest request,
+                                        @RequestAttribute("currentRole") String role,
+                                        @RequestAttribute("currentUserId") Long operatorId) {
         AdminGuard.requireAdmin(role);
-        vibePostService.rejectPost(id);
+        String reason = request == null ? null : optionalRejectReason(request.getReason());
+        if (vibePostService.rejectPost(id, reason, operatorId) && reason == null) {
+            // NOT_NULL skips nulls, so the service cannot clear a previous reason.
+            // The explicit column write belongs here, where the controller already
+            // owns the admin-only writes.
+            clearStoredReason(id);
+        }
         return ApiResponse.successMessage("Post rejected.");
+    }
+
+    /**
+     * A published post must not keep the reason it was rejected with. updateById's
+     * NOT_NULL strategy never writes null, so the three columns are cleared with an
+     * explicit update instead. This runs after the service transition; the admin
+     * endpoints are the only approve callers.
+     */
+    private void clearRejectionColumns(Long postId) {
+        vibePostMapper.update(null, new LambdaUpdateWrapper<VibePost>()
+                .eq(VibePost::getId, postId)
+                .set(VibePost::getRejectReason, null)
+                .set(VibePost::getRejectedAt, null)
+                .set(VibePost::getRejectedBy, null));
+    }
+
+    private void clearStoredReason(Long postId) {
+        vibePostMapper.update(null, new LambdaUpdateWrapper<VibePost>()
+                .eq(VibePost::getId, postId)
+                .set(VibePost::getRejectReason, null));
+    }
+
+    /** Primary endpoint contract: required after trim, at most 500 characters. */
+    private static String requireRejectReason(String raw) {
+        String reason = raw == null ? "" : raw.trim();
+        if (reason.isEmpty()) {
+            throw BusinessException.badRequest("A rejection reason is required.");
+        }
+        if (reason.length() > MAX_REJECT_REASON_LENGTH) {
+            throw BusinessException.badRequest(
+                    "A rejection reason must be at most " + MAX_REJECT_REASON_LENGTH + " characters.");
+        }
+        return reason;
+    }
+
+    /** Compatibility endpoint contract: blank means "no reason", stored as null. */
+    private static String optionalRejectReason(String raw) {
+        String reason = raw == null ? null : raw.trim();
+        if (reason == null || reason.isEmpty()) {
+            return null;
+        }
+        if (reason.length() > MAX_REJECT_REASON_LENGTH) {
+            throw BusinessException.badRequest(
+                    "A rejection reason must be at most " + MAX_REJECT_REASON_LENGTH + " characters.");
+        }
+        return reason;
     }
 
     /**

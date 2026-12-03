@@ -153,6 +153,25 @@ class PostStatusVisibilityIntegrationTest {
     }
 
     @Test
+    @DisplayName("A3: a stored admin reason wins over the safety classification")
+    void rejectedRow_withAStoredReason_prefersItOverTheSafetyLog() throws Exception {
+        long manualId = 206L;
+        insertHeldPostWithReason(manualId, "Held rejected post with a stored reason", 3,
+                LocalDateTime.now().minusMinutes(3), "Contains an undisclosed ad link",
+                LocalDateTime.now().minusMinutes(3), 1L);
+        // A classifiable log is present too: the manual reason must still win.
+        insertSafetyLog(manualId, "spam detected in generated content");
+
+        JsonNode data = body(get(POSTS_URL)
+                .param("userId", String.valueOf(OWNER_ID))
+                .param("size", "20")
+                .header("Authorization", bearer(OWNER_ID)))
+                .get("data");
+
+        assertThat(reasonOf(data, manualId)).isEqualTo("Contains an undisclosed ad link");
+    }
+
+    @Test
     @DisplayName("A3: a rejected row with no classifiable log still explains itself")
     void rejectedRow_withoutAClassifiableLog_fallsBackToThePolicyLine() throws Exception {
         long unclassifiedId = 204L;
@@ -294,6 +313,27 @@ class PostStatusVisibilityIntegrationTest {
         post.setStatus(postStatus);
         post.setIsPinned(0);
         post.setCreateTime(createTime);
+        postRepository.insert(post);
+    }
+
+    private void insertHeldPostWithReason(long id, String title, int postStatus, LocalDateTime createTime,
+                                          String rejectReason, LocalDateTime rejectedAt, Long rejectedBy) {
+        VibePost post = new VibePost();
+        post.setId(id);
+        post.setUserId(OWNER_ID);
+        post.setCategoryId(4);
+        post.setTitle(title);
+        post.setContent("Held by the review pipeline for the status-visibility test.");
+        post.setSummary("Held by the review pipeline.");
+        post.setViewCount(0);
+        post.setLikeCount(0);
+        post.setCommentCount(0);
+        post.setStatus(postStatus);
+        post.setIsPinned(0);
+        post.setCreateTime(createTime);
+        post.setRejectReason(rejectReason);
+        post.setRejectedAt(rejectedAt);
+        post.setRejectedBy(rejectedBy);
         postRepository.insert(post);
     }
 

@@ -32,6 +32,7 @@ import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -344,9 +345,10 @@ public class VibePostServiceImpl implements VibePostService {
     private static final String UNCLASSIFIED_REJECTION_REASON = "Content policy check";
 
     /**
-     * The author's own row. Only a rejected post explains itself, and the reason is read
-     * from the post's own latest safety log rather than stored on the row. Nothing here
-     * runs for a non-owner request.
+     * The author's own row. Only a rejected post explains itself. The admin's stored
+     * reason wins; when none was stored, the reason is read from the post's own latest
+     * safety log, exactly as before the column existed. Nothing here runs for a
+     * non-owner request.
      *
      * <p>A rejected row always carries a reason. When the latest log is missing or its
      * payload names none of the four safety classes, the reason falls back to
@@ -356,9 +358,12 @@ public class VibePostServiceImpl implements VibePostService {
     private PostPageVo convertToOwnerPageVo(VibePost post) {
         PostPageVo vo = convertToPageVo(post);
         if (Integer.valueOf(PostStatus.REJECTED.getCode()).equals(post.getStatus())) {
-            vo.setRejectionReason(reviewLogs.findLatestSafety(post.getId())
-                    .map(log -> classifySafetyResult(log.getResultJson()))
-                    .orElse(UNCLASSIFIED_REJECTION_REASON));
+            String storedReason = post.getRejectReason();
+            vo.setRejectionReason(storedReason != null && !storedReason.isBlank()
+                    ? storedReason
+                    : reviewLogs.findLatestSafety(post.getId())
+                            .map(log -> classifySafetyResult(log.getResultJson()))
+                            .orElse(UNCLASSIFIED_REJECTION_REASON));
         }
         return vo;
     }
@@ -408,12 +413,15 @@ public class VibePostServiceImpl implements VibePostService {
 
     @Override
     @Transactional
-    public boolean rejectPost(Long postId) {
+    public boolean rejectPost(Long postId, String reason, Long operatorId) {
         VibePost post = posts.findById(postId).orElse(null);
         if (post == null) {
             return false;
         }
-        post.setStatus(3);
+        post.setStatus(PostStatus.REJECTED.getCode());
+        post.setRejectReason(reason);
+        post.setRejectedAt(LocalDateTime.now());
+        post.setRejectedBy(operatorId);
         boolean updated = posts.update(post);
         if (updated) {
             notifyAuthor(post, "你的帖子《" + post.getTitle() + "》未通过人工审核，已被下架。如有疑问请联系管理员。");

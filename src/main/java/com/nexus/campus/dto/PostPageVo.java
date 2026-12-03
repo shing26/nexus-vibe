@@ -57,9 +57,11 @@ public class PostPageVo implements Serializable {
     private Boolean likedByMe;
 
     /**
-     * Why the author's own rejected post was held: Prompt injection, Harmful content,
-     * Spam, Safe, or null. Populated only on the owner view and only for a rejected row;
-     * always null for everyone else and for active rows.
+     * Why the author's own rejected post was held. The admin's stored reason wins;
+     * when none was stored, the latest safety classification (Prompt injection,
+     * Harmful content, Spam, Safe) or "Content policy check". Populated only on the
+     * owner view and only for a rejected row; always null for everyone else and for
+     * active rows.
      */
     private String rejectionReason;
 }
