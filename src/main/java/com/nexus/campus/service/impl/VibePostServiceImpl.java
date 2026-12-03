@@ -24,6 +24,7 @@ import com.nexus.campus.repository.VibeTagRepository;
 import com.nexus.campus.security.AdminGuard;
 import com.nexus.campus.service.PostRankingService;
 import com.nexus.campus.service.PostSearchService;
+import com.nexus.campus.service.SafetyResultClassifier;
 import com.nexus.campus.service.SysMessageService;
 import com.nexus.campus.service.VibePostService;
 import lombok.extern.slf4j.Slf4j;
@@ -382,15 +383,7 @@ public class VibePostServiceImpl implements VibePostService {
     }
 
     private String classifySafetyResult(String resultJson) {
-        if (resultJson == null || resultJson.isBlank()) {
-            return null;
-        }
-        String lower = resultJson.trim().toLowerCase();
-        if (lower.contains("prompt injection")) return "Prompt injection";
-        if (lower.contains("harmful")) return "Harmful content";
-        if (lower.contains("spam")) return "Spam";
-        if (lower.contains("safe")) return "Safe";
-        return null;
+        return SafetyResultClassifier.classify(resultJson);
     }
 
     @Override
