@@ -3,6 +3,7 @@ package com.nexus.campus.ai.api;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nexus.campus.ai.api.dto.ReviewRequest;
 import com.nexus.campus.ai.api.dto.ReviewResponse;
 import com.nexus.campus.ai.api.dto.SafetyRequest;
@@ -101,5 +102,27 @@ class ReviewTraceLogTest {
 
         assertEquals(prompts.version(),
                 response.getHeader(ReviewController.PROMPT_VERSION_HEADER));
+    }
+
+    @Test
+    void theReviewResponseCarriesTheLivePromptVersion() throws Exception {
+        ReviewService reviews = mock(ReviewService.class);
+        when(reviews.review(any())).thenReturn(new ReviewResponse(
+                8, "low", "readable", "no issues", "add a test", true,
+                "{}", "test-model", new ReviewResponse.Usage(1, 1), 1, false,
+                List.of(), 0));
+        PromptFactory prompts = new PromptFactory(new AiServiceProperties());
+        ReviewController controller = new ReviewController(
+                reviews, mock(SafetyService.class), prompts);
+
+        ReviewResponse response = controller.review(new ReviewRequest(
+                "req-3", null, 42L, "code", "title", "```java\nint x = 1;\n```",
+                List.of("int x = 1;"), new ReviewRequest.Budget(1000, 30000)),
+                new MockHttpServletResponse());
+
+        assertEquals(prompts.version(), response.promptVersion());
+        String wire = new ObjectMapper().writeValueAsString(response);
+        assertTrue(wire.contains("\"promptVersion\":\"" + prompts.version() + "\""),
+                () -> "serialized response was: " + wire);
     }
 }

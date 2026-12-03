@@ -121,6 +121,39 @@ describe('AiReviewTerminal', () => {
     expect(region).not.toHaveTextContent('/100');
   });
 
+  it('renders the recorded review provenance', () => {
+    renderTerminal({
+      state: 'data',
+      detail: {
+        ...detail,
+        model: 'claude-x',
+        promptVersion: 'prompt-v42',
+        attempts: 2,
+        evidence: [{ quote: 'int x = 1;', startLine: 3, endLine: 4 }],
+        evidenceRejected: 1,
+      },
+    });
+
+    const provenance = screen.getByTestId('review-provenance');
+    expect(within(provenance).getByText('Review basis')).toBeInTheDocument();
+    expect(within(provenance).getByText('claude-x')).toBeInTheDocument();
+    expect(within(provenance).getByText('prompt-v42')).toBeInTheDocument();
+    expect(within(provenance).getByText('2')).toBeInTheDocument();
+    expect(within(provenance).getByText('1')).toBeInTheDocument();
+    expect(within(provenance).getByText(/int x = 1;/)).toBeInTheDocument();
+    expect(within(provenance).getByText('L3–4')).toBeInTheDocument();
+  });
+
+  it('shows 未记录 for every provenance field on a row recorded without one', async () => {
+    await i18next.changeLanguage('zh');
+    renderTerminal({ state: 'data', detail });
+
+    const provenance = screen.getByTestId('review-provenance');
+    expect(within(provenance).getByText('评审依据')).toBeInTheDocument();
+    // model, prompt version, attempts, rejected evidence, and the evidence list
+    expect(within(provenance).getAllByText('未记录')).toHaveLength(5);
+  });
+
   describe('replaying a finished run', () => {
     const stateOf = (container: HTMLElement, key: string) =>
       container.querySelector(`[data-step="${key}"]`)!.getAttribute('data-state');

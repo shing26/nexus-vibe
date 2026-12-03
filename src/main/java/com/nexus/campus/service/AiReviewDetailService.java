@@ -32,6 +32,7 @@ public class AiReviewDetailService {
         detail.setOptimizationSuggestions(textValue(result, "optimizationSuggestions"));
         detail.setReviewedAt(log.getCreatedAt());
         detail.setDurationMs(durationMs(result));
+        applyProvenance(detail, result);
         return detail;
     }
 
@@ -101,6 +102,60 @@ public class AiReviewDetailService {
             return null;
         }
         return Math.max(0, node.asInt());
+    }
+
+    /**
+     * Reads the provenance block written by ServiceReviewer. Absent fields stay
+     * null (or the evidence list stays empty) so an old row is not turned into a
+     * fabricated model or attempt count.
+     */
+    private void applyProvenance(AiReviewDetail detail, JsonNode result) {
+        JsonNode provenance = result == null ? null : result.get("provenance");
+        if (provenance == null || provenance.isNull() || !provenance.isObject()) {
+            detail.setEvidence(List.of());
+            return;
+        }
+        detail.setModel(optionalText(provenance, "model"));
+        detail.setPromptVersion(optionalText(provenance, "promptVersion"));
+        detail.setAttempts(optionalInt(provenance, "attempts"));
+        detail.setEvidence(evidence(provenance.get("evidence")));
+        detail.setEvidenceRejected(optionalInt(provenance, "evidenceRejected"));
+    }
+
+    private List<AiReviewDetail.Evidence> evidence(JsonNode node) {
+        if (node == null || !node.isArray()) {
+            return List.of();
+        }
+        List<AiReviewDetail.Evidence> evidence = new ArrayList<>();
+        for (JsonNode item : node) {
+            if (!item.isObject()) {
+                continue;
+            }
+            String quote = optionalText(item, "quote");
+            if (quote == null) {
+                continue;
+            }
+            evidence.add(new AiReviewDetail.Evidence(
+                    quote, optionalInt(item, "startLine"), optionalInt(item, "endLine")));
+        }
+        return evidence;
+    }
+
+    private String optionalText(JsonNode node, String field) {
+        JsonNode value = node.get(field);
+        if (value == null || value.isNull() || !value.isTextual()) {
+            return null;
+        }
+        String text = value.asText();
+        return text.isBlank() ? null : text;
+    }
+
+    private Integer optionalInt(JsonNode node, String field) {
+        JsonNode value = node.get(field);
+        if (value == null || value.isNull() || !value.isNumber()) {
+            return null;
+        }
+        return value.asInt();
     }
 
     private String severity(JsonNode result, String fallback) {

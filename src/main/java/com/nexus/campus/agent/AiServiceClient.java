@@ -218,7 +218,20 @@ public class AiServiceClient implements LlmHealthProbe {
                                  long latencyMs,
                                  boolean repaired,
                                  List<Evidence> evidence,
-                                 int evidenceRejected) {
+                                 int evidenceRejected,
+                                 String promptVersion) {
+
+        /**
+         * Keeps callers compiled against the pre-provenance shape; Jackson uses
+         * the canonical constructor when the service adds promptVersion.
+         */
+        public ReviewResponse(int score, String severity, String quality, String security,
+                              String suggestions, boolean approved, String resultJson,
+                              String model, Usage usage, long latencyMs, boolean repaired,
+                              List<Evidence> evidence, int evidenceRejected) {
+            this(score, severity, quality, security, suggestions, approved, resultJson,
+                    model, usage, latencyMs, repaired, evidence, evidenceRejected, null);
+        }
 
         /**
          * Keeps callers compiled against the pre-evidence shape; the evidence
@@ -228,7 +241,7 @@ public class AiServiceClient implements LlmHealthProbe {
                               String suggestions, boolean approved, String resultJson,
                               String model, Usage usage, long latencyMs, boolean repaired) {
             this(score, severity, quality, security, suggestions, approved, resultJson,
-                    model, usage, latencyMs, repaired, List.of(), 0);
+                    model, usage, latencyMs, repaired, List.of(), 0, null);
         }
     }
 

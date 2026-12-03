@@ -113,6 +113,12 @@ export interface AiLogStats {
   unknown: string;
 }
 
+ export interface AiReviewEvidence {
+   quote: string;
+   startLine: number | null;
+   endLine: number | null;
+ }
+
  export interface AiReviewDetail {
    postId: string;
    reviewer: string;
@@ -125,6 +131,16 @@ export interface AiLogStats {
    reviewedAt: string;
    /** Wall-clock duration recorded into result_json by AiReviewService; absent on older rows. */
    durationMs?: number | null;
+   /** Model that produced a service-mode review; absent on older or local-reviewer rows. */
+   model?: string | null;
+   /** Prompt-template version from PromptFactory; absent when the row has no provenance. */
+   promptVersion?: string | null;
+   /** 1, or 2 when the service repaired its first answer; absent on older rows. */
+   attempts?: number | null;
+   /** Verbatim quotes accepted from the model, with their source lines. */
+   evidence?: AiReviewEvidence[] | null;
+   /** Quotes the service rejected as not verbatim; absent on older rows. */
+   evidenceRejected?: number | null;
  }
 
  export interface ProfileStats {

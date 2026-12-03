@@ -171,7 +171,7 @@ components:
           type: integer
     ReviewResponse:
       type: object
-      required: [score, severity, quality, security, suggestions, approved, resultJson, model, usage, latencyMs, evidence, evidenceRejected]
+      required: [score, severity, quality, security, suggestions, approved, resultJson, model, usage, latencyMs, evidence, evidenceRejected, promptVersion]
       properties:
         score:
           type: integer
@@ -206,6 +206,9 @@ components:
         evidenceRejected:
           type: integer
           description: Quotes that were short, duplicate, not found in the source, or beyond the five-quote cap; non-textual entries are ignored
+        promptVersion:
+          type: string
+          description: Digest of the prompt templates that produced this verdict; filled by the controller from PromptFactory
     Evidence:
       type: object
       required: [quote, startLine, endLine]

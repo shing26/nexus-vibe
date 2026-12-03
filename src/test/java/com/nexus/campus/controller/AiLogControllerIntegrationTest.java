@@ -126,6 +126,48 @@ class AiLogControllerIntegrationTest {
     }
 
     @Test
+    @DisplayName("GET latest code review exposes the NV-3 provenance fields when present")
+    void getLatestCodeReview_shouldExposeProvenance() throws Exception {
+        AiReviewLog log = new AiReviewLog();
+        log.setPostId(101L);
+        log.setReviewer("code-review-agent");
+        log.setResultJson("{\"score\":8,\"severity\":\"low\",\"provenance\":{"
+                + "\"model\":\"claude-x\",\"promptVersion\":\"prompt-v42\",\"attempts\":2,"
+                + "\"evidence\":[{\"quote\":\"int x = 1;\",\"startLine\":3,\"endLine\":4}],"
+                + "\"evidenceRejected\":2}}");
+        log.setSeverity("low");
+        log.setIsApproved(1);
+        aiReviewLogMapper.insert(log);
+
+        mockMvc.perform(get("/api/v1/agent-logs/post/101/latest"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.model", is("claude-x")))
+                .andExpect(jsonPath("$.data.promptVersion", is("prompt-v42")))
+                .andExpect(jsonPath("$.data.attempts", is(2)))
+                .andExpect(jsonPath("$.data.evidence[0].quote", is("int x = 1;")))
+                .andExpect(jsonPath("$.data.evidence[0].startLine", is(3)))
+                .andExpect(jsonPath("$.data.evidence[0].endLine", is(4)))
+                .andExpect(jsonPath("$.data.evidenceRejected", is(2)));
+    }
+
+    @Test
+    @DisplayName("GET post review history exposes the NV-3 provenance fields when present")
+    void getPostReviewHistory_shouldExposeProvenance() throws Exception {
+        insertReview(2L, "{\"score\":9,\"severity\":\"low\",\"provenance\":{"
+                + "\"model\":\"claude-x\",\"promptVersion\":\"prompt-v42\",\"attempts\":1,"
+                + "\"evidence\":[{\"quote\":\"verbatim\",\"startLine\":1,\"endLine\":1}],"
+                + "\"evidenceRejected\":0}}", LocalDateTime.now());
+
+        mockMvc.perform(get("/api/v1/agent-logs/post/2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].model", is("claude-x")))
+                .andExpect(jsonPath("$.data[0].promptVersion", is("prompt-v42")))
+                .andExpect(jsonPath("$.data[0].attempts", is(1)))
+                .andExpect(jsonPath("$.data[0].evidence[0].quote", is("verbatim")))
+                .andExpect(jsonPath("$.data[0].evidenceRejected", is(0)));
+    }
+
+    @Test
     @DisplayName("GET agent log list without token should return 401")
     void listLogsWithoutToken_shouldReturn401() throws Exception {
         mockMvc.perform(get("/api/v1/agent-logs"))
