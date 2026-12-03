@@ -190,6 +190,23 @@ class PostStatusVisibilityIntegrationTest {
         assertThat(reasonOf(data, noLogId)).isEqualTo("Content policy check");
     }
 
+    @Test
+    @DisplayName("A3: a safe classification whose reason names harmful stays Safe")
+    void rejectedRow_readsTheClassificationFieldNotTheReasonWords() throws Exception {
+        long safeId = 207L;
+        insertHeldPost(safeId, "Held rejected post classified safe", 3, LocalDateTime.now().minusMinutes(2));
+        insertSafetyLog(safeId,
+                "{\"classification\":\"safe\",\"reason\":\"no spam or harmful content\"}");
+
+        JsonNode data = body(get(POSTS_URL)
+                .param("userId", String.valueOf(OWNER_ID))
+                .param("size", "20")
+                .header("Authorization", bearer(OWNER_ID)))
+                .get("data");
+
+        assertThat(reasonOf(data, safeId)).isEqualTo("Safe");
+    }
+
     // ---------------------------------------------------------------- A4
 
     @Test
