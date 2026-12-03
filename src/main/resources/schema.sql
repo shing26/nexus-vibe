@@ -126,6 +126,11 @@ ALTER TABLE `vibe_post` ADD COLUMN IF NOT EXISTS `forked_from_id` bigint;
 ALTER TABLE `vibe_post` ADD COLUMN IF NOT EXISTS `review_lock_until` datetime;
 ALTER TABLE `vibe_post` ADD COLUMN IF NOT EXISTS `review_owner` varchar(64);
 ALTER TABLE `vibe_post` ADD COLUMN IF NOT EXISTS `review_attempts` int NOT NULL DEFAULT 0;
+-- Last admin rejection (migration 0010). The entity field is rejectReason on purpose:
+-- the public feed DTO is filled by name, and only the owner view maps it to rejectionReason.
+ALTER TABLE `vibe_post` ADD COLUMN IF NOT EXISTS `reject_reason` varchar(500) DEFAULT NULL;
+ALTER TABLE `vibe_post` ADD COLUMN IF NOT EXISTS `rejected_at` datetime DEFAULT NULL;
+ALTER TABLE `vibe_post` ADD COLUMN IF NOT EXISTS `rejected_by` bigint DEFAULT NULL;
 -- Covers the AI-curated listing: WHERE status=1 ORDER BY ai_reviewed DESC, ai_review_score DESC
 -- (placed after the ALTERs: the ai_* columns are appended to vibe_post here)
 CREATE INDEX IF NOT EXISTS `idx_post_ai_sort` ON `vibe_post`(`status`, `ai_reviewed`, `ai_review_score`);

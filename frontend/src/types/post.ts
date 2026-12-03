@@ -26,9 +26,10 @@
    /** Whether the logged-in viewer has liked this post; null/absent when anonymous */
    likedByMe?: boolean | null;
    /**
-    * Why the author's own rejected post was held (`Prompt injection`, `Harmful content`,
-    * `Spam`, `Safe`). Only the owner's view of a `status === 3` row fills it; null
-    * everywhere else.
+    * Why the author's own rejected post was held. The admin's stored reason wins;
+    * when none was stored, it falls back to the safety classification (`Prompt
+    * injection`, `Harmful content`, `Spam`, `Safe`) or `Content policy check`.
+    * Only the owner's view of a `status === 3` row fills it; null everywhere else.
     */
    rejectionReason?: string | null;
  }

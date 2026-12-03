@@ -376,6 +376,9 @@
       活着）。探针账号与探针评论已清除，库回到 23 评论；维护者本人 11-14 注册的 `shing426` 保留。
       **教训**：卷幸存 ≠ schema 是最新的；"卷的历史"必须在每次发布时用探针核对，这正是 DB-1
       （schema 版本表）反复出现在 backlog 上的原因。
+- [ ] **待执行（2026-12-03 版本部署时）：`migrate-0010-add-post-rejection-reason.sql`**。线上卷可能还没有
+      `vibe_post.reject_reason` / `rejected_at` / `rejected_by` 三列。按 `docs/runbook/restore.md` 第 4 节规则：
+      先备份，再升序应用该迁移，并用探针核对三列齐全；预演命令与结果记录在本轮 PR 的验证正文。
 - [ ] **公网访问被解析器层挡住（外部条件，不是栈）**：手机实测"找不到服务器"（DNS 失败）。
       诊断结论：`*.ngrok-free.dev` 的 DNS 记录在权威侧健康（腾讯 DoH 对本域名与随机子域都答
       Status 0、TTL 60 的边缘 IP），但**大陆侧解析器对这个 zone 间歇性 SERVFAIL**——阿里 DoH

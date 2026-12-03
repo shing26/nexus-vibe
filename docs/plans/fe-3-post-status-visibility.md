@@ -48,6 +48,9 @@ Implementation may modify only:
 
 - Any schema or migration change. `vibe_post` has no reason column; the rejection reason
   is derived from the existing `ai_review_log` row.
+
+> 更新（2026-12-03）：本文的 schema 禁令已被 [nexus-reject-reason-20261203](nexus-reject-reason-20261203.md) 取代；其余条款继续有效。
+
 - Touching the `status = 1` filter on any other read path (feed, category, search, hot,
   ranking).
 - Adding a cache to `getPostsByUserId`, or any caching keyed on `userId` alone. The author

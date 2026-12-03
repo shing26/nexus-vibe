@@ -127,13 +127,14 @@ are replaced by what the source database actually held.
 
 ## 4. The `migrate-*.sql` question, answered from the tree
 
-There are three one-shot scripts in `docker/mysql/`, and they are all folded into `init.sql`:
+The one-shot scripts in `docker/mysql/` are all folded into `init.sql`:
 
 | File | What it changes | In `init.sql` already? | Apply when |
 | --- | --- | --- | --- |
 | `migrate-0005-add-user-email.sql` | `sys_user.email` | yes (`email varchar(100) DEFAULT NULL UNIQUE`) | a volume created before `ee09486` (2026-09-03) |
 | `migrate-0006-add-ai-sort-index.sql` | `vibe_post` index `idx_post_ai_sort` | yes (same index, same column order) | a volume created before `056c912` (2026-09-04) |
 | `migrate-0007-add-review-lease.sql` | `vibe_post.review_lock_until`, `review_owner`, `review_attempts` | yes (all three columns) | a volume created before `614bf9a` (2026-09-05) |
+| `migrate-0010-add-post-rejection-reason.sql` | `vibe_post.reject_reason`, `rejected_at`, `rejected_by` | yes (all three columns) | a volume created before the 2026-12-03 release |
 
 The rules that follow from that table:
 
@@ -158,7 +159,7 @@ The rules that follow from that table:
    one before you trust any dump from it:
 
    ```powershell
-    docker compose -p nexus-restore-test -f docker-compose.yml -f docs/runbook/docker-compose.restore-test.yml exec -T db sh -c "MYSQL_PWD=`$MYSQL_ROOT_PASSWORD mysql -N -s -h 127.0.0.1 -uroot nexus_campus -e ""SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='nexus_campus' AND COLUMN_NAME IN ('email','review_lock_until','review_owner','review_attempts') UNION ALL SELECT 'index', INDEX_NAME FROM information_schema.STATISTICS WHERE TABLE_SCHEMA='nexus_campus' AND INDEX_NAME='idx_post_ai_sort' ORDER BY 1, 2"" | sort"
+    docker compose -p nexus-restore-test -f docker-compose.yml -f docs/runbook/docker-compose.restore-test.yml exec -T db sh -c "MYSQL_PWD=`$MYSQL_ROOT_PASSWORD mysql -N -s -h 127.0.0.1 -uroot nexus_campus -e ""SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='nexus_campus' AND COLUMN_NAME IN ('email','review_lock_until','review_owner','review_attempts','reject_reason','rejected_at','rejected_by') UNION ALL SELECT 'index', INDEX_NAME FROM information_schema.STATISTICS WHERE TABLE_SCHEMA='nexus_campus' AND INDEX_NAME='idx_post_ai_sort' ORDER BY 1, 2"" | sort"
    ```
 
 Two naming facts to keep in mind while reading those files:
@@ -190,8 +191,9 @@ The scripts, and what each one costs:
 | `rollback-0006-drop-ai-sort-index.sql` | `idx_post_ai_sort` on `vibe_post` | **yes** - an index covers data, it does not hold it. Cost is a slower AI-sorted listing. |
 | `rollback-0005-drop-user-email.sql` | `sys_user.email` | **no** - every stored address is destroyed, and with it the account-recovery anchor. Nothing else in the schema carries it. |
 | `rollback-0007-drop-review-lease.sql` | `vibe_post.review_lock_until` / `review_owner` / `review_attempts` | **no** - `review_attempts` is the attempt budget. A post at 4 of 5 attempts becomes indistinguishable from a fresh one, so reconciliation will re-retry work that was already spent and may send the "budget exhausted" notification twice. The two lease columns are transient by design. |
+| `rollback-0010-drop-post-rejection-reason.sql` | `vibe_post.reject_reason` / `rejected_at` / `rejected_by` | **no** - the last rejection's reason, time and operator are destroyed. Post status and content are untouched; no reason was ever stored before 0010, so a rollback cannot lose anything older. |
 
-**Precondition for the two lossy scripts: a backup set taken after the last write you care about,
+**Precondition for the lossy scripts: a backup set taken after the last write you care about,
 and a verified restore of it.** Section 3's hash comparison and section 5's row counts are what
 "verified" means here; a dump nobody has loaded is not a backup. Both scripts say this in their own
 header, because the header is what an operator sees at 3am, not this file.

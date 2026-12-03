@@ -38,6 +38,17 @@ public class VibePost implements Serializable {
      */
     private Integer isPinned;
 
+    /**
+     * Last admin rejection only. Free text (≤500 chars, trimmed), the moment it
+     * happened, and the admin who did it. Deliberately not named
+     * {@code rejectionReason}: {@code BeanUtils.copyProperties} matches by name,
+     * so a field with the DTO's name would leak the reason into the public feed.
+     * Cleared when the post is approved.
+     */
+    private String rejectReason;
+    private LocalDateTime rejectedAt;
+    private Long rejectedBy;
+
     @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createTime;
 
