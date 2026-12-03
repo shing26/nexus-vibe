@@ -1,4 +1,4 @@
-import { AlertCircle, Bot, Code2, ChevronDown, ExternalLink, Gauge, Loader2, RotateCw, ShieldAlert, ShieldCheck, Wand2 } from 'lucide-react';
+import { AlertCircle, Bot, Code2, ChevronDown, ExternalLink, Fingerprint, Gauge, Loader2, RotateCw, ShieldAlert, ShieldCheck, Wand2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { FC } from 'react';
 import { Link } from 'react-router-dom';
@@ -7,7 +7,7 @@ import { useReducedMotion } from 'motion/react';
 import { ReviewStepStrip } from './ui/ReviewStepStrip';
 import { REVIEW_STEPS } from './ui/reviewSteps';
 import { normalizeReviewScore } from '../lib/score';
-import type { AiReviewDetail } from '../types/post';
+import type { AiReviewDetail, AiReviewEvidence } from '../types/post';
 
 export type AiReviewTerminalState = 'pending' | 'loading' | 'error' | 'unavailable' | 'data' | 'failed';
 
@@ -129,6 +129,91 @@ function formatDuration(value?: number | null): string {
   if (value == null || !Number.isFinite(value) || value < 0) return '';
   if (value < 1000) return `${Math.round(value)} ms`;
   return `${(value / 1000).toFixed(1)} s`;
+}
+
+function evidenceLines(item: AiReviewEvidence): string | null {
+  const { startLine, endLine } = item;
+  if (startLine == null && endLine == null) return null;
+  if (startLine != null && endLine != null && startLine !== endLine) {
+    return `L${startLine}–${endLine}`;
+  }
+  return `L${startLine ?? endLine}`;
+}
+
+/**
+ * The review's provenance is optional by design: rows recorded before NV-3
+ * carry no block, so every missing field says "未记录" instead of inventing a
+ * model, a version or an attempt count. The parent renders this inside the
+ * existing detail region, so reading it is an expand, not a new panel.
+ */
+function ReviewProvenance({ detail }: { detail?: AiReviewDetail | null }) {
+  const { t, i18n } = useTranslation('post');
+  const zh = (i18n.language || '').toLowerCase().startsWith('zh');
+  // The dictionaries are outside the NV-3 allowed path set; resolve both
+  // languages here instead of adding keys to a file this change may not touch.
+  const text = (key: string, zhText: string, enText: string) =>
+    t(key, { defaultValue: zh ? zhText : enText });
+  const notRecorded = text('review.provenance.notRecorded', '未记录', 'Not recorded');
+  const model = detail?.model?.trim() || null;
+  const promptVersion = detail?.promptVersion?.trim() || null;
+  const attempts = detail?.attempts == null ? null : String(detail.attempts);
+  const evidenceRejected =
+    detail?.evidenceRejected == null ? null : String(detail.evidenceRejected);
+  const evidence = (detail?.evidence ?? []).filter((item) => item.quote?.trim());
+
+  const row = (label: string, value: string | null, mono = false) => (
+    <div className="flex items-baseline gap-2">
+      <dt className="shrink-0 text-vibe-muted">{label}</dt>
+      <dd className={mono ? 'min-w-0 break-all font-mono text-vibe-text' : 'min-w-0 break-words text-vibe-text'}>
+        {value ?? notRecorded}
+      </dd>
+    </div>
+  );
+
+  return (
+    <section
+      data-testid="review-provenance"
+      className="rounded-md border border-vibe-border bg-vibe-card p-3"
+    >
+      <h4 className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-vibe-muted">
+        <Fingerprint className="h-3.5 w-3.5" />
+        {text('review.provenance.title', '评审依据', 'Review basis')}
+      </h4>
+      <dl className="space-y-1 text-xs">
+        {row(text('review.provenance.model', '模型', 'Model'), model, true)}
+        {row(text('review.provenance.promptVersion', '提示词版本', 'Prompt version'), promptVersion, true)}
+        {row(text('review.provenance.attempts', '尝试次数', 'Attempts'), attempts)}
+        {row(text('review.provenance.evidenceRejected', '被拒证据数', 'Rejected evidence'), evidenceRejected)}
+      </dl>
+      <div className="mt-2 space-y-1">
+        <span className="block text-xs font-semibold text-vibe-muted">
+          {text('review.provenance.evidence', '证据', 'Evidence')}
+        </span>
+        {evidence.length === 0 ? (
+          <p className="text-xs text-vibe-muted">{notRecorded}</p>
+        ) : (
+          <ul className="space-y-1">
+            {evidence.map((item, index) => {
+              const lines = evidenceLines(item);
+              return (
+                <li
+                  key={index}
+                  className="rounded border border-vibe-border bg-vibe-surface px-2 py-1 text-xs"
+                >
+                  <blockquote className="break-words text-vibe-text">
+                    &ldquo;{item.quote}&rdquo;
+                  </blockquote>
+                  {lines && (
+                    <span className="font-mono text-vibe-faint">{lines}</span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+    </section>
+  );
 }
 
 function LoadingTerminal() {
@@ -426,6 +511,8 @@ export const AiReviewTerminal: FC<AiReviewTerminalProps> = ({
             );
           })}
         </div>
+
+        <ReviewProvenance detail={detail} />
       </div>
     </ReviewCard>
   );

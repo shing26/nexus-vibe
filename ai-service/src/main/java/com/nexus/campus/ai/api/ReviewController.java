@@ -40,7 +40,7 @@ public class ReviewController {
         log.info("review request {} for post {} kind={} trace={} promptVersion={}",
                 request.requestId(), request.postId(), request.kind(), traceOf(request.traceId()),
                 prompts.version());
-        return reviews.review(request);
+        return reviews.review(request).withPromptVersion(prompts.version());
     }
 
     @PostMapping("/safety")

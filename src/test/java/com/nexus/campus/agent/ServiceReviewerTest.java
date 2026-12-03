@@ -1,5 +1,7 @@
 package com.nexus.campus.agent;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nexus.campus.config.CampusAiProperties;
 import com.nexus.campus.entity.VibePost;
 import org.junit.jupiter.api.BeforeEach;
@@ -61,7 +63,7 @@ class ServiceReviewerTest {
 
     @Test
     @DisplayName("a code verdict is rendered by the same renderer direct mode uses")
-    void codeReviewShouldRenderThroughSharedRenderer() {
+    void codeReviewShouldRenderThroughSharedRenderer() throws Exception {
         when(client.review(any())).thenReturn(response(8, "low", true, "{}"));
 
         Reviewer.Verdict verdict = reviewer.review(
@@ -75,7 +77,10 @@ class ServiceReviewerTest {
         assertTrue(verdict.commentBody.contains("### Code Quality"));
         assertTrue(verdict.commentBody.contains("### Security"));
         assertTrue(verdict.commentBody.contains("### Suggestions"));
-        assertEquals("{}", verdict.resultJson);
+        JsonNode recorded = new ObjectMapper().readTree(verdict.resultJson);
+        assertEquals("test-model", recorded.path("provenance").path("model").asText());
+        assertEquals("test-prompt-v1",
+                recorded.path("provenance").path("promptVersion").asText());
     }
 
     @Test
@@ -160,6 +165,59 @@ class ServiceReviewerTest {
         assertFalse(ReviewValidity.isValid(verdict));
     }
 
+    @Test
+    @DisplayName("provenance records the service's model, version, attempts and evidence")
+    void resultJsonShouldRecordProvenance() throws Exception {
+        String original = "{\"score\":8,\"severity\":\"low\",\"custom\":\"kept\","
+                + "\"evidence\":[\"model-side\"]}";
+        when(client.review(any())).thenReturn(new AiServiceClient.ReviewResponse(
+                8, "low", "q", "s", "sug", true, original, "claude-x",
+                new AiServiceClient.Usage(10, 5), 12, true,
+                List.of(new AiServiceClient.Evidence("int x = 1;", 3, 4)), 2, "prompt-v42"));
+
+        Reviewer.Verdict verdict = reviewer.review(
+                post("code", "Loop", "```java\nint x = 1;\n```"));
+
+        JsonNode recorded = new ObjectMapper().readTree(verdict.resultJson);
+        // The raw model output is evidence and must survive the merge untouched.
+        assertEquals(8, recorded.path("score").asInt());
+        assertEquals("kept", recorded.path("custom").asText());
+        assertEquals("model-side", recorded.path("evidence").get(0).asText());
+
+        JsonNode provenance = recorded.path("provenance");
+        assertEquals("claude-x", provenance.path("model").asText());
+        assertEquals("prompt-v42", provenance.path("promptVersion").asText());
+        assertEquals(2, provenance.path("attempts").asInt());
+        assertEquals("int x = 1;", provenance.path("evidence").get(0).path("quote").asText());
+        assertEquals(3, provenance.path("evidence").get(0).path("startLine").asInt());
+        assertEquals(4, provenance.path("evidence").get(0).path("endLine").asInt());
+        assertEquals(2, provenance.path("evidenceRejected").asInt());
+    }
+
+    @Test
+    @DisplayName("attempts is 1 when the service did not repair the answer")
+    void attemptsShouldBeOneWithoutRepair() throws Exception {
+        when(client.review(any())).thenReturn(response(8, "low", true, "{}"));
+
+        Reviewer.Verdict verdict = reviewer.review(
+                post("code", "Loop", "```java\nint x = 1;\n```"));
+
+        JsonNode provenance = new ObjectMapper().readTree(verdict.resultJson).path("provenance");
+        assertEquals(1, provenance.path("attempts").asInt());
+    }
+
+    @Test
+    @DisplayName("a malformed result payload is stored unchanged and does not throw")
+    void malformedResultJsonShouldBeStoredUnchanged() {
+        when(client.review(any())).thenReturn(response(8, "low", true, "not-json"));
+
+        Reviewer.Verdict verdict = reviewer.review(
+                post("code", "Loop", "```java\nint x = 1;\n```"));
+
+        assertNotNull(verdict);
+        assertEquals("not-json", verdict.resultJson);
+    }
+
     private static AiServiceClient.ReviewResponse response(int score, String severity,
                                                            boolean approved, String resultJson) {
         return new AiServiceClient.ReviewResponse(
@@ -168,7 +226,8 @@ class ServiceReviewerTest {
                 "No security findings in this snippet.",
                 "Extract the loop body into a small helper method.",
                 approved, resultJson, "test-model",
-                new AiServiceClient.Usage(100, 20), 12, false, List.of(), 0);
+                new AiServiceClient.Usage(100, 20), 12, false, List.of(), 0,
+                "test-prompt-v1");
     }
 
     private static VibePost post(String type, String title, String content) {
