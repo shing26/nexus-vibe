@@ -303,7 +303,7 @@ export default function EditPostPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex items-center gap-1.5 rounded-md bg-vibe-accent px-6 py-3 text-xs font-medium text-white transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-md bg-vibe-accent px-6 py-3 text-xs font-medium text-vibe-on-accent transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 dark:disabled:opacity-60"
           >
             {submitting && <RotateCw className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />}
             {submitting ? t('saving') : t('saveChanges')}

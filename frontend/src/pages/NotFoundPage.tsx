@@ -12,7 +12,7 @@ export default function NotFoundPage() {
       <p className="mb-6 text-sm text-vibe-muted">{t('notFoundPage.desc')}</p>
       <Link
         to="/"
-        className="inline-flex items-center gap-2 rounded-md bg-vibe-accent px-4 py-2 text-xs font-medium text-white transition-colors hover:opacity-90"
+        className="inline-flex items-center gap-2 rounded-md bg-vibe-accent px-4 py-2 text-xs font-medium text-vibe-on-accent transition-colors hover:opacity-90"
       >
         {t('notFoundPage.backHome')}
       </Link>

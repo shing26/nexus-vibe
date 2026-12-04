@@ -270,7 +270,7 @@ export default function DashboardPage() {
               type="button"
               onClick={handleResetPassword}
               disabled={resetting}
-              className="rounded-md bg-vibe-accent px-4 py-2 text-xs font-medium text-white transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+              className="rounded-md bg-vibe-accent px-4 py-2 text-xs font-medium text-vibe-on-accent transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40 dark:disabled:opacity-60"
             >
               {resetting ? t('dashboard.generating') : t('dashboard.generate')}
             </button>

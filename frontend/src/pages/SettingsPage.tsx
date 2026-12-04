@@ -204,7 +204,7 @@ export default function SettingsPage() {
             <button
               type="submit"
               disabled={profileSaving}
-              className="rounded-md bg-vibe-accent px-6 py-2 text-sm font-medium text-white transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-md bg-vibe-accent px-6 py-2 text-sm font-medium text-vibe-on-accent transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 dark:disabled:opacity-60"
             >
               {profileSaving ? t('settings.profile.saving') : t('settings.profile.save')}
             </button>
@@ -262,7 +262,7 @@ export default function SettingsPage() {
             <button
               type="submit"
               disabled={passwordSaving}
-              className="rounded-md bg-vibe-accent px-6 py-2 text-sm font-medium text-white transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-md bg-vibe-accent px-6 py-2 text-sm font-medium text-vibe-on-accent transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 dark:disabled:opacity-60"
             >
               {passwordSaving ? t('settings.password.changing') : t('settings.password.change')}
             </button>

@@ -132,7 +132,7 @@ export default function PromptVersionPanel({ postId, open, onClose, canRestore, 
                     <button
                       onClick={() => restoreMutation.mutate({ version: v.version, note: notes[v.version] ?? '' })}
                       disabled={restoreMutation.isPending}
-                      className="inline-flex items-center gap-1.5 rounded-md bg-vibe-accent px-3 py-1.5 text-xs font-medium text-white transition-colors hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vibe-accent disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 rounded-md bg-vibe-accent px-3 py-1.5 text-xs font-medium text-vibe-on-accent transition-colors hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vibe-accent disabled:opacity-50 dark:disabled:opacity-60"
                     >
                       {restoreMutation.isPending ? <RotateCcw className="h-3 w-3 animate-spin motion-reduce:animate-none" /> : <Check className="h-3 w-3" />}
                       {t('versions.restore')}

@@ -599,7 +599,7 @@ export default function CreatePostPage() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex items-center gap-1.5 rounded-md bg-vibe-accent px-4 py-1.5 text-xs font-medium text-white transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-md bg-vibe-accent px-4 py-1.5 text-xs font-medium text-vibe-on-accent transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 dark:disabled:opacity-60"
               >
                 <Send className="h-3.5 w-3.5" />
                 {submitting ? t("publishing") : t("publish")}
