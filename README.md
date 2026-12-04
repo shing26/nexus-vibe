@@ -5,6 +5,7 @@
 <h1 align="center">Nexus-Vibe</h1>
 
 <p align="center"><b>A full-stack AI developer community whose subject is treating an LLM as an unreliable dependency.</b></p>
+<p align="center"><sub>Resume display name: <b>Nexus</b> · repository name kept as <code>nexus-vibe</code> for historical reasons.</sub></p>
 
 <p align="center">
   <a href="https://github.com/shing26/nexus-vibe/actions"><img src="https://github.com/shing26/nexus-vibe/actions/workflows/maven.yml/badge.svg" alt="CI"></a>
@@ -453,11 +454,11 @@ prove - that habit is kept on purpose.
 | [Observability drill](docs/research/observability-drill-2026-09.md) | 23 scripted failure injections against the real stack, including what the drill cannot prove |
 | [Technical blog](docs/blog/llm-code-review-structured-output-injection-defense.md) | How the structured-output review survives injection attempts and malformed model output |
 
-The decisions behind all of it: **[23 ADRs, 0001-0023](docs/adr/)** - fail-closed
+The decisions behind all of it: **[26 ADRs, 0001-0026](docs/adr/)** - fail-closed
 moderation, lease-based claims, degraded-is-not-unhealthy, the recording discipline, the
 two seams, metrics and rules, the Forge visual pivot (0020), raw-content storage with
-escape-at-egress (0021), reopening the community surface (0022), and the console palette
-with a dark default (0023).
+escape-at-egress (0021), reopening the community surface (0022), the console palette
+with a dark default (0023), and the inference service extraction (0024-0026).
 
 Where to look, in the time you have:
 
