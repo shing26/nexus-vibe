@@ -875,6 +875,7 @@
     "rejectCommentWarning": "Reject this comment? It will be hidden and cannot be restored.",
     "heldComments": "Held comments",
     "noHeldComments": "No comments held for audit.",
+    "commentsFailed": "Failed to load held comments",
     "loading": "Loading",
     "failedToLoadPosts": "Failed to load pending posts",
     "safety": {
@@ -891,8 +892,10 @@
       "pendingQueue": "Pending Audit Queue",
       "waiting": "{{n}} waiting",
       "queueEmpty": "Queue empty — all clear.",
+      "auditQueueFailed": "Failed to load the pending audit queue",
       "postsByChannel": "Posts by Channel",
       "channelsCount": "{{n}} channels",
+      "channelStatsFailed": "Failed to load channel statistics",
       "accountRecovery": "Account Recovery",
       "recoveryNote": "admin-only · temp password",
       "recoveryDescription": "No mail delivery yet: generate a temporary password for users who forgot theirs, hand it over out-of-band, and remind them to change it right after logging in.",

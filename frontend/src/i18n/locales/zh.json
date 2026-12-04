@@ -875,6 +875,7 @@
     "rejectCommentWarning": "驳回这条评论？它将被隐藏且无法恢复。",
     "heldComments": "被扣留的评论",
     "noHeldComments": "// 没有被扣留待审的评论。",
+    "commentsFailed": "被扣留的评论加载失败",
     "loading": "加载中",
     "failedToLoadPosts": "待审核帖子加载失败",
     "safety": {
@@ -891,8 +892,10 @@
       "pendingQueue": "待审核队列",
       "waiting": "{{n}} 条待处理",
       "queueEmpty": "// 队列已空 — 一切正常。",
+      "auditQueueFailed": "待审核队列加载失败",
       "postsByChannel": "各频道帖子数",
       "channelsCount": "{{n}} 个频道",
+      "channelStatsFailed": "频道统计加载失败",
       "accountRecovery": "账号找回",
       "recoveryNote": "admin-only · 临时密码",
       "recoveryDescription": "邮件通道尚未开通：为忘记密码的用户生成临时密码，线下转交，并提醒用户登录后立即修改。",
