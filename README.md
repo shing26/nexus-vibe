@@ -1,10 +1,11 @@
 <a name="top"></a>
 
-<p align="center"><img src="docs/assets/readme/logo.svg" width="76" alt="Nexus-Vibe logo"></p>
+<p align="center"><img src="docs/assets/readme/logo.svg" width="76" alt="Nexus logo"></p>
 
-<h1 align="center">Nexus-Vibe</h1>
+<h1 align="center">Nexus</h1>
 
 <p align="center"><b>A full-stack AI developer community whose subject is treating an LLM as an unreliable dependency.</b></p>
+<p align="center"><sub>Repository: <code>nexus-vibe</code> (historical name).</sub></p>
 
 <p align="center">
   <a href="https://github.com/shing26/nexus-vibe/actions"><img src="https://github.com/shing26/nexus-vibe/actions/workflows/maven.yml/badge.svg" alt="CI"></a>
@@ -44,7 +45,7 @@
 <p align="center">
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/readme/review-light.png">
-  <img src="docs/assets/readme/review-dark.png" alt="Nexus-Vibe post detail: a Java code card and the collapsed AI Review card reading Score 50/100, severity low, Approved" width="860">
+  <img src="docs/assets/readme/review-dark.png" alt="Nexus post detail: a Java code card and the collapsed AI Review card reading Score 50/100, severity low, Approved" width="860">
 </picture>
 </p>
 
@@ -111,7 +112,7 @@ note below names the backend each one ran against.
 <td width="50%" valign="top">
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/readme/home-light.png">
-  <img src="docs/assets/readme/home-dark.png" alt="Nexus-Vibe home feed: mission control, the recorded-review showcase, the Chaos Theatre entry, the channel rail and the hot-ranked feed" width="100%">
+  <img src="docs/assets/readme/home-dark.png" alt="Nexus home feed: mission control, the recorded-review showcase, the Chaos Theatre entry, the channel rail and the hot-ranked feed" width="100%">
 </picture><br>
 <sub><b>The community.</b> Hot-ranked feed, channels, system pulse, a live recent-reviews rail, and the reviewer's severity verdict on a completed topic row.</sub>
 </td>
@@ -453,11 +454,11 @@ prove - that habit is kept on purpose.
 | [Observability drill](docs/research/observability-drill-2026-09.md) | 23 scripted failure injections against the real stack, including what the drill cannot prove |
 | [Technical blog](docs/blog/llm-code-review-structured-output-injection-defense.md) | How the structured-output review survives injection attempts and malformed model output |
 
-The decisions behind all of it: **[23 ADRs, 0001-0023](docs/adr/)** - fail-closed
+The decisions behind all of it: **[26 ADRs, 0001-0026](docs/adr/)** - fail-closed
 moderation, lease-based claims, degraded-is-not-unhealthy, the recording discipline, the
 two seams, metrics and rules, the Forge visual pivot (0020), raw-content storage with
-escape-at-egress (0021), reopening the community surface (0022), and the console palette
-with a dark default (0023).
+escape-at-egress (0021), reopening the community surface (0022), the console palette
+with a dark default (0023), and the inference service extraction (0024-0026).
 
 Where to look, in the time you have:
 
@@ -663,7 +664,7 @@ CONTEXT.md  CHANGELOG.md  AGENTS.md
 
 </details>
 
-The package is `com.nexus.campus` while the product is Nexus-Vibe: ADR-0001 renamed the
+The package is `com.nexus.campus` while the product is Nexus (repository `nexus-vibe`): ADR-0001 renamed the
 domain entities to Vibe names and deliberately left the package, so the history reads
 straight.
 
