@@ -7,6 +7,7 @@ import { apiClient } from '../api/client';
 import { serverErrorMessage } from '../api/serverErrorMessage';
 import { channelLabel } from '../lib/channels';
 import Skeleton from '../components/Skeleton';
+import QueryError from '../components/QueryError';
 import type { ChannelStats, PostPageVo } from '../types/post';
 
 interface DashboardData {
@@ -43,11 +44,23 @@ export default function DashboardPage() {
     queryFn: () =>
       apiClient.get('/admin/dashboard').then((r) => r.data),
   });
-  const { data: auditData } = useQuery<AuditPostsResponse>({
+  const {
+    data: auditData,
+    isLoading: auditLoading,
+    isError: auditError,
+    error: auditErrorObj,
+    refetch: refetchAudit,
+  } = useQuery<AuditPostsResponse>({
     queryKey: ['admin', 'audit', 'dashboard'],
     queryFn: () => apiClient.get('/admin/audit/posts').then((r) => r.data),
   });
-  const { data: channelStatsData } = useQuery<ChannelStatsResponse>({
+  const {
+    data: channelStatsData,
+    isLoading: channelStatsLoading,
+    isError: channelStatsError,
+    error: channelStatsErrorObj,
+    refetch: refetchChannelStats,
+  } = useQuery<ChannelStatsResponse>({
     queryKey: ['channels', 'stats'],
     queryFn: () => apiClient.get('/channels/stats').then((r) => r.data),
   });
@@ -135,10 +148,28 @@ export default function DashboardPage() {
             <h2 className="text-xs font-semibold uppercase tracking-wide text-vibe-text">
               {t('dashboard.pendingQueue')}
             </h2>
-            <span className="ml-auto text-xs tabular-nums text-vibe-muted">{t('dashboard.waiting', { n: pendingPosts.length })}</span>
+            {!auditLoading && !auditError && (
+              <span className="ml-auto text-xs tabular-nums text-vibe-muted">{t('dashboard.waiting', { n: pendingPosts.length })}</span>
+            )}
           </div>
           <div className="p-3">
-            {pendingPosts.length === 0 ? (
+            {auditError ? (
+              <QueryError
+                message={t('dashboard.auditQueueFailed')}
+                error={auditErrorObj}
+                onRetry={() => { void refetchAudit(); }}
+                className="m-2"
+              />
+            ) : auditLoading ? (
+              <div aria-label={t('loading')} className="space-y-2 px-2 py-2">
+                {[1, 2, 3].map((i) => (
+                  <div key={i} className="rounded-md px-2 py-2">
+                    <Skeleton className="mb-1.5 h-3 w-3/4" />
+                    <Skeleton className="h-2.5 w-1/3" />
+                  </div>
+                ))}
+              </div>
+            ) : pendingPosts.length === 0 ? (
               <p className="px-2 py-6 text-center text-xs text-vibe-muted">{t('dashboard.queueEmpty')}</p>
             ) : (
               <ul className="space-y-2">
@@ -169,10 +200,27 @@ export default function DashboardPage() {
             <h2 className="text-xs font-semibold uppercase tracking-wide text-vibe-text">
               {t('dashboard.postsByChannel')}
             </h2>
-            <span className="ml-auto text-xs tabular-nums text-vibe-muted">{t('dashboard.channelsCount', { n: channelStats.length })}</span>
+            {!channelStatsLoading && !channelStatsError && (
+              <span className="ml-auto text-xs tabular-nums text-vibe-muted">{t('dashboard.channelsCount', { n: channelStats.length })}</span>
+            )}
           </div>
           <div className="space-y-2.5 p-4">
-            {channelStats.map((channel) => {
+            {channelStatsError ? (
+              <QueryError
+                message={t('dashboard.channelStatsFailed')}
+                error={channelStatsErrorObj}
+                onRetry={() => { void refetchChannelStats(); }}
+              />
+            ) : channelStatsLoading ? (
+              <div aria-label={t('loading')} className="space-y-2.5">
+                {[1, 2, 3, 4].map((i) => (
+                  <div key={i}>
+                    <Skeleton className="mb-1 h-3 w-1/3" />
+                    <Skeleton className="h-1.5 w-full rounded-full" />
+                  </div>
+                ))}
+              </div>
+            ) : channelStats.map((channel) => {
               const count = Number(channel.postCount) || 0;
               return (
                 <div key={channel.id}>
@@ -210,7 +258,11 @@ export default function DashboardPage() {
               type="text"
               value={resetUsername}
               onChange={(e) => setResetUsername(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter') handleResetPassword(); }}
+              onKeyDown={(e) => {
+                if (e.key !== 'Enter') return;
+                if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+                handleResetPassword();
+              }}
               placeholder={t('dashboard.usernamePlaceholder')}
               className="max-w-xs flex-1 rounded-md border border-vibe-border bg-vibe-bg px-3 py-2 text-sm text-vibe-text placeholder-vibe-faint transition-colors focus:border-vibe-success/50 focus:outline-none focus:ring-1 focus:ring-vibe-success/50"
             />

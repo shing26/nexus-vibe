@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { apiClient } from '../api/client';
 import { serverErrorMessage } from '../api/serverErrorMessage';
 import { useToastStore } from '../stores/toastStore';
+import QueryError from '../components/QueryError';
+import Skeleton from '../components/Skeleton';
 
 interface PendingPost {
   id: number;
@@ -96,7 +98,13 @@ export default function AuditPage() {
       apiClient.get('/admin/pending-posts').then((r) => r.data as PendingPostsResponse),
   });
 
-  const { data: commentsData } = useQuery<PendingCommentsResponse>({
+  const {
+    data: commentsData,
+    isLoading: commentsLoading,
+    isError: commentsError,
+    error: commentsErrorObj,
+    refetch: refetchComments,
+  } = useQuery<PendingCommentsResponse>({
     queryKey: ['admin', 'pending-comments'],
     queryFn: () =>
       apiClient.get('/admin/audit/comments').then((r) => r.data as PendingCommentsResponse),
@@ -193,9 +201,11 @@ export default function AuditPage() {
           <p className="mt-1 text-xs text-vibe-muted">
             {t('pendingSummary', {
               posts: posts.length,
-              comments: pendingComments.length > 0
-                ? t('pendingCommentsSuffix', { n: pendingComments.length })
-                : '',
+              comments: commentsLoading || commentsError
+                ? ''
+                : pendingComments.length > 0
+                  ? t('pendingCommentsSuffix', { n: pendingComments.length })
+                  : '',
             })}
           </p>
         </div>
@@ -282,9 +292,9 @@ export default function AuditPage() {
                     placeholder={t('reasonPlaceholder')}
                     className="flex-1 rounded-md border border-vibe-border bg-vibe-bg px-3 py-2 text-sm text-vibe-text placeholder-vibe-faint transition-colors focus:border-vibe-accent/50 focus:outline-none focus:ring-1 focus:ring-vibe-accent/50"
                     onKeyDown={(e) => {
-                      if (e.key === 'Enter' && rejectReason.trim()) {
-                        handleReject(post.id);
-                      }
+                      if (e.key !== 'Enter') return;
+                      if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+                      if (rejectReason.trim()) handleReject(post.id);
                     }}
                   />
                   <button
@@ -318,7 +328,22 @@ export default function AuditPage() {
         <h2 className="mb-4 text-sm font-semibold text-vibe-text">
           {t('heldComments')}
         </h2>
-        {pendingComments.length === 0 ? (
+        {commentsError ? (
+          <QueryError
+            message={t('commentsFailed')}
+            error={commentsErrorObj}
+            onRetry={() => { void refetchComments(); }}
+          />
+        ) : commentsLoading ? (
+          <div aria-label={t('loading')} className="space-y-2">
+            {[1, 2].map((i) => (
+              <div key={i} className="rounded-lg border border-vibe-border bg-vibe-surface p-4">
+                <Skeleton className="mb-2 h-3 w-1/2" />
+                <Skeleton className="h-3 w-3/4" />
+              </div>
+            ))}
+          </div>
+        ) : pendingComments.length === 0 ? (
           <p className="text-xs text-vibe-faint">
             {t('noHeldComments')}
           </p>
