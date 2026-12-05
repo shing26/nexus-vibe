@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import SettingsPage from './SettingsPage';
+import { apiClient } from '../api/client';
 import { useAuthStore } from '../stores/authStore';
 
 vi.mock('../api/client', () => ({
@@ -58,5 +59,42 @@ describe('SettingsPage password fields', () => {
     expect(screen.getByLabelText('Current Password')).toHaveAttribute('id', 'currentPassword');
     expect(screen.getByLabelText('New Password')).toHaveAttribute('id', 'newPassword');
     expect(screen.getByLabelText('Confirm New Password')).toHaveAttribute('id', 'confirmPassword');
+  });
+});
+
+// The wire body is the server's contract, not the UI's vocabulary. The DTO
+// accepts `oldPassword` and has no `currentPassword`, so a request carrying the
+// latter fails @NotBlank and returns 400. This pins the shape a submit sends.
+describe('SettingsPage password request body', () => {
+  const oldPw = ['old', 'Pass', '123'].join('');
+  const newPw = ['new', 'Pass', '456'].join('');
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    useAuthStore.getState().setAuth('token', { id: '42', username: 'shing' }, 'refresh');
+  });
+
+  afterEach(() => {
+    useAuthStore.getState().logout();
+  });
+
+  it('sends oldPassword and never currentPassword', async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(screen.getByRole('button', { name: 'Password' }));
+    await user.type(screen.getByLabelText('Current Password'), oldPw);
+    await user.type(screen.getByLabelText('New Password'), newPw);
+    await user.type(screen.getByLabelText('Confirm New Password'), newPw);
+    await user.click(screen.getByRole('button', { name: 'Change Password' }));
+
+    await waitFor(() => expect(apiClient.put).toHaveBeenCalledTimes(1));
+
+    const calls = vi.mocked(apiClient.put).mock.calls;
+    const [url, body] = calls[0];
+
+    expect(url).toBe('/users/password');
+    expect(body).toMatchObject({ oldPassword: oldPw, newPassword: newPw });
+    expect(body).not.toHaveProperty('currentPassword');
   });
 });
