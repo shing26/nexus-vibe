@@ -82,6 +82,33 @@ plans/design-n7-bio-prefill.md
 
 4 个文件均在 Allowed paths 内；未动后端、其它页面、i18n，未新增依赖。相对 `779475c` 会额外显示 #88 的 4 个文件——那是主线已合入内容，按裁决不算越界。
 
+### Verifier FAIL 整改：网络失败路径（2026-12-06）
+
+Verifier 判定 FAIL（仅此一条）：`GET /users/profile` 失败时，表单回退 auth store 值；但登录/注册响应不含 bio，`App.tsx:60` 在 `id && nickname` 存在时又跳过 profile 拉取，因此 bio 状态仍是 `''`。用户只改昵称保存 → PUT 发送 `bio: ''` → 后端以空串覆盖，缺陷在网络失败路径上原样存在。
+
+整改（仍在 Allowed paths 内，未动后端）：
+
+- `SettingsPage.tsx` 新增两个 ref：`profileLoaded`（profile 成功加载，或已被一次成功 PUT 的响应确认为权威值）与 `bioDirty`（用户在 textarea 里主动编辑过）。
+- 提交时先构造 `{ nickname, avatarUrl }`，仅当 `profileLoaded.current || bioDirty.current` 才附加 `bio`；否则省略字段，后端 `bio == null` 不覆盖。
+- 语义矩阵：加载成功且不改 → 发送回填值；加载成功且清空 → 发送 `""`；加载失败且不碰 bio → 省略 bio；加载失败且手动输入 → 发送用户输入值。
+- textarea 的 `onChange` 置 `bioDirty.current = true`；GET 成功与 PUT 响应含 data 时置 `profileLoaded.current = true`（PUT 后再保存不会回退成空串）。
+
+新增测试（`SettingsPage.test.tsx`，未改既有断言）：`GET /users/profile` reject，只改昵称保存，断言 PUT body `not.toHaveProperty('bio')`。
+
+红绿证据：在新实现上该文件 `6 passed`，全量 **201 tests / 40 files**。把 `SettingsPage.tsx` 换回整改前 HEAD `320922b` 的版本后单跑该测试：`1 failed | 5 skipped`，断言信息为 `expected { nickname: 'Shing', …(2) } to not have property "bio"`。
+
+门禁（本轮实测）：
+
+```text
+npm ci                          exit 0（npm audit 提示，非失败）
+npm run lint                    exit 0（无告警输出）
+npm run test                    40 files passed，201 tests passed
+npx tsc -b --pretty false       exit 0（无输出）
+npm run build                   built in 8.74s，exit 0
+```
+
+README 三处按实测 200 → 201（`:15` 徽章 URL + alt、`:575`、`:629`）。diff 相对新基线 `8953d02` 仍只有 4 个 Allowed 文件。
+
 ### 未做 / 说明
 
 - 未合并 PR、未关闭 PR，等待 CI 与人审。

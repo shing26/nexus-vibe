@@ -150,8 +150,29 @@ describe('SettingsPage bio prefill', () => {
       }),
     );
   });
-});
 
+  it('omits bio when the profile never loaded and the user did not touch it', async () => {
+    get.mockRejectedValue(new Error('offline'));
+    put.mockResolvedValue({
+      data: {
+        data: { id: '42', username: 'shing', nickname: 'Shing', avatar: '', bio: storedBio },
+      },
+    } as any);
+
+    const user = userEvent.setup();
+    renderPage();
+
+    const nickname = screen.getByLabelText('Nickname');
+    await user.clear(nickname);
+    await user.type(nickname, 'Shing');
+    await user.click(screen.getByRole('button', { name: 'Save Profile' }));
+
+    await waitFor(() => expect(put).toHaveBeenCalledTimes(1));
+    const body = vi.mocked(put).mock.calls[0][1] as Record<string, unknown>;
+    expect(body).toHaveProperty('nickname', 'Shing');
+    expect(body).not.toHaveProperty('bio');
+  });
+});
 // The wire body is the server's contract, not the UI's vocabulary. The DTO
 // accepts `oldPassword` and has no `currentPassword`, so a request carrying the
 // latter fails @NotBlank and returns 400. This pins the shape a submit sends.

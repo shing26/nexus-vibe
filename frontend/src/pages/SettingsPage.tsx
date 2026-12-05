@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from 'react';
+﻿import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { apiClient } from '../api/client';
@@ -25,6 +25,13 @@ export default function SettingsPage() {
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileError, setProfileError] = useState('');
   const [profileSuccess, setProfileSuccess] = useState('');
+
+  // Whether `bio` holds a value the server gave us. The login response carries
+  // no bio, so when the profile request fails the empty textarea is "unknown",
+  // not "the user cleared it". Omitting the field from the PUT is what tells the
+  // controller to keep the stored value.
+  const profileLoaded = useRef(false);
+  const bioDirty = useRef(false);
 
   // Password state
   const [currentPassword, setCurrentPassword] = useState('');
@@ -64,9 +71,10 @@ export default function SettingsPage() {
         setNickname(profile.nickname || '');
         setAvatarUrl(profile.avatarUrl || profile.avatar || '');
         setBio(profile.bio ?? '');
+        profileLoaded.current = true;
       } catch {
-        // Leave the values the auth store already provided; the form still
-        // submits exactly what the user sees.
+        // The bio the server holds is unknown. Do not invent an empty one: the
+        // submit path omits the field unless the user edited it.
       }
     };
     loadProfile();
@@ -81,10 +89,22 @@ export default function SettingsPage() {
     setProfileSuccess('');
     setProfileSaving(true);
     try {
-      const res = await apiClient.put('/users/profile', { nickname, avatarUrl, bio });
+      const payload: { nickname: string; avatarUrl: string; bio?: string } = {
+        nickname,
+        avatarUrl,
+      };
+      // Send bio only when it is a real value from the server or the user's own
+      // edit. Omitting it leaves the stored bio untouched.
+      if (profileLoaded.current || bioDirty.current) {
+        payload.bio = bio;
+      }
+      const res = await apiClient.put('/users/profile', payload);
       // Update auth store with returned user data
       if (res.data.data) {
         setAuth(useAuthStore.getState().token!, res.data.data);
+        // The response is authoritative: from here on the textarea holds a
+        // value the server actually has.
+        profileLoaded.current = true;
       }
       setProfileSuccess(t('settings.profile.updated'));
     } catch (err: any) {
@@ -220,7 +240,10 @@ export default function SettingsPage() {
             <textarea
               id="bio"
               value={bio}
-              onChange={(e) => setBio(e.target.value)}
+              onChange={(e) => {
+                bioDirty.current = true;
+                setBio(e.target.value);
+              }}
               maxLength={255}
               placeholder={t('settings.profile.bioPlaceholder')}
               rows={4}
