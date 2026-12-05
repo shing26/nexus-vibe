@@ -44,8 +44,36 @@ export default function SettingsPage() {
     if (user) {
       setNickname(user.nickname || '');
       setAvatarUrl(user.avatarUrl || user.avatar || '');
+      setBio(user.bio ?? '');
     }
   }, [user]);
+
+  // The auth store does not always carry bio (login answers with a subset of the
+  // profile), so read the authoritative profile when the page opens. Without
+  // this the textarea stayed empty and saving any other field wrote that empty
+  // string back, clearing the stored bio.
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    let cancelled = false;
+    const loadProfile = async () => {
+      try {
+        const res = await apiClient.get('/users/profile');
+        if (cancelled) return;
+        const profile = res.data?.data;
+        if (!profile) return;
+        setNickname(profile.nickname || '');
+        setAvatarUrl(profile.avatarUrl || profile.avatar || '');
+        setBio(profile.bio ?? '');
+      } catch {
+        // Leave the values the auth store already provided; the form still
+        // submits exactly what the user sees.
+      }
+    };
+    loadProfile();
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated]);
 
   const handleProfileSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

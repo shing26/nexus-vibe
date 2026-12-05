@@ -1,13 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import SettingsPage from './SettingsPage';
 import { useAuthStore } from '../stores/authStore';
+import { apiClient } from '../api/client';
 
 vi.mock('../api/client', () => ({
-  apiClient: { put: vi.fn() },
+  apiClient: { get: vi.fn(), put: vi.fn() },
 }));
+
+const get = vi.mocked(apiClient.get);
+const put = vi.mocked(apiClient.put);
 
 function renderPage() {
   return render(
@@ -16,6 +20,16 @@ function renderPage() {
     </MemoryRouter>,
   );
 }
+
+beforeEach(() => {
+  get.mockReset();
+  put.mockReset();
+  get.mockResolvedValue({
+    data: {
+      data: { id: '42', username: 'shing', nickname: 'shing', avatar: '', bio: '' },
+    },
+  } as any);
+});
 
 // The password tab keeps three inputs whose id and label wiring existed before
 // N4. What this file holds is the browser-facing contract the browser uses to
@@ -58,5 +72,82 @@ describe('SettingsPage password fields', () => {
     expect(screen.getByLabelText('Current Password')).toHaveAttribute('id', 'currentPassword');
     expect(screen.getByLabelText('New Password')).toHaveAttribute('id', 'newPassword');
     expect(screen.getByLabelText('Confirm New Password')).toHaveAttribute('id', 'confirmPassword');
+  });
+});
+
+// The bio the server holds has to appear in the textarea, because the PUT writes
+// back whatever the textarea holds. Before N7 the field started empty and saving
+// a nickname alone sent `bio: ""`, which the controller treats as a real value.
+describe('SettingsPage bio prefill', () => {
+  const storedBio = 'Reviews the failure paths.';
+
+  beforeEach(() => {
+    useAuthStore.getState().setAuth('token', { id: '42', username: 'shing' }, 'refresh');
+  });
+
+  afterEach(() => {
+    useAuthStore.getState().logout();
+  });
+
+  it('shows the stored bio and sends it back when only the nickname changes', async () => {
+    get.mockResolvedValue({
+      data: {
+        data: { id: '42', username: 'shing', nickname: 'shing', avatar: '', bio: storedBio },
+      },
+    } as any);
+    put.mockResolvedValue({
+      data: {
+        data: { id: '42', username: 'shing', nickname: 'Shing', avatar: '', bio: storedBio },
+      },
+    } as any);
+
+    const user = userEvent.setup();
+    renderPage();
+
+    const bio = screen.getByLabelText('Bio');
+    await waitFor(() => expect(bio).toHaveValue(storedBio));
+
+    const nickname = screen.getByLabelText('Nickname');
+    await user.clear(nickname);
+    await user.type(nickname, 'Shing');
+    await user.click(screen.getByRole('button', { name: 'Save Profile' }));
+
+    await waitFor(() =>
+      expect(put).toHaveBeenCalledWith('/users/profile', {
+        nickname: 'Shing',
+        avatarUrl: '',
+        bio: storedBio,
+      }),
+    );
+  });
+
+  it('sends an empty string when the user deliberately clears the bio', async () => {
+    get.mockResolvedValue({
+      data: {
+        data: { id: '42', username: 'shing', nickname: 'shing', avatar: '', bio: storedBio },
+      },
+    } as any);
+    put.mockResolvedValue({
+      data: {
+        data: { id: '42', username: 'shing', nickname: 'shing', avatar: '', bio: '' },
+      },
+    } as any);
+
+    const user = userEvent.setup();
+    renderPage();
+
+    const bio = screen.getByLabelText('Bio');
+    await waitFor(() => expect(bio).toHaveValue(storedBio));
+
+    await user.clear(bio);
+    await user.click(screen.getByRole('button', { name: 'Save Profile' }));
+
+    await waitFor(() =>
+      expect(put).toHaveBeenCalledWith('/users/profile', {
+        nickname: 'shing',
+        avatarUrl: '',
+        bio: '',
+      }),
+    );
   });
 });
