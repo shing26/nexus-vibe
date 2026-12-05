@@ -634,7 +634,7 @@ export default function PostDetailPage() {
               type="button"
               onClick={handleCommentSubmit}
               disabled={!commentText.trim() || commentMutation.isPending}
-              className="rounded-md bg-vibe-accent px-4 py-1.5 text-xs font-medium text-vibe-on-accent transition-colors hover:bg-vibe-accent/90 disabled:cursor-not-allowed disabled:opacity-40"
+              className="rounded-md bg-vibe-accent px-4 py-1.5 text-xs font-medium text-vibe-on-accent transition-colors hover:bg-vibe-accent/90 disabled:cursor-not-allowed disabled:opacity-40 dark:disabled:opacity-60"
             >
               {commentMutation.isPending ? t('post:comments.form.posting') : t('post:comments.form.post')}
             </button>
