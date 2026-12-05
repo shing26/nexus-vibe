@@ -229,7 +229,9 @@ export default function SettingsPage() {
             <label htmlFor="currentPassword" className={labelClass}>{t('settings.password.current')}</label>
             <input
               id="currentPassword"
+              name="current-password"
               type="password"
+              autoComplete="current-password"
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
               className={fieldClass}
@@ -240,7 +242,9 @@ export default function SettingsPage() {
             <label htmlFor="newPassword" className={labelClass}>{t('settings.password.new')}</label>
             <input
               id="newPassword"
+              name="new-password"
               type="password"
+              autoComplete="new-password"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
               className={fieldClass}
@@ -251,7 +255,9 @@ export default function SettingsPage() {
             <label htmlFor="confirmPassword" className={labelClass}>{t('settings.password.confirm')}</label>
             <input
               id="confirmPassword"
+              name="confirm-password"
               type="password"
+              autoComplete="new-password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               className={fieldClass}
