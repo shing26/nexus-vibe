@@ -37,8 +37,10 @@
 ### 环境与基线
 
 - 独立 worktree：`D:\orca\workspaces\nexus-vibe\nx-bio-prefill`，分支 `shing26/nx-bio-prefill`。
-- base = master `779475c`（`git rev-parse HEAD` 与契约一致）；开工时 `git status --short` 为空。
-- 契约基线写「前端测试计数现状 198」，实测 base 的 README 三处与套件均为 **197**；新增 2 条后为 **199**，与 AC5 的预期数一致。本文按实测记录，未改契约正文。
+- 起步 base = `779475c`（与冻结契约一致）；开工时 `git status --short` 为空。
+- 实现完成后发现 master 已前进到 `8953d02`（PR #88，新增 1 条前端测试，README 197→198）。分支与 master 冲突，GitHub 无法生成 PR 的 merge ref，CI 完全不触发（`statusCheckRollup` 为空、分支无 run）。
+- 协调方裁决（2026-12-06）：把 `origin/master` merge 进分支，不 rebase、不 force-push；**新冻结基线 = `8953d02`**；测试数量按测试设计决定，不为凑数合并用例，README 按实测同步。
+- 合并后基线 `8953d02` 自带 198 条前端测试；本任务新增 2 条（回填保存、主动清空各一条），实测总数 **200**。AC5 中的「199」以实测 200 为准（裁决第 2 条）。
 
 ### 改法
 
@@ -48,27 +50,28 @@
    - 请求写在 `try`/`catch` 内（`await apiClient.get` 在 try 块中），满足 `src/api/callSites.test.ts` 对调用点的扫描；失败时保留 auth store 已达到表单的值。
    - 提交逻辑不变：始终发送表单当前 `{ nickname, avatarUrl, bio }`。用户手动清空即发送 `""`，保留后端既有覆写语义，未动后端。
 2. `frontend/src/pages/SettingsPage.test.tsx`
-   - mock 增加 `get`，顶层 `beforeEach` 重置并给出默认 profile，保证既有 password 测试不受影响（未改任何既有断言）。
+   - mock 增加 `get`，顶层 `beforeEach` 重置并给出默认 profile，保证既有测试不受影响（未改任何既有断言，master 的 #88 用例保留）。
    - 新增 `SettingsPage bio prefill` 两条：mock `GET /users/profile` 返回 `bio: 'Reviews the failure paths.'` → 断言 textarea 回填，且只改昵称保存时 PUT 体 `bio` 等于该值；再手动清空 → PUT 体 `bio: ''`。
-3. `README.md`：仅同步前端测试计数三处（`:15` 徽章 URL + alt、`:575`、`:629`），197 → 199。
+3. `README.md`：仅同步前端测试计数三处（`:15` 徽章 URL + alt、`:575`、`:629`），198 → 200。
 4. 新增本文件（契约原样 + 实施记录）。
 
 ### 红绿证据
 
-- 旧实现（`git show 779475c:frontend/src/pages/SettingsPage.tsx`）上跑新测试：`2 failed | 2 passed`，两条新测试均因 textarea 为空、等待 `storedBio` 超时而红；既有 2 条通过。
+- 在起步基线 `779475c` 上，把 `SettingsPage.tsx` 换回旧实现后跑当时的新测试：`2 failed | 2 passed`，两条 bio 测试均因 textarea 为空、等待 `storedBio` 超时而红；既有 2 条 password 字段测试通过。
 - 恢复新实现后 `npx vitest run src/pages/SettingsPage.test.tsx`：`4 passed`。
+- 与 `8953d02` 合并后，该文件 5 条测试（含 master 的 #88 用例）全绿，全量 200 条全绿。
 
-### 门禁结果（本 worktree 实测）
+### 门禁结果（合并后本 worktree 实测）
 
 ```text
-npm ci                          exit 0
+npm ci                          exit 0（有 npm audit 提示，非构建失败）
 npm run lint                    exit 0（无告警输出）
-npm run test                    40 files passed，199 tests passed
+npm run test                    40 files passed，200 tests passed
 npx tsc -b --pretty false       exit 0（无输出）
-npm run build                   built in 29.06s，exit 0
+npm run build                   built in 17.16s，exit 0
 ```
 
-### diff 清单（相对 `779475c`）
+### diff 清单（相对新基线 `8953d02`）
 
 ```text
 README.md
@@ -77,10 +80,10 @@ frontend/src/pages/SettingsPage.tsx
 plans/design-n7-bio-prefill.md
 ```
 
-4 个文件均在 Allowed paths 内；未动后端、其它页面、i18n，未新增依赖。
+4 个文件均在 Allowed paths 内；未动后端、其它页面、i18n，未新增依赖。相对 `779475c` 会额外显示 #88 的 4 个文件——那是主线已合入内容，按裁决不算越界。
 
 ### 未做 / 说明
 
-- 未合并、未关闭 PR，等待 CI 与人审。
+- 未合并 PR、未关闭 PR，等待 CI 与人审。
 - 未强制等待 profile 加载完成才允许保存。若 `GET /users/profile` 失败，表单保留 auth store 已有值（可能没有 bio）；此路径不在本次冻结的 AC 内，如实记录为已知边界。
 - 未改后端空串语义：手动清空仍是主动清空 bio 的合法操作。
