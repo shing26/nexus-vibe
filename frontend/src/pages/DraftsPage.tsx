@@ -63,7 +63,7 @@ export default function DraftsPage() {
           <button
             type="button"
             onClick={() => navigate('/post/new')}
-            className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-vibe-accent px-4 py-2 text-xs font-medium text-white transition-colors hover:opacity-90"
+            className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-vibe-accent px-4 py-2 text-xs font-medium text-vibe-on-accent transition-colors hover:opacity-90"
           >
             <Pencil className="h-3.5 w-3.5" />
             {t('drafts.newPost')}

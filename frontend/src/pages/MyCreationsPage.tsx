@@ -126,7 +126,7 @@ export default function MyCreationsPage() {
         </div>
         <Link
           to="/post/new"
-          className="inline-flex items-center gap-1.5 rounded-md bg-vibe-accent px-3 py-2 text-xs font-medium text-white transition-colors hover:opacity-90"
+          className="inline-flex items-center gap-1.5 rounded-md bg-vibe-accent px-3 py-2 text-xs font-medium text-vibe-on-accent transition-colors hover:opacity-90"
         >
           <PenLine className="h-3.5 w-3.5" />
           {t('newPost')}

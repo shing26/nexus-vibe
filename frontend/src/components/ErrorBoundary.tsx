@@ -52,7 +52,7 @@ export default class ErrorBoundary extends React.Component<Props, State> {
             </p>
           )}
           <div className="flex items-center justify-center gap-3">
-            <Link to="/" className="inline-flex items-center gap-2 rounded-md bg-vibe-accent px-4 py-2 text-xs font-medium text-white transition-colors hover:opacity-90" onClick={() => this.setState({ hasError: false })}>
+            <Link to="/" className="inline-flex items-center gap-2 rounded-md bg-vibe-accent px-4 py-2 text-xs font-medium text-vibe-on-accent transition-colors hover:opacity-90" onClick={() => this.setState({ hasError: false })}>
               {i18next.t('common:backHome')}
             </Link>
             <button

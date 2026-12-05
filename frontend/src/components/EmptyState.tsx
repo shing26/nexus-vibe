@@ -75,7 +75,7 @@ function EmptyState({
       <h3 className="mb-1 text-sm font-semibold text-vibe-muted">{finalTitle}</h3>
       <p className="mb-5 max-w-xs text-xs text-vibe-faint">{finalDesc}</p>
       {finalAction && (
-        <Link to={finalAction} className="inline-flex items-center gap-1.5 rounded-md bg-vibe-accent px-4 py-2 text-xs font-medium text-white transition-colors hover:opacity-90">
+        <Link to={finalAction} className="inline-flex items-center gap-1.5 rounded-md bg-vibe-accent px-4 py-2 text-xs font-medium text-vibe-on-accent transition-colors hover:opacity-90">
           <Sparkles className="h-3.5 w-3.5" />
           {finalActionLabel}
         </Link>
