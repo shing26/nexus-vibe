@@ -7,8 +7,11 @@ import { apiClient } from '../api/client';
 import { useAuthStore } from '../stores/authStore';
 
 vi.mock('../api/client', () => ({
-  apiClient: { put: vi.fn() },
+  apiClient: { get: vi.fn(), put: vi.fn() },
 }));
+
+const get = vi.mocked(apiClient.get);
+const put = vi.mocked(apiClient.put);
 
 function renderPage() {
   return render(
@@ -17,6 +20,16 @@ function renderPage() {
     </MemoryRouter>,
   );
 }
+
+beforeEach(() => {
+  get.mockReset();
+  put.mockReset();
+  get.mockResolvedValue({
+    data: {
+      data: { id: '42', username: 'shing', nickname: 'shing', avatar: '', bio: '' },
+    },
+  } as any);
+});
 
 // The password tab keeps three inputs whose id and label wiring existed before
 // N4. What this file holds is the browser-facing contract the browser uses to
@@ -62,6 +75,104 @@ describe('SettingsPage password fields', () => {
   });
 });
 
+// The bio the server holds has to appear in the textarea, because the PUT writes
+// back whatever the textarea holds. Before N7 the field started empty and saving
+// a nickname alone sent `bio: ""`, which the controller treats as a real value.
+describe('SettingsPage bio prefill', () => {
+  const storedBio = 'Reviews the failure paths.';
+
+  beforeEach(() => {
+    useAuthStore.getState().setAuth('token', { id: '42', username: 'shing' }, 'refresh');
+  });
+
+  afterEach(() => {
+    useAuthStore.getState().logout();
+  });
+
+  it('shows the stored bio and sends it back when only the nickname changes', async () => {
+    get.mockResolvedValue({
+      data: {
+        data: { id: '42', username: 'shing', nickname: 'shing', avatar: '', bio: storedBio },
+      },
+    } as any);
+    put.mockResolvedValue({
+      data: {
+        data: { id: '42', username: 'shing', nickname: 'Shing', avatar: '', bio: storedBio },
+      },
+    } as any);
+
+    const user = userEvent.setup();
+    renderPage();
+
+    const bio = screen.getByLabelText('Bio');
+    await waitFor(() => expect(bio).toHaveValue(storedBio));
+
+    const nickname = screen.getByLabelText('Nickname');
+    await user.clear(nickname);
+    await user.type(nickname, 'Shing');
+    await user.click(screen.getByRole('button', { name: 'Save Profile' }));
+
+    await waitFor(() =>
+      expect(put).toHaveBeenCalledWith('/users/profile', {
+        nickname: 'Shing',
+        avatarUrl: '',
+        bio: storedBio,
+      }),
+    );
+  });
+
+  it('sends an empty string when the user deliberately clears the bio', async () => {
+    get.mockResolvedValue({
+      data: {
+        data: { id: '42', username: 'shing', nickname: 'shing', avatar: '', bio: storedBio },
+      },
+    } as any);
+    put.mockResolvedValue({
+      data: {
+        data: { id: '42', username: 'shing', nickname: 'shing', avatar: '', bio: '' },
+      },
+    } as any);
+
+    const user = userEvent.setup();
+    renderPage();
+
+    const bio = screen.getByLabelText('Bio');
+    await waitFor(() => expect(bio).toHaveValue(storedBio));
+
+    await user.clear(bio);
+    await user.click(screen.getByRole('button', { name: 'Save Profile' }));
+
+    await waitFor(() =>
+      expect(put).toHaveBeenCalledWith('/users/profile', {
+        nickname: 'shing',
+        avatarUrl: '',
+        bio: '',
+      }),
+    );
+  });
+
+  it('omits bio when the profile never loaded and the user did not touch it', async () => {
+    get.mockRejectedValue(new Error('offline'));
+    put.mockResolvedValue({
+      data: {
+        data: { id: '42', username: 'shing', nickname: 'Shing', avatar: '', bio: storedBio },
+      },
+    } as any);
+
+    const user = userEvent.setup();
+    renderPage();
+
+    const nickname = screen.getByLabelText('Nickname');
+    await user.clear(nickname);
+    await user.type(nickname, 'Shing');
+    await user.click(screen.getByRole('button', { name: 'Save Profile' }));
+
+    await waitFor(() => expect(put).toHaveBeenCalledTimes(1));
+    const body = vi.mocked(put).mock.calls[0][1] as Record<string, unknown>;
+    expect(body).toHaveProperty('nickname', 'Shing');
+    expect(body).not.toHaveProperty('bio');
+  });
+});
 // The wire body is the server's contract, not the UI's vocabulary. The DTO
 // accepts `oldPassword` and has no `currentPassword`, so a request carrying the
 // latter fails @NotBlank and returns 400. This pins the shape a submit sends.
