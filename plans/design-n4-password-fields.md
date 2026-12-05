@@ -46,3 +46,82 @@ npm run build
 6. 你拥有这个 PR 直到可以合并：盯 CI 与 review，失败或被打回自行修，修好再回报。不要合并、不要自行关闭。
 7. 完成后回报：分支、HEAD SHA、PR 完整 URL、CI 状态。
 8. 不引入新依赖、不改设计语言、不做契约外的顺手重构。
+
+---
+
+# 实施记录（N4）
+
+## 1. 契约缺陷：`npm run typecheck` 不存在
+
+- 事实：`frontend/package.json` 的 `scripts` 只有 `dev` / `build` / `lint` / `test` / `preview`，没有 `typecheck`；在 base `3f88321` 上 `git grep "npm run typecheck"` 无命中。
+- 实测：
+  ```
+  $ npm run typecheck
+  npm error Missing script: "typecheck"
+  EXIT=1
+  ```
+- 后果：AC4 与 Verification commands 里的 `npm run typecheck` 无法按字面执行。补该 script 必须改 `frontend/package.json`，它不在 Allowed paths 内，且 Forbidden 明确禁止改 lint/测试配置。
+- 处理：不越界改 `package.json`；以等价命令 `npx tsc -b --pretty false`（即 `npm run build` 的第一步，覆盖 `tsconfig.app.json` 与 `tsconfig.node.json`）作为 typecheck 证据，并在 PR 中如实写明。已上报协调方；若裁决要求别的做法，按裁决改。
+
+## 2. JSX 大小写：`autocomplete` 属性在 React 里写作 `autoComplete`
+
+- 事实：契约要求补的是 HTML 属性 `autocomplete`。在 JSX 中直接写小写 `autocomplete=`，TypeScript 报错：
+  ```
+  src/pages/SettingsPage.tsx(234,15): error TS2322: ... Property 'autocomplete' does not exist on type
+  'DetailedHTMLProps<InputHTMLAttributes<HTMLInputElement>, HTMLInputElement>'. Did you mean 'autoComplete'?
+  ```
+  即小写拼写无法通过 AC4 的 typecheck/build 门禁。
+- 处理：JSX 侧使用 React 的 `autoComplete` prop；渲染到 DOM 的属性仍是 `autocomplete`，`SettingsPage.test.tsx` 断言的也是 DOM 属性 `autocomplete`，因此 AC1/AC2 的字段语义不变。未改 `id`、label、校验或提交逻辑。
+
+## 3. 改动面
+
+- `frontend/src/pages/SettingsPage.tsx`：三个口令输入各补 `name` 与 `autoComplete`（DOM 属性 `autocomplete`）。
+- `frontend/src/pages/SettingsPage.test.tsx`（新增）：2 个用例。第一个断言三个输入的 `name` 与 `autocomplete` 值；第二个守住原 `id` 与 label 关联不回归。
+- `README.md`：只改三处前端测试计数 195 → 197（`:15` 徽章 URL 与 alt、`:575`、`:629`），其余一字未动。
+- `plans/design-n4-password-fields.md`：本文件。
+
+## 4. AC2「旧实现会红」的证据
+
+把 `frontend/src/pages/SettingsPage.tsx` 临时换回 base `3f88321` 的版本（`git show HEAD:...`），只跑新测试：
+
+```
+$ npx vitest run src/pages/SettingsPage.test.tsx
+ ❯ src/pages/SettingsPage.test.tsx (2 tests | 1 failed)
+   × gives all three password inputs their name and autocomplete semantics
+Error: expect(element).toHaveAttribute("name", "...")
+Expected the element to have attribute:
+  name="..."
+Received:
+  null
+```
+
+随后从临时副本恢复实现文件。第二个用例（id/label 不回归）在旧实现上本就该绿，符合预期。
+
+## 5. 验证命令与结果（Node 24.15.0，最终代码）
+
+```
+$ cd frontend && npm ci
+（exit 0）
+
+$ npm run lint
+> oxlint
+（exit 0，无告警）
+
+$ npm run test
+Test Files  40 passed (40)
+     Tests  197 passed (197)
+（exit 0）
+
+$ npm run typecheck
+npm error Missing script: "typecheck"
+（exit 1 —— 契约缺陷，见第 1 节）
+
+$ npx tsc -b --pretty false
+（exit 0）
+
+$ npm run build
+✓ built in 2.59s
+（exit 0）
+```
+
+测试计数：base 195 + 新增 2 = 197，README 三处已按本次 `npm run test` 实测总数同步。
