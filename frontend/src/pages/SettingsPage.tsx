@@ -83,7 +83,7 @@ export default function SettingsPage() {
     setPasswordSaving(true);
     try {
       await apiClient.put('/users/password', {
-        currentPassword,
+        oldPassword: currentPassword,
         newPassword,
       });
       setPasswordSuccess(t('settings.password.changed'));
