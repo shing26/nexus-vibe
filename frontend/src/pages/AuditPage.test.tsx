@@ -128,3 +128,64 @@ describe('AuditPage query failures and Enter guards', () => {
     );
   });
 });
+
+describe('AuditPage pending body', () => {
+  beforeEach(() => {
+    get.mockReset();
+    post.mockReset();
+  });
+
+  const fullBody =
+    'The complete pending body, long enough that the queue row has to wrap it instead of letting it push the layout wider.';
+
+  function serveQueue(posts: unknown[]) {
+    serve({
+      '/admin/pending-posts': async () => ({ code: 200, message: 'ok', data: posts }),
+      '/admin/audit/comments': async () => ({ code: 200, message: 'ok', data: [] }),
+    });
+  }
+
+  it('expands and collapses the full body of a pending post from the queue row', async () => {
+    const user = userEvent.setup();
+    serveQueue([{ ...pendingPost, content: fullBody }]);
+
+    renderPage();
+
+    expect(await screen.findByText('A summary')).toBeInTheDocument();
+    // The queue only carried the summary before expansion.
+    expect(screen.queryByText(fullBody)).not.toBeInTheDocument();
+
+    const toggle = screen.getByRole('button', { name: 'View full text' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+
+    await user.click(toggle);
+
+    const body = await screen.findByText(fullBody);
+    expect(body).toHaveClass('whitespace-pre-wrap', 'overflow-y-auto', 'break-words');
+    expect(screen.getByRole('button', { name: 'Collapse' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Collapse' }));
+
+    expect(screen.queryByText(fullBody)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'View full text' })).toBeInTheDocument();
+  });
+
+  it('falls back to the summary and names the absent body when content is missing or blank', async () => {
+    serveQueue([
+      { ...pendingPost, id: 1, title: 'Missing body', summary: 'Summary of missing body', content: null },
+      { ...pendingPost, id: 2, title: 'Blank body', summary: 'Summary of blank body', content: '   ' },
+    ]);
+
+    renderPage();
+
+    expect(await screen.findByText('Summary of missing body')).toBeInTheDocument();
+    expect(screen.getByText('Summary of blank body')).toBeInTheDocument();
+    expect(screen.getAllByText('No full text available for this post.')).toHaveLength(2);
+    expect(screen.queryByRole('button', { name: 'View full text' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});
+
