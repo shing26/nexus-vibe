@@ -1,16 +1,35 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import i18next from 'i18next';
 import { apiClient } from '../api/client';
 import { serverErrorMessage } from '../api/serverErrorMessage';
 import { useToastStore } from '../stores/toastStore';
 import QueryError from '../components/QueryError';
 import Skeleton from '../components/Skeleton';
 
+/**
+ * The two row labels the admin bundle predates. The frozen change scope excludes
+ * the locale JSON files, so they are merged into the existing admin namespace
+ * here and still resolve through the same `t()` path as every other string.
+ */
+i18next.addResourceBundle('en', 'admin', {
+  viewFullText: 'View full text',
+  collapseFullText: 'Collapse',
+  noFullText: 'No full text available for this post.',
+}, true, true);
+i18next.addResourceBundle('zh', 'admin', {
+  viewFullText: '查看全文',
+  collapseFullText: '收起',
+  noFullText: '该帖没有可用的正文内容。',
+}, true, true);
+
 interface PendingPost {
   id: number;
   title: string;
   summary: string;
+  /** Full body of the pending post; the audit list endpoint sends it. */
+  content?: string | null;
   authorName: string;
   categoryName: string | null;
   createTime: string;
@@ -91,6 +110,18 @@ export default function AuditPage() {
   // comment button is a two-step confirm — posts get a reason field instead
   // because their audit endpoint records one.
   const [commentRejectId, setCommentRejectId] = useState<number | null>(null);
+  // Which pending posts have their full body open. A Set keeps every row's
+  // toggle independent of the others.
+  const [expandedPostIds, setExpandedPostIds] = useState<Set<number>>(() => new Set());
+
+  const toggleBody = (id: number) => {
+    setExpandedPostIds((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
 
   const { data, isLoading, isError, error } = useQuery<PendingPostsResponse>({
     queryKey: ['admin', 'pending-posts'],
@@ -218,7 +249,11 @@ export default function AuditPage() {
         </div>
       ) : (
       <div className="space-y-4">
-        {posts.map((post) => (
+        {posts.map((post) => {
+          const body = post.content?.trim() ?? '';
+          const hasBody = body.length > 0;
+          const bodyOpen = expandedPostIds.has(post.id);
+          return (
           <div
             key={post.id}
             className="rounded-lg border border-vibe-border bg-vibe-surface p-6"
@@ -258,6 +293,31 @@ export default function AuditPage() {
                 <p className="mt-3 line-clamp-3 text-xs leading-relaxed text-vibe-muted">
                 {post.summary || t('noContentPreview')}
                 </p>
+                {hasBody ? (
+                  <>
+                    <button
+                      type="button"
+                      aria-expanded={bodyOpen}
+                      aria-controls={`pending-post-body-${post.id}`}
+                      onClick={() => toggleBody(post.id)}
+                      className="mt-2 rounded-md px-2 py-1 text-xs font-medium text-vibe-accent transition-colors hover:bg-vibe-card"
+                    >
+                      {bodyOpen ? t('collapseFullText') : t('viewFullText')}
+                    </button>
+                    {bodyOpen && (
+                      // React escapes text nodes, so the body is rendered as
+                      // plain text — never as markup.
+                      <p
+                        id={`pending-post-body-${post.id}`}
+                        className="mt-2 max-h-96 overflow-y-auto whitespace-pre-wrap break-words rounded-md border border-vibe-border bg-vibe-bg p-3 text-xs leading-relaxed text-vibe-text"
+                      >
+                        {post.content}
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <p className="mt-2 text-xs text-vibe-faint">{t('noFullText')}</p>
+                )}
               </div>
 
               <div className="flex shrink-0 items-center gap-2">
@@ -319,7 +379,8 @@ export default function AuditPage() {
               </div>
             )}
           </div>
-        ))}
+          );
+        })}
       </div>
       )}
 
