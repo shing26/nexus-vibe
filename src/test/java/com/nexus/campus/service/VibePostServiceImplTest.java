@@ -308,6 +308,45 @@ class VibePostServiceImplTest {
     }
 
     @Test
+    @DisplayName("A prompt post's feed severity comes from prompt-review-agent, even when a code row is newer")
+    void feedRowsCarryPromptReviewSeverityForPromptPost() {
+        VibePost post = new VibePost();
+        post.setUserId(testUserId);
+        post.setCategoryId(2);
+        post.setTitle("Severity chip prompt feed post");
+        post.setContent("Write a haiku about {{topic}}.");
+        post.setPostType("prompt");
+        post.setStatus(1);
+        post.setCreateTime(java.time.LocalDateTime.now());
+        VibePostMapper.insert(post);
+
+        AiReviewLog promptReview = new AiReviewLog();
+        promptReview.setPostId(post.getId());
+        promptReview.setReviewer("prompt-review-agent");
+        promptReview.setSeverity("low");
+        promptReview.setResultJson("{}");
+        promptReview.setCreatedAt(java.time.LocalDateTime.now().minusMinutes(10));
+        reviewLogs.insert(promptReview);
+
+        // A legacy code row on the same prompt post is newer, but the two
+        // reviewer populations must not mix: the prompt verdict still wins.
+        AiReviewLog legacyCode = new AiReviewLog();
+        legacyCode.setPostId(post.getId());
+        legacyCode.setReviewer("code-review-agent");
+        legacyCode.setSeverity("critical");
+        legacyCode.setResultJson("{}");
+        legacyCode.setCreatedAt(java.time.LocalDateTime.now().minusMinutes(5));
+        reviewLogs.insert(legacyCode);
+
+        com.nexus.campus.dto.PostPageVo row = VibePostService.getActivePosts(1, 20).getList().stream()
+                .filter(p -> post.getId().equals(p.getId()))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("Freshly created post must sit on page 1"));
+
+        assertEquals("low", row.getReviewSeverity());
+    }
+
+    @Test
     @DisplayName("A post with no review log carries null severity, never a placeholder")
     void feedRowWithoutReviewLogCarriesNullSeverity() {
         VibePost post = new VibePost();

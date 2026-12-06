@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import PostDetailPage from './PostDetailPage';
@@ -40,11 +40,11 @@ const POST = {
   postType: 'text',
 };
 
-function renderDetail() {
+function renderDetail(id = '42') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={['/post/42']}>
+      <MemoryRouter initialEntries={['/post/' + id]}>
         <Routes>
           <Route path="/post/:id" element={<PostDetailPage />} />
         </Routes>
@@ -177,5 +177,99 @@ describe('PostDetailPage review polling', () => {
     // ...and then stop, because a completed post has nothing left to wait for.
     await advance(10_000);
     expect(postFetches()).toBe(2);
+  });
+});
+
+/**
+ * Regression: a prompt post is reviewed by prompt-review-agent whether or not
+ * the prompt embeds a code fence. The old render gate was `hasCodeBlock`, so a
+ * plain prompt's finished review was fetched only when a fenced block happened
+ * to exist. The first test here is red on that implementation.
+ */
+describe('PostDetailPage prompt review rendering', () => {
+  const PROMPT_POST = {
+    ...POST,
+    id: '77',
+    title: 'Prompt without a code fence',
+    content: 'Write a haiku about {{topic}}.',
+    postType: 'prompt',
+    aiReviewed: AI_REVIEW.REVIEWED,
+    aiReviewScore: 8,
+  };
+
+  const PROMPT_REVIEW = {
+    postId: '77',
+    reviewer: 'prompt-review-agent',
+    score: 8,
+    severity: 'low',
+    isApproved: true,
+    codeQuality: 'The structure is clear.',
+    securityConcerns: 'No misuse risk found.',
+    optimizationSuggestions: 'Name the expected output format.',
+    reviewedAt: '2026-12-01T10:00:00',
+  };
+
+  function mockPromptPost() {
+    get.mockImplementation(async (url: string) => {
+      if (url === '/posts/77') return { data: { code: 200, data: PROMPT_POST } };
+      if (url === '/comments/post/77') return { data: { code: 200, data: [] } };
+      if (url === '/agent-logs/post/77/latest') return { data: { code: 200, data: PROMPT_REVIEW } };
+      if (url === '/agent-logs/post/77') return { data: { code: 200, data: [PROMPT_REVIEW] } };
+      return { data: { code: 200, data: null } };
+    });
+  }
+
+  beforeEach(() => {
+    get.mockReset();
+    useAuthStore.setState({ token: null, refreshToken: null, user: null, isAuthenticated: false });
+  });
+
+  it('renders the finished prompt review on a prompt post with no code fence', async () => {
+    mockPromptPost();
+    renderDetail('77');
+
+    expect(await screen.findByTestId('review-voucher')).toBeInTheDocument();
+    expect(screen.getByText('prompt-review-agent')).toBeInTheDocument();
+    expect(get).toHaveBeenCalledWith('/agent-logs/post/77/latest');
+    // The history toggle is part of the same card and must be offered too.
+    expect(screen.getByRole('button', { name: /Review History/i })).toBeInTheDocument();
+  });
+
+  it('opens the prompt post review history', async () => {
+    mockPromptPost();
+    renderDetail('77');
+
+    fireEvent.click(await screen.findByRole('button', { name: /Review History/i }));
+    expect(await screen.findByText('past review rounds (newest first)')).toBeInTheDocument();
+  });
+
+  it('keeps the text-post gate: no code fence means no review request', async () => {
+    get.mockImplementation(async (url: string) => {
+      if (url === '/posts/42') return { data: { code: 200, data: { ...POST, aiReviewed: AI_REVIEW.REVIEWED } } };
+      if (url === '/comments/post/42') return { data: { code: 200, data: [] } };
+      return { data: { code: 200, data: null } };
+    });
+    renderDetail();
+
+    await screen.findByRole('heading', { level: 1, name: 'Building a RAG pipeline' });
+    expect(screen.queryByTestId('review-voucher')).not.toBeInTheDocument();
+    expect(get).not.toHaveBeenCalledWith('/agent-logs/post/42/latest');
+  });
+
+  it('still renders a completed review for a text post that contains a code fence', async () => {
+    const codePost = { ...POST, aiReviewed: AI_REVIEW.REVIEWED, content: '```js\nconst x = 1;\n```' };
+    get.mockImplementation(async (url: string) => {
+      if (url === '/posts/42') return { data: { code: 200, data: codePost } };
+      if (url === '/comments/post/42') return { data: { code: 200, data: [] } };
+      if (url === '/agent-logs/post/42/latest') {
+        return { data: { code: 200, data: { ...PROMPT_REVIEW, postId: '42', reviewer: 'code-review-agent' } } };
+      }
+      if (url === '/agent-logs/post/42') return { data: { code: 200, data: [] } };
+      return { data: { code: 200, data: null } };
+    });
+    renderDetail();
+
+    expect(await screen.findByTestId('review-voucher')).toBeInTheDocument();
+    expect(screen.getByText('code-review-agent')).toBeInTheDocument();
   });
 });
