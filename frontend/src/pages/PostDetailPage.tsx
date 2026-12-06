@@ -84,8 +84,12 @@ export default function PostDetailPage() {
     staleTime: 1000 * 60,
     refetchInterval: (query) => {
       const data = query.state.data as PostPageVo | undefined;
-      // Stop polling once reviewed (1) or failed (3, backend retries it)
-      return data && data.aiReviewed !== 1 && data.aiReviewed !== 3 ? 5000 : false;
+      // Poll only while the reviewer is actually working. A text post defaults
+      // to NOT_REVIEWED (0); the old predicate polled on anything that was not
+      // REVIEWED (1) or FAILED (3), so an ordinary post polled every 5s forever
+      // and the detail read's view_count increment ran with it. REVIEWED,
+      // FAILED and NOT_REVIEWED all have nothing left to wait for.
+      return data?.aiReviewed === AI_REVIEW.REVIEWING ? 5000 : false;
     },
   });
 
