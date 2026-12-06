@@ -22,41 +22,80 @@ public interface AiReviewLogMapper extends BaseMapper<AiReviewLog> {
     AiReviewLog selectLatestSafetyLogByPostId(@Param("postId") Long postId);
 
     /**
-     * Fetch the latest code-review log for a post.
+     * Fetch the latest review log for a post, from the reviewer that
+     * owns its type: prompt posts read {@code prompt-review-agent}, everything
+     * else reads {@code code-review-agent}. A prompt post whose only rows are
+     * legacy code-review rows keeps reading them, so data recorded before the
+     * prompt reviewer shipped is not orphaned. The two reviewer populations are
+     * never mixed in one post's result.
      * Uses id DESC as a tie-breaker for legacy rows with identical timestamps.
      */
-    @Select("SELECT * FROM ai_review_log " +
-            "WHERE post_id = #{postId} AND reviewer = 'code-review-agent' " +
-            "ORDER BY created_at DESC, id DESC LIMIT 1")
+    @Select("SELECT l.* FROM ai_review_log l " +
+            "WHERE l.post_id = #{postId} " +
+            "  AND l.reviewer = CASE " +
+            "    WHEN EXISTS (SELECT 1 FROM vibe_post p WHERE p.id = #{postId} AND p.post_type = 'prompt') " +
+            "     AND EXISTS (SELECT 1 FROM ai_review_log pr WHERE pr.post_id = #{postId} AND pr.reviewer = 'prompt-review-agent') " +
+            "    THEN 'prompt-review-agent' ELSE 'code-review-agent' END " +
+            "ORDER BY l.created_at DESC, l.id DESC LIMIT 1")
     AiReviewLog selectLatestCodeReviewByPostId(@Param("postId") Long postId);
 
     /**
-     * Latest code-review log per post for a whole page of posts, in one query.
-     * The anti-join (same shape as the pending-recheck queries above) keeps
-     * this readable on any MySQL the stack might run; a feed list calls this
-     * once, never once per row.
+     * Fetch the public review history for a post, newest first: completed rows
+     * from the reviewer that owns the post's type (see
+     * {@link #selectLatestCodeReviewByPostId}). The selection is made in SQL so
+     * a prompt post with prompt-review rows never also returns its legacy
+     * code-review rows.
+     */
+    @Select("SELECT l.* FROM ai_review_log l " +
+            "WHERE l.post_id = #{postId} " +
+            "  AND l.result_json IS NOT NULL " +
+            "  AND l.reviewer = CASE " +
+            "    WHEN EXISTS (SELECT 1 FROM vibe_post p WHERE p.id = #{postId} AND p.post_type = 'prompt') " +
+            "     AND EXISTS (SELECT 1 FROM ai_review_log pr WHERE pr.post_id = #{postId} AND pr.reviewer = 'prompt-review-agent') " +
+            "    THEN 'prompt-review-agent' ELSE 'code-review-agent' END " +
+            "ORDER BY l.id DESC LIMIT 20")
+    List<AiReviewLog> selectReviewHistoryByPostId(@Param("postId") Long postId);
+
+    /**
+     * Latest review log per post for a whole page of posts, in one query.
+     * The reviewer follows the post's type (prompt posts prefer
+     * {@code prompt-review-agent}, falling back to legacy code rows only when
+     * no prompt row exists). The anti-join (same shape as the pending-recheck
+     * queries above) keeps this readable on any MySQL the stack might run; a
+     * feed list calls this once, never once per row.
      */
     @Select("<script>SELECT l.* FROM ai_review_log l " +
+            "INNER JOIN vibe_post p ON p.id = l.post_id " +
             "LEFT JOIN ai_review_log newer " +
             "  ON newer.post_id = l.post_id " +
-            " AND newer.reviewer = 'code-review-agent' " +
+            " AND newer.reviewer = l.reviewer " +
             " AND newer.comment_id IS NULL " +
             " AND (newer.created_at &gt; l.created_at " +
             "      OR (newer.created_at = l.created_at AND newer.id &gt; l.id)) " +
-            "WHERE l.reviewer = 'code-review-agent' " +
-            "  AND l.comment_id IS NULL " +
+            "WHERE l.comment_id IS NULL " +
             "  AND l.post_id IN " +
             "  <foreach item='id' collection='postIds' open='(' separator=',' close=')'>#{id}</foreach> " +
+            "  AND l.reviewer = CASE " +
+            "    WHEN p.post_type = 'prompt' " +
+            "     AND EXISTS (SELECT 1 FROM ai_review_log pr WHERE pr.post_id = l.post_id AND pr.comment_id IS NULL AND pr.reviewer = 'prompt-review-agent') " +
+            "    THEN 'prompt-review-agent' ELSE 'code-review-agent' END " +
             " AND newer.id IS NULL</script>")
     List<AiReviewLog> selectLatestCodeReviewByPostIds(@Param("postIds") Collection<Long> postIds);
 
     /**
-     * Fetch code-review logs for a user's active posts, newest first.
-     * Callers keep the first row per post to derive the latest review score.
+     * Fetch review logs for a user's active posts, newest first, from the
+     * reviewer that owns each post's type (prompt posts prefer
+     * {@code prompt-review-agent}, falling back to a legacy code row only when
+     * no prompt row exists). Callers keep the first row per post to derive the
+     * latest review score.
      */
     @Select("SELECT l.* FROM ai_review_log l " +
             "INNER JOIN vibe_post p ON p.id = l.post_id " +
-            "WHERE l.reviewer = 'code-review-agent' AND p.user_id = #{userId} AND p.status = 1 " +
+            "WHERE p.user_id = #{userId} AND p.status = 1 " +
+            "  AND l.reviewer = CASE " +
+            "    WHEN p.post_type = 'prompt' " +
+            "     AND EXISTS (SELECT 1 FROM ai_review_log pr WHERE pr.post_id = l.post_id AND pr.reviewer = 'prompt-review-agent') " +
+            "    THEN 'prompt-review-agent' ELSE 'code-review-agent' END " +
             "ORDER BY l.created_at DESC, l.id DESC")
     List<AiReviewLog> selectLatestCodeReviewLogsByUserId(@Param("userId") Long userId);
 

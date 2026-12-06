@@ -348,10 +348,83 @@ class AiLogControllerIntegrationTest {
         assertThat(indexAverage).isEqualTo(profileAverage);
     }
 
+    @Test
+    @DisplayName("GET latest review on a prompt post reads prompt-review-agent, not its legacy code row")
+    void getLatestReview_promptPost_shouldReadPromptReviewer() throws Exception {
+        // Post 102 is a prompt post. Its legacy code row is older than the
+        // prompt-review row the prompt reviewer now writes.
+        insertReview(102L, "code-review-agent", "{\"score\":6,\"severity\":\"high\"}",
+                LocalDateTime.now().minusHours(3));
+        insertReview(102L, "prompt-review-agent", "{\"score\":9,\"severity\":\"low\"}",
+                LocalDateTime.now().minusHours(1));
+
+        mockMvc.perform(get("/api/v1/agent-logs/post/102/latest"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.reviewer", is("prompt-review-agent")))
+                .andExpect(jsonPath("$.data.score", is(9)))
+                .andExpect(jsonPath("$.data.severity", is("low")));
+    }
+
+    @Test
+    @DisplayName("GET review history on a prompt post never mixes in its legacy code rows")
+    void getPostReviewHistory_promptPost_shouldExcludeCodeReviewRows() throws Exception {
+        insertReview(102L, "code-review-agent", "{\"score\":6,\"severity\":\"high\"}",
+                LocalDateTime.now().minusHours(3));
+        insertReview(102L, "prompt-review-agent", "{\"score\":8,\"severity\":\"medium\"}",
+                LocalDateTime.now().minusHours(2));
+        insertReview(102L, "prompt-review-agent", "{\"score\":9,\"severity\":\"low\"}",
+                LocalDateTime.now().minusHours(1));
+
+        mockMvc.perform(get("/api/v1/agent-logs/post/102"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data", hasSize(2)))
+                .andExpect(jsonPath("$.data[0].reviewer", is("prompt-review-agent")))
+                .andExpect(jsonPath("$.data[0].score", is(9)))
+                .andExpect(jsonPath("$.data[1].reviewer", is("prompt-review-agent")))
+                .andExpect(jsonPath("$.data[1].score", is(8)))
+                .andExpect(jsonPath("$.data[*].score", not(hasItem(6))));
+    }
+
+    @Test
+    @DisplayName("GET agent log list keeps the two reviewer names distinguishable")
+    void listLogs_shouldKeepBothReviewerNames() throws Exception {
+        insertReview(102L, "prompt-review-agent", "{\"score\":9,\"severity\":\"low\"}",
+                LocalDateTime.now());
+
+        String token = jwtUtil.generateToken(1L, "admin", "ADMIN");
+        mockMvc.perform(get("/api/v1/agent-logs")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.list[*].reviewer", hasItem("prompt-review-agent")))
+                .andExpect(jsonPath("$.data.list[*].reviewer", hasItem("code-review-agent")));
+    }
+
+    @Test
+    @DisplayName("GET user review index reads a prompt post's prompt-review row, not its legacy code row")
+    void getUserReviewIndex_promptPost_shouldUsePromptReviewer() throws Exception {
+        // user 3 owns the prompt post 102 and the text post 2 (seeded review).
+        insertReview(102L, "code-review-agent", "{\"score\":6,\"severity\":\"high\"}",
+                LocalDateTime.now().minusHours(3));
+        AiReviewLog prompt = insertReview(102L, "prompt-review-agent", "{\"score\":9,\"severity\":\"low\"}",
+                LocalDateTime.now().minusHours(1));
+
+        mockMvc.perform(get("/api/v1/agent-logs/user/3"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data", hasSize(2)))
+                .andExpect(jsonPath("$.data[0].logId", is(String.valueOf(prompt.getId()))))
+                .andExpect(jsonPath("$.data[0].postId", is("102")))
+                .andExpect(jsonPath("$.data[0].score", is(9)))
+                .andExpect(jsonPath("$.data[*].score", not(hasItem(6))));
+    }
+
     private AiReviewLog insertReview(Long postId, String resultJson, LocalDateTime createdAt) {
+        return insertReview(postId, "code-review-agent", resultJson, createdAt);
+    }
+
+    private AiReviewLog insertReview(Long postId, String reviewer, String resultJson, LocalDateTime createdAt) {
         AiReviewLog log = new AiReviewLog();
         log.setPostId(postId);
-        log.setReviewer("code-review-agent");
+        log.setReviewer(reviewer);
         log.setResultJson(resultJson);
         log.setSeverity("low");
         log.setIsApproved(1);

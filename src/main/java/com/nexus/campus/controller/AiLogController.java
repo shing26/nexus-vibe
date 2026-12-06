@@ -94,17 +94,14 @@ public class AiLogController {
     }
 
     /**
-     * Public review history for a post's detail page: completed code reviews,
-     * newest first, so earlier scores stay visible after a re-review lands.
+     * Public review history for a post's detail page: completed reviews from the
+     * reviewer that owns the post's type, newest first, so earlier scores stay
+     * visible after a re-review lands. A prompt post reads prompt-review rows;
+     * a post whose only rows are legacy code-review rows reads those.
      */
     @GetMapping("/post/{postId}")
     public ApiResponse<List<AiReviewDetail>> getPostReviewHistory(@PathVariable Long postId) {
-        List<AiReviewLog> logs = aiReviewLogMapper.selectList(new LambdaQueryWrapper<AiReviewLog>()
-                .eq(AiReviewLog::getPostId, postId)
-                .eq(AiReviewLog::getReviewer, "code-review-agent")
-                .isNotNull(AiReviewLog::getResultJson)
-                .orderByDesc(AiReviewLog::getId)
-                .last("LIMIT 20"));
+        List<AiReviewLog> logs = aiReviewLogMapper.selectReviewHistoryByPostId(postId);
         List<AiReviewDetail> details = new ArrayList<>(logs.size());
         for (AiReviewLog log : logs) {
             details.add(aiReviewDetailService.toDetail(log));
@@ -113,9 +110,9 @@ public class AiLogController {
     }
 
     /**
-     * Public evidence index for a profile: the latest completed code review of
-     * every active post the user wrote, newest first, capped at 50. Uses the
-     * same "latest row per post" population as
+     * Public evidence index for a profile: the latest completed review of every
+     * active post the user wrote, newest first, capped at 50. Uses the same
+     * "latest row per post" population as
      * {@code UserProfileSummaryService.calculateAverageAiScore}, so the
      * profile's reviewed-post count and average score can be recomputed from
      * these entries. An unknown user is an empty index, not a 404.

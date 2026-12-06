@@ -104,13 +104,17 @@ export default function PostDetailPage() {
   });
 
   const hasCodeBlock = /```[\s\S]*```/.test(post?.content || '');
+  // A prompt post is reviewed by prompt-review-agent whether or not the prompt
+  // embeds a code fence, so its type — not `hasCodeBlock` — is the render gate.
+  // A text/code post keeps the original rule: its review is about the code.
+  const reviewEligible = post?.postType === 'prompt' || hasCodeBlock;
   const { data: aiReviewDetail, isLoading: aiReviewLoading, isError: aiReviewError, refetch: refetchAiReview } = useQuery<AiReviewDetail | null>({
     queryKey: ['agent-logs', 'post', id, 'latest'],
     queryFn: async () => {
       const res = await apiClient.get<ApiResponse<AiReviewDetail | null>>(`/agent-logs/post/${id}/latest`);
       return res.data.data ?? null;
     },
-    enabled: !!id && post?.aiReviewed === AI_REVIEW.REVIEWED && hasCodeBlock,
+    enabled: !!id && post?.aiReviewed === AI_REVIEW.REVIEWED && reviewEligible,
     staleTime: 1000 * 60 * 5,
     retry: false,
   });
@@ -294,7 +298,7 @@ export default function PostDetailPage() {
   const comments = commentsData ?? [];
   const totalComments = comments.length > 0 ? comments.length : post.commentCount;
   // 2 = REVIEWING; 3 = FAILED gets its own quiet terminal notice (backend retries)
-  const aiPending = hasCodeBlock && post.aiReviewed === AI_REVIEW.REVIEWING;
+  const aiPending = reviewEligible && post.aiReviewed === AI_REVIEW.REVIEWING;
   const aiScorePill = post.aiReviewed === AI_REVIEW.REVIEWED && post.aiReviewScore > 0
     ? Math.round(post.aiReviewScore * 10)
     : null;
@@ -557,7 +561,7 @@ export default function PostDetailPage() {
           </div>
         </div>
       )}
-      {hasCodeBlock && post.aiReviewed === AI_REVIEW.REVIEWED && (
+      {reviewEligible && post.aiReviewed === AI_REVIEW.REVIEWED && (
         <div className="mb-8">
           {aiReviewLoading ? (
             <AiReviewTerminal state="loading" />
@@ -606,7 +610,7 @@ export default function PostDetailPage() {
           )}
         </div>
       )}
-      {hasCodeBlock && post.aiReviewed === AI_REVIEW.FAILED && (
+      {reviewEligible && post.aiReviewed === AI_REVIEW.FAILED && (
         <div className="mb-8">
           <AiReviewTerminal state="failed" />
         </div>
