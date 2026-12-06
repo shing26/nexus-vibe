@@ -1,10 +1,11 @@
-import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import PostDetailPage from './PostDetailPage';
 import { apiClient } from '../api/client';
 import { useAuthStore } from '../stores/authStore';
+import { AI_REVIEW } from '../lib/postStatus';
 
 /**
  * Slice C2: the detail page's information architecture.
@@ -95,5 +96,86 @@ describe('PostDetailPage information architecture', () => {
 
     await screen.findByRole('heading', { level: 1, name: 'Building a RAG pipeline' });
     expect(screen.queryByText('Pending review')).not.toBeInTheDocument();
+  });
+});
+
+/**
+ * Regression: the detail read counts a view, so polling an ordinary post every
+ * 5s inflated `view_count` without bound. Only a review that is actually in
+ * progress has something to wait for.
+ *
+ * <p>The contract prose guessed the wire codes as 1=reviewing / 2=complete; the
+ * server enum (`AiReviewStatus`) is NOT_REVIEWED 0, REVIEWED 1, REVIEWING 2,
+ * FAILED 3, and these tests assert against the real constants rather than the
+ * guessed numbers.</p>
+ */
+describe('PostDetailPage review polling', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    get.mockReset();
+    useAuthStore.setState({ token: null, refreshToken: null, user: null, isAuthenticated: false });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const postFetches = () => get.mock.calls.filter(([url]) => url === '/posts/42').length;
+
+  function mockPostWith(status: number) {
+    get.mockImplementation(async (url: string) => {
+      if (url === '/posts/42') return { data: { code: 200, data: { ...POST, aiReviewed: status } } };
+      if (url === '/comments/post/42') return { data: { code: 200, data: [] } };
+      return { data: { code: 200, data: null } };
+    });
+  }
+
+  // Resolve the initial query and let react-query settle its timer setup.
+  async function settleInitialFetch() {
+    await act(async () => { await vi.advanceTimersByTimeAsync(1); });
+  }
+
+  async function advance(ms: number) {
+    await act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+  }
+
+  it('fetches a never-reviewed text post once and never polls (NOT_REVIEWED=0)', async () => {
+    mockPostWith(AI_REVIEW.NOT_REVIEWED);
+    renderDetail();
+    await settleInitialFetch();
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Building a RAG pipeline' })).toBeInTheDocument();
+    expect(postFetches()).toBe(1);
+
+    // Two 5s ticks. The old predicate (not 1 and not 3) polled here forever.
+    await advance(10_000);
+    expect(postFetches()).toBe(1);
+  });
+
+  it('does not poll a failed review (FAILED=3, the backend retries it)', async () => {
+    mockPostWith(AI_REVIEW.FAILED);
+    renderDetail();
+    await settleInitialFetch();
+
+    expect(postFetches()).toBe(1);
+    await advance(10_000);
+    expect(postFetches()).toBe(1);
+  });
+
+  it('polls while the review is in progress and stops once it completes (REVIEWING=2 → REVIEWED=1)', async () => {
+    mockPostWith(AI_REVIEW.REVIEWING);
+    renderDetail();
+    await settleInitialFetch();
+
+    expect(postFetches()).toBe(1);
+
+    // The reviewer finishes before the next tick: the poll must pick it up...
+    mockPostWith(AI_REVIEW.REVIEWED);
+    await advance(5000);
+    expect(postFetches()).toBe(2);
+
+    // ...and then stop, because a completed post has nothing left to wait for.
+    await advance(10_000);
+    expect(postFetches()).toBe(2);
   });
 });
