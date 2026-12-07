@@ -23,6 +23,15 @@ function estimateTokens(text: string): number {
 
 const DRAFT_KEY = "nexus_vibe_drafts";
 
+/**
+ * The tag field is a free-text list of names, while the API stores ids. Parsing
+ * lives here so whitespace, empty items and duplicate names collapse before any
+ * lookup happens; case is handled at match time against the directory.
+ */
+function parseTagNames(raw: string): string[] {
+  return raw.split(",").map((name) => name.trim()).filter(Boolean);
+}
+
 const fieldClass =
   "w-full rounded-md border border-vibe-border bg-vibe-bg px-3 py-2 text-sm text-vibe-text placeholder-vibe-faint transition-colors focus:border-vibe-accent/50 focus:outline-none focus:ring-1 focus:ring-vibe-accent/50";
 const smallFieldClass =
@@ -233,7 +242,33 @@ export default function CreatePostPage() {
     setSubmitting(true);
     setError("");
     try {
+      // Resolve the typed names against the tag directory. Names that match no
+      // existing tag are reported by name instead of being dropped: publishing
+      // without the tags the author asked for is the silent failure this fixes.
+      const tagIds: number[] = [];
+      const tagNames = parseTagNames(tags);
+      if (tagNames.length > 0) {
+        const tagRes = await apiClient.get("/tags");
+        const available: Array<{ id: number; name: string }> = tagRes.data.data || [];
+        const idByName = new Map(
+          available.map((tag) => [tag.name.trim().toLowerCase(), tag.id]),
+        );
+        const unmatched: string[] = [];
+        for (const name of tagNames) {
+          const id = idByName.get(name.toLowerCase());
+          if (id === undefined) {
+            if (!unmatched.includes(name)) unmatched.push(name);
+          } else if (!tagIds.includes(id)) {
+            tagIds.push(id);
+          }
+        }
+        if (unmatched.length > 0) {
+          setError(t("errors.unmatchedTags", { tags: unmatched.join(", ") }));
+          return;
+        }
+      }
       const body: any = { title: title.trim(), categoryId, content };
+      if (tagIds.length > 0) body.tags = tagIds;
       if (postType === "prompt") {
         body.postType = "prompt";
         const variables = variablesStr.split(",").map((v) => v.trim()).filter(Boolean);

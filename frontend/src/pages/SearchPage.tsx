@@ -24,6 +24,10 @@ export default function SearchPage() {
   const language = searchParams.get('language') || '';
   const score = searchParams.get('score') || '';
   const sort = searchParams.get('sort') || 'latest';
+  // Tags arrive from the directory as ids. A malformed value is ignored rather
+  // than sent to the API as NaN, which would answer nothing and explain nothing.
+  const tagIdParam = searchParams.get('tagId') || '';
+  const tagId = /^\d+$/.test(tagIdParam) ? tagIdParam : '';
   const [page, setPage] = useState(1);
   const [queryInput, setQueryInput] = useState(keyword);
 
@@ -31,7 +35,7 @@ export default function SearchPage() {
 
   useEffect(() => {
     setPage(1);
-  }, [keyword, channelSlug, language, score, sort]);
+  }, [keyword, channelSlug, language, score, sort, tagId]);
 
   useEffect(() => {
     setQueryInput(keyword);
@@ -50,20 +54,22 @@ export default function SearchPage() {
     next.delete('language');
     next.delete('score');
     next.delete('sort');
+    next.delete('tagId');
     setSearchParams(next);
   };
 
-  const hasFilters = !!(channelSlug || language || score || (sort && sort !== 'latest'));
+  const hasFilters = !!(channelSlug || language || score || tagId || (sort && sort !== 'latest'));
   const enabled = !!keyword || hasFilters;
 
   const { data, isLoading } = useQuery({
-    queryKey: ['posts', 'search', keyword, channelSlug, language, score, sort, page],
+    queryKey: ['posts', 'search', keyword, channelSlug, language, score, sort, tagId, page],
     queryFn: async () => {
       const params: Record<string, any> = { page, size: 10 };
       if (keyword) params.keyword = keyword;
       if (channelSlug) params.channelSlug = channelSlug;
       if (language) params.language = language;
       if (score) params.aiScoreMin = Number(score);
+      if (tagId) params.tagId = Number(tagId);
       if (sort && sort !== 'latest') params.sort = sort;
       const res = await apiClient.get('/posts', { params });
       return res.data.data;

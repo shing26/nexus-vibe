@@ -247,9 +247,10 @@ public class VibePostServiceImpl implements VibePostService {
 
     @Override
     public PageResult<PostPageVo> filterPosts(int page, int size, String keyword, Integer categoryId,
-                                              String language, Integer aiScoreMin, String type, String sort) {
+                                              Integer tagId, String language, Integer aiScoreMin,
+                                              String type, String sort) {
         String normalizedSort = sort == null || sort.isBlank() || "latest".equals(sort) ? "latest" : sort;
-        PageSlice<VibePost> slice = posts.filterPage(page, size, keyword, categoryId,
+        PageSlice<VibePost> slice = posts.filterPage(page, size, keyword, categoryId, tagId,
                 normalizePostType(type), language, aiScoreMin, normalizedSort);
         return PageResult.of(page, size, slice.total(), convertToPageVos(slice.records()));
     }
