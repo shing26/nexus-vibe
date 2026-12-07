@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import PostDetailPage from './PostDetailPage';
 import { apiClient } from '../api/client';
 import { useAuthStore } from '../stores/authStore';
+import { useToastStore } from '../stores/toastStore';
 import { AI_REVIEW } from '../lib/postStatus';
 
 /**
@@ -22,6 +23,7 @@ vi.mock('../api/client', () => ({
 }));
 
 const get = vi.mocked(apiClient.get);
+const postApi = vi.mocked(apiClient.post);
 
 const POST = {
   id: '42',
@@ -271,5 +273,99 @@ describe('PostDetailPage prompt review rendering', () => {
 
     expect(await screen.findByTestId('review-voucher')).toBeInTheDocument();
     expect(screen.getByText('code-review-agent')).toBeInTheDocument();
+  });
+});
+
+/**
+ * Regression: a create that the audit filter holds is still answered 200 with a
+ * CommentVo, so the page used to toast "Comment posted" and add one to the local
+ * count — a comment nobody can see, reported as published. A failed create had
+ * no handler at all, and a failed comments read fell through to the empty state.
+ */
+describe('PostDetailPage comment state', () => {
+  const toastMessages = () => useToastStore.getState().toasts.map((toast) => toast.message);
+  const textarea = () => screen.getByPlaceholderText(/Write your comment/) as HTMLTextAreaElement;
+
+  beforeEach(() => {
+    get.mockReset();
+    postApi.mockReset();
+    useToastStore.setState({ toasts: [] });
+    useAuthStore.setState({
+      token: 'token',
+      refreshToken: null,
+      user: { id: '7', username: 'shing' },
+      isAuthenticated: true,
+    });
+    get.mockImplementation(async (url: string) => {
+      if (url === '/posts/42') return { data: { code: 200, data: POST } };
+      if (url === '/comments/post/42') return { data: { code: 200, data: [] } };
+      return { data: { code: 200, data: null } };
+    });
+  });
+
+  async function submitComment(content = 'A comment worth keeping') {
+    renderDetail();
+    await screen.findByRole('heading', { level: 1, name: 'Building a RAG pipeline' });
+    fireEvent.change(textarea(), { target: { value: content } });
+    fireEvent.click(screen.getByRole('button', { name: 'Post Comment' }));
+  }
+
+  it('says a held comment will appear after review and does not increment the count (status 2)', async () => {
+    postApi.mockResolvedValueOnce({ data: { code: 200, data: { id: '99', status: 2 } } });
+
+    await submitComment();
+
+    await waitFor(() =>
+      expect(toastMessages()).toContain('Submitted — it will appear after review.'),
+    );
+    expect(toastMessages()).not.toContain('Comment posted');
+    // The server's count already excludes held comments, so the title stays at 3.
+    expect(screen.getByLabelText('3 comments')).toBeInTheDocument();
+    expect(screen.queryByLabelText('4 comments')).not.toBeInTheDocument();
+    expect(textarea().value).toBe('');
+  });
+
+  it('keeps a published comment on the original success path (status 1)', async () => {
+    postApi.mockResolvedValueOnce({ data: { code: 200, data: { id: '99', status: 1 } } });
+
+    await submitComment();
+
+    await waitFor(() => expect(toastMessages()).toContain('Comment posted'));
+    expect(toastMessages()).not.toContain('Submitted — it will appear after review.');
+    expect(screen.getByLabelText('4 comments')).toBeInTheDocument();
+    expect(textarea().value).toBe('');
+  });
+
+  it('reports a rejected create with the server sentence and keeps the typed text', async () => {
+    postApi.mockRejectedValueOnce(
+      Object.assign(new Error('Request failed with status code 400'), {
+        isAxiosError: true,
+        response: { data: { message: 'Comment rejected by the moderation filter' } },
+      }),
+    );
+
+    await submitComment('These words must survive the failure');
+
+    await waitFor(() =>
+      expect(toastMessages()).toContain('Comment rejected by the moderation filter'),
+    );
+    expect(toastMessages()).not.toContain('Comment posted');
+    expect(textarea().value).toBe('These words must survive the failure');
+    expect(screen.getByLabelText('3 comments')).toBeInTheDocument();
+  });
+
+  it('renders a retryable error, not the no-comments empty state, when the list fails', async () => {
+    get.mockImplementation(async (url: string) => {
+      if (url === '/posts/42') return { data: { code: 200, data: POST } };
+      if (url === '/comments/post/42') throw new Error('Network Error');
+      return { data: { code: 200, data: null } };
+    });
+
+    renderDetail();
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Failed to load comments');
+    expect(screen.getByRole('button', { name: /Retry/i })).toBeInTheDocument();
+    expect(screen.queryByText('No comments')).not.toBeInTheDocument();
   });
 });

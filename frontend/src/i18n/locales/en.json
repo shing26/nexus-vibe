@@ -561,6 +561,7 @@
     },
     "comments": {
       "heading": "Comments ({{n}})",
+      "loadFailed": "Failed to load comments",
       "form": {
         "placeholder": "Write your comment... mention @ai-agent to summon the AI assistant",
         "ready": "Ready",
@@ -568,6 +569,8 @@
         "post": "Post Comment",
         "posting": "Posting...",
         "posted": "Comment posted",
+        "heldForReview": "Submitted — it will appear after review.",
+        "postFailed": "Failed to post comment",
         "newCommentFile": "new_comment.md"
       },
       "aiBadge": "AI"

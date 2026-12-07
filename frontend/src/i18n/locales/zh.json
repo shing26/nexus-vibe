@@ -561,6 +561,7 @@
     },
     "comments": {
       "heading": "评论（{{n}}）",
+      "loadFailed": "评论加载失败",
       "form": {
         "placeholder": "写下你的评论... @ai-agent 可以召唤 AI 助手",
         "ready": "就绪",
@@ -568,6 +569,8 @@
         "post": "发表评论",
         "posting": "发表中...",
         "posted": "评论已发表",
+        "heldForReview": "已提交，审核通过后展示",
+        "postFailed": "评论提交失败",
         "newCommentFile": "new_comment.md"
       },
       "aiBadge": "AI"
