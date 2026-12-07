@@ -7,6 +7,7 @@ import remarkGfm from 'remark-gfm';
 import { Heart, Share2, MessageCircle, Eye, Copy, Check, ChevronDown, ChevronUp, GitFork, History, Pencil, Trash2, Loader2 } from 'lucide-react';
 import { apiClient } from '../api/client';
 import type { ApiResponse } from '../api/client';
+import { serverErrorMessage } from '../api/serverErrorMessage';
 import { useAuthStore } from '../stores/authStore';
 import { useToastStore } from '../stores/toastStore';
 import { AI_REVIEW, POST_STATUS, postStatusLabel } from '../lib/postStatus';
@@ -18,6 +19,7 @@ import CodeBlock from '../components/CodeBlock';
 import { AiReviewTerminal } from '../components/AiReviewTerminal';
 import { ReviewStepStrip } from '../components/ui/ReviewStepStrip';
 import EmptyState from '../components/EmptyState';
+import QueryError from '../components/QueryError';
 import PromptVersionPanel from '../components/PromptVersionPanel';
 import PromptWorkedExample from '../components/PromptWorkedExample';
 import CommentSentimentFilter from '../components/CommentSentimentFilter';
@@ -25,6 +27,17 @@ import CommentSentimentFilter from '../components/CommentSentimentFilter';
 import type { AiReviewDetail, PostPageVo } from '../types/post';
 
 const AI_USER_ID = 999;
+
+/**
+ * `com.nexus.campus.entity.CommentStatus`. A create that trips the critical
+ * keyword filter is stored as 2 (held for manual audit) and still answered with
+ * 200 and a `CommentVo`, so the response body — not the status code — is what
+ * tells the page whether the comment is public yet.
+ */
+const COMMENT_STATUS = {
+  VISIBLE: 1,
+  AUDIT_QUEUE: 2,
+} as const;
 
 function CopyButton({ code }: { code: string }) {
   const { t } = useTranslation('post');
@@ -93,7 +106,12 @@ export default function PostDetailPage() {
     },
   });
 
-  const { data: commentsData } = useQuery({
+  const {
+    data: commentsData,
+    isError: commentsError,
+    error: commentsErrorObj,
+    refetch: refetchComments,
+  } = useQuery({
     queryKey: ['comments', id],
     queryFn: async () => {
       const res = await apiClient.get('/comments/post/' + id);
@@ -153,15 +171,30 @@ export default function PostDetailPage() {
 
   const commentMutation = useMutation({
     mutationFn: async (content: string) => {
-      await apiClient.post('/comments', { postId: id, content });
+      const res = await apiClient.post('/comments', { postId: id, content });
+      // A held comment still arrives as 200 + CommentVo; its `status` is the
+      // only sign that it is not public. An older build omits the field, which
+      // falls through to the ordinary published path.
+      return (res.data.data ?? {}) as { status?: number };
     },
-    onSuccess: () => {
+    onSuccess: (created) => {
       setCommentText('');
       queryClient.invalidateQueries({ queryKey: ['comments', id] });
+      if (created.status === COMMENT_STATUS.AUDIT_QUEUE) {
+        // Accepted but not published: say so, and leave `commentCount` alone
+        // because the server's count already excludes held comments.
+        addToast(t('post:comments.form.heldForReview'), 'info');
+        return;
+      }
       addToast(t('post:comments.form.posted'), 'success');
       if (post) {
         queryClient.setQueryData<PostPageVo>(['post', id], { ...post, commentCount: post.commentCount + 1 });
       }
+    },
+    onError: (error) => {
+      // The textarea keeps its content — a failed post must not swallow the
+      // user's words — and the toast carries the server's own sentence.
+      addToast(serverErrorMessage(error, t('post:comments.form.postFailed')), 'error');
     },
   });
 
@@ -652,7 +685,15 @@ export default function PostDetailPage() {
         {/* Comment List — grouped client-side by the stored sentiment label.
             The component owns the filter and the grouping; the rows come from
             the already-fetched list, so switching groups sends no request. */}
-        {comments.length > 0 ? (
+        {commentsError ? (
+          // A failed read is not an empty thread: only a successful, empty
+          // response may render the no-comments copy below.
+          <QueryError
+            message={t('post:comments.loadFailed')}
+            error={commentsErrorObj}
+            onRetry={() => { void refetchComments(); }}
+          />
+        ) : comments.length > 0 ? (
           <CommentSentimentFilter
             comments={comments}
             renderComment={(comment: any) => {
