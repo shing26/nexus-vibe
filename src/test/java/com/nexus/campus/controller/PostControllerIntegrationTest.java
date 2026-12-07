@@ -620,6 +620,97 @@ class PostControllerIntegrationTest {
                 .andExpect(jsonPath("$.code", is(404)));
     }
 
+    @Test
+    @DisplayName("GET /api/v1/posts?tagId should return only the posts carrying that tag")
+    void getPosts_byTagId_shouldReturnOnlyThatTagsPosts() throws Exception {
+        // Seed tag 4 (RAG) belongs to post 1 only; tag 5 (Fine-tuning) belongs to post 2.
+        mockMvc.perform(get(POSTS_URL)
+                        .param("tagId", "4"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code", is(200)))
+                .andExpect(jsonPath("$.data.list[*].id", containsInAnyOrder("1")))
+                .andExpect(jsonPath("$.data.total", is("1")));
+
+        mockMvc.perform(get(POSTS_URL)
+                        .param("tagId", "5"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.list[*].id", containsInAnyOrder("2")))
+                .andExpect(jsonPath("$.data.total", is("1")));
+    }
+
+    @Test
+    @DisplayName("GET /api/v1/posts?tagId&categoryId combines the tag scope with other filters")
+    void getPosts_byTagIdAndCategory_shouldCombine() throws Exception {
+        // Tag 2 (Claude) is on posts 1, 3 and 101; category 2 holds 100, 101 and 102.
+        // The intersection is post 101 only — neither predicate alone yields this set.
+        mockMvc.perform(get(POSTS_URL)
+                        .param("tagId", "2")
+                        .param("categoryId", "2")
+                        .param("size", "20"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code", is(200)))
+                .andExpect(jsonPath("$.data.list[*].id", containsInAnyOrder("101")))
+                .andExpect(jsonPath("$.data.total", is("1")))
+                .andExpect(jsonPath("$.data.list[*].categoryId", everyItem(is(2))));
+    }
+
+    @Test
+    @DisplayName("A tag with no active posts (or an unknown tag) answers an empty page, not an error")
+    void getPosts_byTagWithNoActivePosts_shouldReturnEmptyPage() throws Exception {
+        // Tag 3 is only on post 5, which sits in the audit queue.
+        mockMvc.perform(get(POSTS_URL)
+                        .param("tagId", "3"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code", is(200)))
+                .andExpect(jsonPath("$.data.list", is(empty())))
+                .andExpect(jsonPath("$.data.total", is("0")));
+
+        mockMvc.perform(get(POSTS_URL)
+                        .param("tagId", "999999"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code", is(200)))
+                .andExpect(jsonPath("$.data.list", is(empty())))
+                .andExpect(jsonPath("$.data.total", is("0")));
+    }
+
+    @Test
+    @DisplayName("GET /api/v1/posts without tagId keeps the unfiltered active listing")
+    void getPosts_withoutTagId_shouldBeUnchanged() throws Exception {
+        // The seed holds exactly 7 active posts; the pending one stays hidden. A
+        // tag join that leaked into the default query would change this count.
+        mockMvc.perform(get(POSTS_URL)
+                        .param("size", "20"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code", is(200)))
+                .andExpect(jsonPath("$.data.list", hasSize(7)))
+                .andExpect(jsonPath("$.data.total", is("7")));
+    }
+
+    @Test
+    @DisplayName("POST /api/v1/posts with tags persists them and the detail reads the names back")
+    void createPost_withTags_shouldPersistAndReadBack() throws Exception {
+        PostCreateRequest request = createCleanPostRequest("Post created with tags");
+        request.setTags(java.util.List.of(1, 6));
+
+        MvcResult created = mockMvc.perform(post(POSTS_URL)
+                        .header("Authorization", "Bearer " + authToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code", is(200)))
+                .andReturn();
+        String postId = objectMapper.readTree(created.getResponse().getContentAsString())
+                .path("data").path("postId").asText();
+
+        mockMvc.perform(get(POSTS_URL + "/" + postId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.tags", hasItems("GPT-4", "Agents")));
+
+        mockMvc.perform(get("/api/v1/tags/post").param("postId", postId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[*].name", hasItems("GPT-4", "Agents")));
+    }
+
     private PostCreateRequest createCleanPostRequest(String title) {
         PostCreateRequest request = new PostCreateRequest();
         request.setTitle(title);

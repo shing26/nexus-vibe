@@ -671,6 +671,7 @@
       "titleAndContent": "Title and content are required",
       "titleTooLong": "Title must not exceed 150 characters",
       "failedToPublish": "Failed to publish",
+      "unmatchedTags": "These tags do not exist yet: {{tags}}. Remove or fix them before publishing.",
       "failedToLoad": "Failed to load post.",
       "failedToUpdate": "Failed to update post."
     },

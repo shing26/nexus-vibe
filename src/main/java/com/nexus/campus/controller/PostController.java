@@ -114,6 +114,7 @@ public class PostController {
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(required = false) Integer categoryId,
+            @RequestParam(required = false) Integer tagId,
             @RequestParam(required = false) String channelSlug,
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) Long userId,
@@ -123,15 +124,16 @@ public class PostController {
             @RequestParam(required = false) Integer aiScoreMin,
             @RequestParam(required = false) String sort,
             HttpServletRequest request) {
-        boolean hasChannelOrCategory = (channelSlug != null && !channelSlug.isEmpty()) || categoryId != null;
-        if ("liked".equals(sort) && !hasChannelOrCategory) {
-            // "Most liked" is a per-channel/all-time ordering. Without a scope it has no
-            // meaning, and silently falling back to `latest` would answer a different
-            // question than the one the caller asked.
+        boolean hasScope = (channelSlug != null && !channelSlug.isEmpty())
+                || categoryId != null || tagId != null;
+        if ("liked".equals(sort) && !hasScope) {
+            // "Most liked" is a scoped ordering. Without a channel, category or tag
+            // scope it has no meaning, and silently falling back to `latest` would
+            // answer a different question than the one the caller asked.
             throw BusinessException.badRequest(
-                    "sort=liked requires a channelSlug or categoryId; it has no global ordering.");
+                    "sort=liked requires a channelSlug, categoryId or tagId; it has no global ordering.");
         }
-        if (hot) {
+        if (hot && tagId == null) {
             List<PostPageVo> hotPosts = vibePostService.getHotPosts(size);
             fillLikedByMe(hotPosts, request);
             return ApiResponse.success(PageResult.of(page, size, hotPosts.size(), hotPosts));
@@ -147,16 +149,24 @@ public class PostController {
         }
         boolean hasExtraFilters = (language != null && !language.isEmpty())
                 || aiScoreMin != null
+                || tagId != null
                 || (sort != null && !sort.isEmpty() && !"latest".equals(sort))
                 || (keyword != null && !keyword.isEmpty() && resolvedCategoryId != null);
-        if (userId != null) {
+        if (tagId != null) {
+            // A tag is a scope of its own: combine it with every other filter the
+            // filtered query already understands instead of treating it as free text.
+            // A tag no active post carries answers an empty page, not an error.
+            result = vibePostService.filterPosts(page, size, keyword, resolvedCategoryId, tagId,
+                    language, aiScoreMin, type, sort);
+        } else if (userId != null) {
             // The JWT filter fills this best-effort on public GETs, so a valid token for
             // the profile's owner opens the owner view; everyone else gets the public one.
             Object attr = request.getAttribute("currentUserId");
             boolean ownerView = attr instanceof Long currentUserId && currentUserId.equals(userId);
             result = vibePostService.getPostsByUserId(userId, page, size, ownerView);
         } else if (hasExtraFilters) {
-            result = vibePostService.filterPosts(page, size, keyword, resolvedCategoryId, language, aiScoreMin, type, sort);
+            result = vibePostService.filterPosts(page, size, keyword, resolvedCategoryId, tagId,
+                    language, aiScoreMin, type, sort);
         } else if (keyword != null && !keyword.isEmpty()) {
             result = vibePostService.searchPosts(keyword, page, size);
         } else if (resolvedCategoryId != null) {

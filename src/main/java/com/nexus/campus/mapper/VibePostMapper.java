@@ -53,6 +53,12 @@ public interface VibePostMapper extends BaseMapper<VibePost> {
             " OR LOWER(p.content) LIKE LOWER(CONCAT('%', #{keyword}, '%'))) ",
             "</if>",
             "<if test='categoryId != null'> AND p.category_id = #{categoryId} </if>",
+            // Tag scope as an EXISTS rather than a JOIN: a post carrying the tag
+            // once must appear once, and combining with the other filters and the
+            // pagination count keeps the same row shape as the untagged query.
+            "<if test='tagId != null'>",
+            " AND EXISTS (SELECT 1 FROM vibe_post_tag pt WHERE pt.post_id = p.id AND pt.tag_id = #{tagId}) ",
+            "</if>",
             "<if test='postType != null'> AND p.post_type = #{postType} </if>",
             "<if test='language != null and language != \"\"'>",
             " AND (LOWER(p.content) LIKE LOWER(CONCAT('%', '```', #{language}, '%')) ",
@@ -76,6 +82,7 @@ public interface VibePostMapper extends BaseMapper<VibePost> {
     Page<VibePost> selectFilteredPage(Page<VibePost> page,
                                       @Param("keyword") String keyword,
                                       @Param("categoryId") Integer categoryId,
+                                      @Param("tagId") Integer tagId,
                                       @Param("postType") String postType,
                                       @Param("language") String language,
                                       @Param("aiScoreMin") Integer aiScoreMin,

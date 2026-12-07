@@ -24,7 +24,8 @@ public interface VibePostRepository {
     PageSlice<VibePost> searchPage(int page, int size, String keyword);
 
     PageSlice<VibePost> filterPage(int page, int size, String keyword, Integer categoryId,
-                                   String postType, String language, Integer aiScoreMin, String sort);
+                                   Integer tagId, String postType, String language,
+                                   Integer aiScoreMin, String sort);
 
     PageSlice<VibePost> pageByUser(int page, int size, Long userId);
 

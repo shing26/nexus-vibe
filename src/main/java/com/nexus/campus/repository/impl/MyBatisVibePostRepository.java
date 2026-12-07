@@ -62,10 +62,10 @@ public class MyBatisVibePostRepository implements VibePostRepository {
 
     @Override
     public PageSlice<VibePost> filterPage(int page, int size, String keyword, Integer categoryId,
-                                          String postType, String language, Integer aiScoreMin,
-                                          String sort) {
+                                          Integer tagId, String postType, String language,
+                                          Integer aiScoreMin, String sort) {
         return slice(mapper.selectFilteredPage(new Page<>(page, size), keyword, categoryId,
-                postType, language, aiScoreMin, sort));
+                tagId, postType, language, aiScoreMin, sort));
     }
 
     @Override

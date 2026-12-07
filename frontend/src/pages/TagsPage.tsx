@@ -48,7 +48,7 @@ export default function TagsPage() {
           {tags.map((tag) => (
             <Link
               key={tag.tagId}
-              to={'/search?q=' + encodeURIComponent(tag.name)}
+              to={'/search?tagId=' + tag.tagId}
               className="inline-flex items-center gap-1.5 rounded-full border border-vibe-border bg-vibe-surface px-4 py-2 text-xs text-vibe-text transition-colors hover:border-vibe-accent/40 hover:text-vibe-accent"
             >
               <Tag className="h-3.5 w-3.5" />

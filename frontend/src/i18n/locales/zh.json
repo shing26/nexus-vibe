@@ -671,6 +671,7 @@
       "titleAndContent": "标题和正文不能为空",
       "titleTooLong": "标题不能超过 150 字符",
       "failedToPublish": "发布失败",
+      "unmatchedTags": "以下标签不存在：{{tags}}。请删除或修正后再发布。",
       "failedToLoad": "加载帖子失败。",
       "failedToUpdate": "更新帖子失败。"
     },
