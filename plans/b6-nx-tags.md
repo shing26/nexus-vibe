@@ -1,6 +1,6 @@
 # B6-NX — submit tags on create and filter posts by tag
 
-Status: in progress (implementation written; gates pending)
+Status: implemented; backend and frontend gates green; open for review (PR #93)
 Base: `94d223b21c3caeeca37878f322d01db7ed70b1e8`
 
 ## Scope
