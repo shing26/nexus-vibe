@@ -8,6 +8,7 @@ import PostCard from '../components/PostCard';
 import Pagination from '../components/Pagination';
 import Skeleton from '../components/Skeleton';
 import EmptyState from '../components/EmptyState';
+import QueryError from '../components/QueryError';
 import { useChannels } from '../api/useChannels';
 import { channelLabel } from '../lib/channels';
 
@@ -61,7 +62,7 @@ export default function SearchPage() {
   const hasFilters = !!(channelSlug || language || score || tagId || (sort && sort !== 'latest'));
   const enabled = !!keyword || hasFilters;
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['posts', 'search', keyword, channelSlug, language, score, sort, tagId, page],
     queryFn: async () => {
       const params: Record<string, any> = { page, size: 10 };
@@ -193,7 +194,12 @@ export default function SearchPage() {
                 )}
               </div>
 
-              {isLoading ? (
+              {isError ? (
+                <QueryError
+                  message={t('listLoadFailed')}
+                  onRetry={() => { void refetch(); }}
+                />
+              ) : isLoading ? (
                 <div className="space-y-4 px-3 py-2">
                   {[1, 2, 3].map((i) => (
                     <div key={i} className="space-y-2">

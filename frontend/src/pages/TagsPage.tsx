@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Tag } from 'lucide-react';
 import { apiClient } from '../api/client';
 import EmptyState from '../components/EmptyState';
+import QueryError from '../components/QueryError';
 import Skeleton from '../components/Skeleton';
 
 interface TagUsage {
@@ -20,7 +21,7 @@ interface TagUsage {
  */
 export default function TagsPage() {
   const { t } = useTranslation('home');
-  const { data: tags, isLoading } = useQuery<TagUsage[]>({
+  const { data: tags, isLoading, isError, refetch } = useQuery<TagUsage[]>({
     queryKey: ['tags', 'usage'],
     queryFn: () => apiClient.get('/tags/usage').then((r) => r.data.data),
   });
@@ -37,7 +38,12 @@ export default function TagsPage() {
         </div>
       </div>
 
-      {isLoading ? (
+      {isError ? (
+        <QueryError
+          message={t('common:listLoadFailed')}
+          onRetry={() => { void refetch(); }}
+        />
+      ) : isLoading ? (
         <div className="flex flex-wrap gap-2">
           {Array.from({ length: 8 }).map((_, i) => (
             <Skeleton key={i} className="h-8 w-24 rounded-lg" />

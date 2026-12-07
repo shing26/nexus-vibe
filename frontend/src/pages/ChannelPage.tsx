@@ -7,6 +7,7 @@ import PostCard from '../components/PostCard';
 import Pagination from '../components/Pagination';
 import Skeleton from '../components/Skeleton';
 import EmptyState from '../components/EmptyState';
+import QueryError from '../components/QueryError';
 import { channelLabel } from '../lib/channels';
 import type { Channel } from '../types/post';
 
@@ -29,7 +30,12 @@ export default function ChannelPage() {
     setPage(1);
   };
 
-  const { data: channels } = useQuery({
+  const {
+    data: channels,
+    isLoading: channelsLoading,
+    isError: channelsError,
+    refetch: refetchChannels,
+  } = useQuery({
     queryKey: ['channels'],
     queryFn: async () => {
       const res = await apiClient.get('/channels');
@@ -80,7 +86,7 @@ export default function ChannelPage() {
   };
   const emptyGuide = channel ? emptyGuides[channel.slug] : undefined;
 
-  const { data: postsData, isLoading } = useQuery({
+  const { data: postsData, isLoading, isError, refetch } = useQuery({
     queryKey: ['posts', 'channel', slug, page, sort, slug === 'prompts' ? 'prompt' : 'all'],
     queryFn: async () => {
       const res = await apiClient.get('/posts', {
@@ -149,7 +155,12 @@ export default function ChannelPage() {
           </div>
         )}
 
-        {isLoading ? (
+        {channelsError || isError ? (
+          <QueryError
+            message={t('common:listLoadFailed')}
+            onRetry={() => { void (channelsError ? refetchChannels() : refetch()); }}
+          />
+        ) : channelsLoading || isLoading ? (
           <div className="space-y-4 px-3 py-2">
             {[1, 2, 3].map((i) => (
               <div key={i} className="space-y-2">
