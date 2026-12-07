@@ -6,6 +6,7 @@ import { apiClient } from '../api/client';
 import { useAuthStore } from '../stores/authStore';
 import PostCard from '../components/PostCard';
 import EmptyState from '../components/EmptyState';
+import QueryError from '../components/QueryError';
 import ShowcaseEntry from '../components/ShowcaseEntry';
 import { TheatreEntry } from './TheatrePage';
 import Pagination from '../components/Pagination';
@@ -31,7 +32,7 @@ export default function HomePage() {
     setPage(1);
   };
 
-  const { data: posts, isLoading } = useQuery({
+  const { data: posts, isLoading, isError, refetch } = useQuery({
     queryKey: ['posts', activeTab, page],
     queryFn: async () => {
       const params: Record<string, any> = { size: 10, page };
@@ -55,7 +56,9 @@ export default function HomePage() {
   });
 
   const postList = posts?.list ?? posts ?? [];
-  const isEmpty = !isLoading && postList.length === 0;
+  // A failed read is not an empty feed: the error branch owns that state, and
+  // only a successful zero-row response may show the empty-state CTA.
+  const isEmpty = !isLoading && !isError && postList.length === 0;
 
   const emptyCopy: Record<Tab, { title: string; desc: string; action: string; actionLabel: string }> = {
     debug: {
@@ -226,8 +229,12 @@ export default function HomePage() {
         {t('home:tabNotes.' + activeTab)}
       </p>
 
-      {/* Empty state (shown when no posts) */}
-      {isEmpty && (
+      {isError ? (
+        <QueryError
+          message={t('common:listLoadFailed')}
+          onRetry={() => { void refetch(); }}
+        />
+      ) : isEmpty ? (
         <EmptyState
           preset="noPosts"
           title={emptyCopy[activeTab].title}
@@ -235,10 +242,7 @@ export default function HomePage() {
           action={emptyCopy[activeTab].action}
           actionLabel={emptyCopy[activeTab].actionLabel}
         />
-      )}
-
-      {/* Post Feed — topic rows directly on the page, no card wrappers */}
-      {isLoading ? (
+      ) : isLoading ? (
         <div className="space-y-3 px-3 py-2">
           {[1, 2, 3].map((i) => (
             <div key={i} className="space-y-2">
@@ -247,7 +251,7 @@ export default function HomePage() {
             </div>
           ))}
         </div>
-      ) : !isEmpty ? (
+      ) : (
         <>
           <div>
             {postList.map((post: any) => (
@@ -262,7 +266,7 @@ export default function HomePage() {
             onPageChange={setPage}
           />
         </>
-      ) : null}
+      )}
     </div>
   );
 }

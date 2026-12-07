@@ -7,6 +7,7 @@
     },
     "loading": "加载中...",
     "retry": "重试",
+    "listLoadFailed": "列表加载失败。",
     "cancel": "取消",
     "back": "返回",
     "backHome": "返回首页",
