@@ -1,6 +1,7 @@
 ﻿import { useState, useRef, useCallback, useMemo, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { useQueryClient } from '@tanstack/react-query';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { apiClient } from '../api/client';
@@ -22,6 +23,7 @@ export default function EditPostPage() {
   const { t } = useTranslation('editor');
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const user = useAuthStore((s) => s.user);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -158,6 +160,14 @@ export default function EditPostPage() {
         body.promptMetadata = mergeWorkedExample(promptMetadata, exampleInput, exampleOutput);
       }
       await apiClient.put(`/posts/${id}`, body);
+      // The detail page's query is stale-tolerant (1 min) and the global
+      // default disables refetch-on-focus, so a successful save has to mark
+      // everything derived from this post invalid or the reader keeps seeing
+      // the pre-edit copy on the way back.
+      queryClient.invalidateQueries({ queryKey: ['post', id] });
+      queryClient.invalidateQueries({ queryKey: ['posts'] });
+      queryClient.invalidateQueries({ queryKey: ['agent-logs', 'post', id, 'latest'] });
+      queryClient.invalidateQueries({ queryKey: ['agent-logs', 'post', id, 'history'] });
       navigate(`/post/${id}`);
     } catch (err: any) {
       setError(err.response?.data?.message || t('errors.failedToUpdate'));
