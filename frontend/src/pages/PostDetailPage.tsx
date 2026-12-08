@@ -24,7 +24,8 @@ import PromptVersionPanel from '../components/PromptVersionPanel';
 import PromptWorkedExample from '../components/PromptWorkedExample';
 import CommentSentimentFilter from '../components/CommentSentimentFilter';
 
-import type { AiReviewDetail, PostPageVo } from '../types/post';
+import type { AiReviewDetail, Comment, PostPageVo } from '../types/post';
+import { buildCommentThreads } from '../lib/commentThreads';
 
 const AI_USER_ID = 999;
 
@@ -38,6 +39,24 @@ const COMMENT_STATUS = {
   VISIBLE: 1,
   AUDIT_QUEUE: 2,
 } as const;
+
+/**
+ * The comment the composer is currently answering. `rootId` is the thread root
+ * the new reply belongs to (sent as `parentId`); `targetId` is the comment the
+ * author clicked, quoted by the reply anchor.
+ */
+interface ReplyTarget {
+  rootId: string;
+  targetId: string;
+  authorName: string;
+}
+
+/** A create submission for the comment mutation; `parentId` marks a reply. */
+interface CommentSubmission {
+  content: string;
+  parentId?: number;
+  targetId?: number;
+}
 
 function CopyButton({ code }: { code: string }) {
   const { t } = useTranslation('post');
@@ -81,6 +100,7 @@ export default function PostDetailPage() {
   const addToast = useToastStore((s) => s.addToast);
 
   const [commentText, setCommentText] = useState('');
+  const [replyTarget, setReplyTarget] = useState<ReplyTarget | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
   const [liked, setLiked] = useState(false);
   const [likeCount, setLikeCount] = useState(0);
@@ -120,6 +140,22 @@ export default function PostDetailPage() {
     enabled: !!id,
     staleTime: 1000 * 30,
   });
+
+  // The list arrives flat; fold it once so the renderer and the sentiment
+  // filter can both work from roots. The filter keeps its own grouping and only
+  // ever sees roots; replies ride along under the root that rendered them.
+  const threads = useMemo(
+    () => buildCommentThreads((commentsData ?? []) as Comment[]),
+    [commentsData],
+  );
+  // The quote anchor needs to resolve a reply's `targetId` back to its author.
+  const commentById = useMemo(() => {
+    const map = new Map<string, Comment>();
+    for (const comment of (commentsData ?? []) as Comment[]) {
+      map.set(String(comment.id), comment);
+    }
+    return map;
+  }, [commentsData]);
 
   const hasCodeBlock = /```[\s\S]*```/.test(post?.content || '');
   // A prompt post is reviewed by prompt-review-agent whether or not the prompt
@@ -170,23 +206,38 @@ export default function PostDetailPage() {
   });
 
   const commentMutation = useMutation({
-    mutationFn: async (content: string) => {
-      const res = await apiClient.post('/comments', { postId: id, content });
+    mutationFn: async (submission: CommentSubmission) => {
+      // A normal comment sends only what it has; a reply adds the thread root
+      // and the quoted comment. Never send `parentId: 0` on an ordinary post.
+      const body: { postId?: string; content: string; parentId?: number; targetId?: number } = {
+        postId: id,
+        content: submission.content,
+      };
+      if (submission.parentId !== undefined && submission.targetId !== undefined) {
+        body.parentId = submission.parentId;
+        body.targetId = submission.targetId;
+      }
+      const res = await apiClient.post('/comments', body);
       // A held comment still arrives as 200 + CommentVo; its `status` is the
       // only sign that it is not public. An older build omits the field, which
       // falls through to the ordinary published path.
       return (res.data.data ?? {}) as { status?: number };
     },
-    onSuccess: (created) => {
+    onSuccess: (created, submission) => {
+      const isReply = submission.parentId !== undefined;
       setCommentText('');
+      setReplyTarget(null);
       queryClient.invalidateQueries({ queryKey: ['comments', id] });
       if (created.status === COMMENT_STATUS.AUDIT_QUEUE) {
         // Accepted but not published: say so, and leave `commentCount` alone
         // because the server's count already excludes held comments.
-        addToast(t('post:comments.form.heldForReview'), 'info');
+        addToast(
+          t(isReply ? 'post:comments.replyHeldForReview' : 'post:comments.form.heldForReview'),
+          'info',
+        );
         return;
       }
-      addToast(t('post:comments.form.posted'), 'success');
+      addToast(t(isReply ? 'post:comments.replyPosted' : 'post:comments.form.posted'), 'success');
       if (post) {
         queryClient.setQueryData<PostPageVo>(['post', id], { ...post, commentCount: post.commentCount + 1 });
       }
@@ -232,9 +283,46 @@ export default function PostDetailPage() {
   };
 
   const handleCommentSubmit = () => {
-    if (!commentText.trim()) return;
+    const content = commentText.trim();
+    if (!content) return;
     if (!user) { window.location.href = '/login'; return; }
-    commentMutation.mutate(commentText.trim());
+    if (replyTarget) {
+      // `parentId` is the thread root (what the filter groups on), `targetId`
+      // is the comment the author actually answered (the quote anchor).
+      commentMutation.mutate({
+        content,
+        parentId: Number(replyTarget.rootId),
+        targetId: Number(replyTarget.targetId),
+      });
+      return;
+    }
+    commentMutation.mutate({ content });
+  };
+
+  const startReply = (comment: Comment, rootId: string) => {
+    setReplyTarget({ rootId, targetId: comment.id, authorName: comment.authorName });
+  };
+
+  const handleDeleteComment = async (comment: Comment) => {
+    if (!window.confirm(t('post:comments.deleteConfirm'))) return;
+    try {
+      await apiClient.delete('/comments/' + comment.id);
+      addToast(t('post:comments.deleted'), 'success');
+      // Refresh the rows. The header reads the list length while rows remain,
+      // and the post's own count once the list is empty, so decrement that too
+      // (never below zero) to keep the fallback honest.
+      queryClient.invalidateQueries({ queryKey: ['comments', id] });
+      queryClient.setQueryData<PostPageVo>(['post', id], (previous) =>
+        previous
+          ? { ...previous, commentCount: Math.max(0, previous.commentCount - 1) }
+          : previous,
+      );
+      if (replyTarget && (replyTarget.targetId === comment.id || replyTarget.rootId === comment.id)) {
+        setReplyTarget(null);
+      }
+    } catch (error) {
+      addToast(serverErrorMessage(error, t('post:comments.deleteFailed')), 'error');
+    }
   };
 
   const canManage = !!user && (user.role === 'ADMIN' || user.id === post?.userId);
@@ -335,6 +423,63 @@ export default function PostDetailPage() {
   const aiScorePill = post.aiReviewed === AI_REVIEW.REVIEWED && post.aiReviewScore > 0
     ? Math.round(post.aiReviewScore * 10)
     : null;
+
+  // One comment row, shared by roots and their replies. A reply is indented and,
+  // when its `targetId` resolves to a loaded comment, names the author it
+  // answers. The reply button is on every row; only the row's own author or an
+  // admin gets a delete button, and never on an AI-authored row.
+  const renderCommentRow = (comment: Comment, threadRootId: string, indented: boolean) => {
+    const isAi = Number(comment.userId) === AI_USER_ID;
+    const isAdmin = user?.role === 'ADMIN';
+    const isAuthor = !!user && Number(comment.userId) === Number(user.id);
+    const canDelete = isAdmin || (isAuthor && !isAi);
+    const targetId = Number(comment.targetId ?? 0);
+    const target = targetId > 0 ? commentById.get(String(targetId)) : undefined;
+    return (
+      <div
+        key={comment.id}
+        className={
+          'border-b border-vibe-border pb-3 last:border-0'
+          + (indented ? ' ml-8 border-l border-vibe-border pl-3 sm:ml-10' : '')
+        }
+      >
+        <div className="flex items-start gap-3">
+          <Avatar name={comment.authorName} size="sm" />
+          <div className="min-w-0 flex-1">
+            <div className="mb-0.5 flex flex-wrap items-center gap-2">
+              <span className="text-xs font-medium text-vibe-text">{comment.authorName}</span>
+              {isAi && <span className="rounded border border-vibe-accent/40 bg-vibe-accent/10 px-1 text-xs text-vibe-accent">{t('post:comments.aiBadge')}</span>}
+              <span className="text-xs tabular-nums text-vibe-faint">{timeAgo(comment.createTime)}</span>
+              {target && (
+                <span className="rounded border border-vibe-border px-1.5 py-0.5 text-xs text-vibe-muted">
+                  {t('post:comments.replyingTo', { name: target.authorName })}
+                </span>
+              )}
+            </div>
+            <CommentBody content={comment.content} />
+            <div className="mt-1.5 flex items-center gap-3 text-xs">
+              <button
+                type="button"
+                onClick={() => startReply(comment, threadRootId)}
+                className="text-vibe-muted transition-colors hover:text-vibe-accent"
+              >
+                {t('post:comments.reply')}
+              </button>
+              {canDelete && (
+                <button
+                  type="button"
+                  onClick={() => void handleDeleteComment(comment)}
+                  className="text-vibe-muted transition-colors hover:text-vibe-danger"
+                >
+                  {t('post:comments.delete')}
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
 
    return (
      <div className="mx-auto max-w-3xl px-4 py-8">
@@ -660,6 +805,22 @@ export default function PostDetailPage() {
           <div className="border-b border-vibe-border px-3 py-2 text-xs text-vibe-faint">
             {t('post:comments.form.newCommentFile')}
           </div>
+          {/* Reply state: names the author being answered and offers the way
+              back to an ordinary comment. The textarea keeps whatever was typed. */}
+          {replyTarget && (
+            <div className="flex items-center justify-between gap-2 border-b border-vibe-border bg-vibe-accent/5 px-3 py-2 text-xs">
+              <span className="text-vibe-accent">
+                {t('post:comments.replyingTo', { name: replyTarget.authorName })}
+              </span>
+              <button
+                type="button"
+                onClick={() => setReplyTarget(null)}
+                className="text-vibe-muted underline underline-offset-2 transition-colors hover:text-vibe-text"
+              >
+                {t('post:comments.cancelReply')}
+              </button>
+            </div>
+          )}
           <textarea
             value={commentText}
             onChange={(e) => setCommentText(e.target.value)}
@@ -694,26 +855,18 @@ export default function PostDetailPage() {
             onRetry={() => { void refetchComments(); }}
           />
         ) : comments.length > 0 ? (
+          // Only roots go to the filter, so its counts are root counts and a
+          // selected group still shows each root with its replies beneath it.
           <CommentSentimentFilter
-            comments={comments}
-            renderComment={(comment: any) => {
-              const isAi = Number(comment.userId) === AI_USER_ID;
-              return (
-                <div className="border-b border-vibe-border pb-3 last:border-0">
-                  <div className="flex items-start gap-3">
-                    <Avatar name={comment.authorName} size="sm" />
-                    <div className="min-w-0 flex-1">
-                      <div className="mb-0.5 flex items-center gap-2">
-                        <span className="text-xs font-medium text-vibe-text">{comment.authorName}</span>
-                        {isAi && <span className="rounded border border-vibe-accent/40 bg-vibe-accent/10 px-1 text-xs text-vibe-accent">{t('post:comments.aiBadge')}</span>}
-                        <span className="text-xs tabular-nums text-vibe-faint">{timeAgo(comment.createTime)}</span>
-                      </div>
-                      <CommentBody content={comment.content} />
-                    </div>
-                  </div>
-                </div>
-              );
-            }}
+            comments={threads.roots}
+            renderComment={(root: Comment) => (
+              <div key={root.id} className="space-y-3">
+                {renderCommentRow(root, root.id, false)}
+                {threads.repliesOf(root.id).map((reply) =>
+                  renderCommentRow(reply, root.id, true),
+                )}
+              </div>
+            )}
           />
         ) : (
           <EmptyState

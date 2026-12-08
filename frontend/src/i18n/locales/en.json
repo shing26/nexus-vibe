@@ -574,7 +574,16 @@
         "postFailed": "Failed to post comment",
         "newCommentFile": "new_comment.md"
       },
-      "aiBadge": "AI"
+      "aiBadge": "AI",
+      "reply": "Reply",
+      "replyingTo": "Replying to @{{name}}",
+      "cancelReply": "Cancel reply",
+      "delete": "Delete",
+      "deleteConfirm": "Delete this comment? This action cannot be undone.",
+      "deleted": "Comment deleted",
+      "deleteFailed": "Failed to delete the comment",
+      "replyPosted": "Reply posted",
+      "replyHeldForReview": "Reply submitted — it will appear after review."
     },
     "sentiment": {
       "groupAria": "Group comments by sentiment",
