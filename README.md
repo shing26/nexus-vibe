@@ -12,7 +12,7 @@
   <img src="https://img.shields.io/badge/Java-18-orange?logo=openjdk&logoColor=white&style=flat-square" alt="Java 18">
   <img src="https://img.shields.io/badge/Spring%20Boot-3.3.5-6DB33F?logo=springboot&logoColor=white&style=flat-square" alt="Spring Boot 3.3.5">
   <img src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white&style=flat-square" alt="React 19">
-  <img src="https://img.shields.io/badge/tests-653%20Java%20%2B%20218%20frontend-brightgreen?style=flat-square" alt="653 Java tests + 218 frontend tests">
+  <img src="https://img.shields.io/badge/tests-653%20Java%20%2B%20234%20frontend-brightgreen?style=flat-square" alt="653 Java tests + 234 frontend tests">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="License: MIT"></a>
   <img src="https://img.shields.io/github/stars/shing26/nexus-vibe?style=flat-square&label=stars" alt="GitHub stars">
   <img src="https://img.shields.io/github/last-commit/shing26/nexus-vibe?style=flat-square" alt="Last commit">
@@ -40,7 +40,7 @@
 </picture>
 </p>
 
-<p align="center">One compose file, two pipeline seams, and a review terminal whose steps are a data file.<br><b>Built to be forked.</b></p>
+<p align="center">One compose stack, two pipeline seams, and a review terminal whose steps are a data file.<br><b>Built to be forked.</b></p>
 
 <p align="center">
 <picture>
@@ -112,9 +112,9 @@ note below names the backend each one ran against.
 <td width="50%" valign="top">
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/readme/home-light.png">
-  <img src="docs/assets/readme/home-dark.png" alt="Nexus home feed: mission control, the recorded-review showcase, the Chaos Theatre entry, the channel rail and the hot-ranked feed" width="100%">
+  <img src="docs/assets/readme/home-dark.png" alt="Nexus home feed: the start-here panel, the recorded-review showcase, the Chaos Theatre entry, the channel rail and the hot-ranked feed" width="100%">
 </picture><br>
-<sub><b>The community.</b> Hot-ranked feed, channels, system pulse, a live recent-reviews rail, and the reviewer's severity verdict on a completed topic row.</sub>
+<sub><b>The community.</b> The start-here panel, the recorded-review showcase, the Chaos Theatre entry, and the hot-ranked feed carrying the reviewer's severity verdict on a completed topic row.</sub>
 </td>
 <td width="50%" valign="top">
 <picture>
@@ -142,9 +142,12 @@ note below names the backend each one ran against.
 </tr>
 </table>
 
-The home and review captures use the production seed through the current frontend; the
-theatre, profile and creations captures use the local H2 development stack, where the
-degradation banner is a genuine capability state and can be dismissed by the visitor.
+The home, review and showcase captures use the production seed through the current frontend;
+the theatre, profile and creations captures use the local H2 development stack (no
+Elasticsearch, no model). Both stacks reported an optional capability as limited when the
+shots were taken on 2026-12-08; the dismissible capability notice was dismissed for each
+capture, and the notice itself is exercised by its own tests and
+[ADR-0007](docs/adr/0007-degraded-status-is-not-unhealthy.md).
 
 ## 🌐 Live demo
 
@@ -190,7 +193,7 @@ startup so the exhibit is deterministic, offline and free.
 ## 🚀 Run it in three minutes
 
 Three paths, each with its own port. Prerequisites: Docker with Compose v2 for path A;
-JDK 18+ and Maven 3.9+ (plus Node.js 22+) for path B. There is no `mvnw` wrapper - the
+JDK 18+ and Maven 3.9+ (plus Node.js 22.22+) for path B. There is no `mvnw` wrapper - the
 command is `mvn`.
 
 ### A. Full stack, one command (recommended)
@@ -567,12 +570,12 @@ the restore rehearsal is [docs/runbook/restore.md](docs/runbook/restore.md).
 
 ## 🧪 Testing gates
 
-Measured 2026-12-07 on this machine: backend **653 tests / 106
+Measured 2026-12-08 on this machine: backend **653 tests / 106
 classes**, 0 failures, 0 errors, 0 skipped - counted from one `mvn -B test` summary line,
 never `target/surefire-reports/`, which accumulates runs and lies. Among the backend
 cases: the author of a fail-closed-held post reads their own pending-review detail while
 another user and an anonymous request still get 404 (2026-11-21), and the prompt-drift
-corpus renders the direct path's fixtures (2026-11-28). Frontend **218 tests /
+corpus renders the direct path's fixtures (2026-11-28). Frontend **234 tests /
 43 files**: the severity chip on topic rows (a reviewed row shows the reviewer's severity
 verdict in the verdict's own tone, an unknown value renders nothing, rows whose review
 has not completed show no chip), the my-creations library (kind derivation from real post fields, count chips matching cards, tab filtering, device-local drafts), the observability-forum surface (the sidebar system pulse from the real capability API — degraded, all-normal and broken-API states; the AI credential chip on topic rows; the home ranking note; the profile's narrative stats sentence), the Chaos Theatre page (the scripted-output disclosure, the five scenario
@@ -611,7 +614,7 @@ stack), and the error boundary layering (a broken route's section boundary conta
 corpora and the regression maths against a stub server, with no model call.
 
 Coverage is a gate, not a report: `pom.xml` pins `jacoco.line.minimum` to 0.70 for the
-whole bundle (first measured 74.27%; the 2026-10-14 run measured 74.83% - 3,018 of 4,033
+whole bundle (first measured 74.27%; the 2026-12-08 run measured 80.88% - 4,434 of 5,482
 lines, from `target/site/jacoco/jacoco.csv`), and `mvn test` fails below it. When you
 squeeze surefire's `-DargLine` to fit a smaller heap, pass `-Djacoco.skip=true` with it -
 `-DargLine=` replaces the JaCoCo agent arguments instead of appending, coverage silently
@@ -626,7 +629,7 @@ no test pairing `isOk()` with a non-200 code; a fifth scan requires every fronte
 mvn test                      # 653: unit + H2 integration + the source-scanning contract checks + the JaCoCo floor
 cd frontend && npm run build  # tsc strict, zero @ts-ignore
 cd frontend && npm run lint   # oxlint
-cd frontend && npm run test   # 210
+cd frontend && npm run test   # 234
 cd docker/observability/alert-bridge && python -m unittest -v test_alert_bridge   # 28
 python -m unittest discover -s scripts -p "test_ai_eval.py"                        # 38
 ```
@@ -655,10 +658,10 @@ docker/
   mysql/                          # init.sql + one-shot migrations and rollbacks + the 100k-row harness
   nginx/                          # the only published port: ${WEB_PORT:-8080} -> 80
   observability/                  # Prometheus + Grafana provisioning + the Feishu alert bridge
-benchmark/                        # jmeter / concurrency / migrations / observability / showcase
-scripts/                          # backup, tunnel, rate-limit probe
+benchmark/                        # jmeter / concurrency / migrations / observability / showcase / eval / parity
+scripts/                          # backup, tunnel, rate-limit probe, README screenshot capture
 docs/                             # ADRs, research, tickets, plans, runbooks, blog
-docker-compose.yml                # the only compose file at the root; variants live under benchmark/
+docker-compose.yml                # the base stack; the AI rollback overlay is docker-compose.direct.yml
 CONTEXT.md  CHANGELOG.md  AGENTS.md
 ```
 
