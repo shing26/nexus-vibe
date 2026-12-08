@@ -69,6 +69,17 @@
     * column; treat that the same as 0.
     */
    sentiment?: number;
+   /**
+    * The id of the thread root this comment replies to; `0` or absent for a
+    * root comment. Thread roots are folded client-side in
+    * `lib/commentThreads.ts`.
+    */
+   parentId?: number;
+   /**
+    * The id of the specific comment this reply answers (the quote anchor);
+    * `0` or absent when the row is not a reply.
+    */
+   targetId?: number;
  }
 
  export interface PageResponse<T> {

@@ -574,7 +574,16 @@
         "postFailed": "评论提交失败",
         "newCommentFile": "new_comment.md"
       },
-      "aiBadge": "AI"
+      "aiBadge": "AI",
+      "reply": "回复",
+      "replyingTo": "回复 @{{name}}",
+      "cancelReply": "取消回复",
+      "delete": "删除",
+      "deleteConfirm": "删除这条评论？此操作不可撤销。",
+      "deleted": "评论已删除",
+      "deleteFailed": "删除评论失败",
+      "replyPosted": "回复已发表",
+      "replyHeldForReview": "回复已提交，审核通过后展示"
     },
     "sentiment": {
       "groupAria": "按情感分组评论",
