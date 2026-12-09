@@ -29,6 +29,16 @@ interface AgentLogStatsResponse {
 
 type ReviewerFilter = 'all' | 'code-review' | 'safety-check';
 
+/**
+ * The server filters on exact reviewer names; the two UI groups are sets of
+ * names, sent as the comma list the endpoint accepts. `all` sends nothing.
+ */
+const REVIEWER_PARAMS: Record<ReviewerFilter, string | undefined> = {
+  all: undefined,
+  'code-review': 'code-review-agent',
+  'safety-check': 'safety-check-agent,comment-safety-agent',
+};
+
 const statCards = [
   {
     key: 'totalReviews',
@@ -196,27 +206,24 @@ export default function AgentLogsPage() {
     staleTime: 1000 * 60,
   });
 
+  const reviewerParam = REVIEWER_PARAMS[reviewer];
+
   const { data: logsData, isLoading: logsLoading, isError, error } = useQuery<AgentLogsResponse>({
-    queryKey: ['agent-logs', 'list', page, postId],
+    queryKey: ['agent-logs', 'list', page, postId, reviewer],
     queryFn: async () =>
       (await apiClient.get<AgentLogsResponse>('/agent-logs', {
-        params: { page, size: 20, ...(postId ? { postId } : {}) },
+        params: {
+          page,
+          size: 20,
+          ...(postId ? { postId } : {}),
+          ...(reviewerParam ? { reviewer: reviewerParam } : {}),
+        },
       })).data,
     staleTime: 1000 * 30,
   });
 
   const stats = statsData?.data;
   const logs = logsData?.data.list ?? [];
-  const visibleLogs =
-    reviewer === 'all'
-      ? logs
-      : logs.filter((log) => {
-          const reviewerName = log.reviewer.toLowerCase();
-          return reviewer === 'code-review'
-            ? reviewerName.includes('code-review') ||
-                (reviewerName.includes('code') && reviewerName.includes('review'))
-            : reviewerName.includes('safety') || reviewerName.includes('safe');
-        });
 
   const handleReviewerChange = (value: ReviewerFilter) => {
     setReviewer(value);
@@ -309,7 +316,7 @@ export default function AgentLogsPage() {
             {serverErrorMessage(error, t('unexpectedError'))}
           </p>
         </div>
-      ) : visibleLogs.length === 0 ? (
+      ) : logs.length === 0 ? (
         <div className="rounded-lg border border-vibe-border bg-vibe-surface">
           <EmptyState
             preset="noPosts"
@@ -320,7 +327,7 @@ export default function AgentLogsPage() {
       ) : (
         <>
           <div className="space-y-4">
-            {visibleLogs.map((log) => (
+            {logs.map((log) => (
               <LogRow key={log.id} log={log} />
             ))}
           </div>

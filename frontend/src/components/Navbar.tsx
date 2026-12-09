@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { FileText, LogIn, LogOut, Mail, Menu, Moon, PenSquare, Search, Settings, Sun, User, UserPlus } from 'lucide-react';
 import { useAuthStore } from '../stores/authStore';
 import { useThemeStore } from '../stores/themeStore';
+import { useUnreadCount, formatUnreadCount } from '../hooks/useUnreadCount';
 import CommandPalette from './CommandPalette';
 import LanguageToggle from './LanguageToggle';
 
@@ -33,6 +34,7 @@ export default function Navbar({ onOpenDrawer }: NavbarProps) {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const unreadCount = useUnreadCount();
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -188,8 +190,27 @@ export default function Navbar({ onOpenDrawer }: NavbarProps) {
                   <Link role="menuitem" to={'/user/' + user?.id} onClick={() => setMenuOpen(false)} className={menuItemClass}>
                     <User className="h-4 w-4 text-vibe-muted" /> {t('common:user.profile')}
                   </Link>
-                  <Link role="menuitem" to="/user/messages" onClick={() => setMenuOpen(false)} className={menuItemClass}>
+                  <Link
+                    role="menuitem"
+                    to="/user/messages"
+                    onClick={() => setMenuOpen(false)}
+                    className={menuItemClass}
+                    aria-label={
+                      unreadCount > 0
+                        ? t('common:nav.messagesUnread', { count: unreadCount })
+                        : undefined
+                    }
+                  >
                     <Mail className="h-4 w-4 text-vibe-muted" /> {t('common:nav.messages')}
+                    {unreadCount > 0 && (
+                      <span
+                        data-testid="unread-badge"
+                        aria-hidden="true"
+                        className="ml-auto inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-vibe-accent px-1 text-[10px] font-semibold leading-none text-vibe-on-accent"
+                      >
+                        {formatUnreadCount(unreadCount)}
+                      </span>
+                    )}
                   </Link>
                   <Link role="menuitem" to="/drafts" onClick={() => setMenuOpen(false)} className={menuItemClass}>
                     <FileText className="h-4 w-4 text-vibe-muted" /> {t('common:nav.drafts')}

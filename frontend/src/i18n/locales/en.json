@@ -58,6 +58,7 @@
       "flow": "Post flow",
       "drafts": "Drafts",
       "messages": "Messages",
+      "messagesUnread": "Messages ({{count}} unread)",
       "settings": "Settings",
       "auditQueue": "Human review queue",
       "dashboard": "Overview",
@@ -461,6 +462,7 @@
       "critical": "critical"
     },
     "template": "Template",
+    "pinnedBadge": "Pinned",
     "forkedFrom": "Forked from post #{{id}}",
     "statsAria": "Engagement",
     "stats": {
@@ -476,6 +478,8 @@
       "edit": "Edit",
       "delete": "Delete",
       "history": "History",
+      "pin": "Pin",
+      "unpin": "Unpin",
       "copyPrompt": "Copy prompt",
       "copy": "Copy",
       "copiedLabel": "Copied",
@@ -484,6 +488,11 @@
       "copyLinkTitle": "Copy link",
       "preview": "Code preview",
       "togglePreview": "Toggle {{label}} preview"
+    },
+    "toast": {
+      "pinned": "Post pinned",
+      "unpinned": "Post unpinned",
+      "pinFailed": "Could not update the pin, please retry"
     },
     "deleteConfirm": "Delete this post? This action cannot be undone.",
     "notFoundTitle": "404 — Post Not Found",

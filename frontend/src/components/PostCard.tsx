@@ -1,6 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import type { PostPageVo } from '../types/post';
-import { Heart, MessageCircle, Eye, Copy, Check, GitFork, Link2, ChevronDown } from 'lucide-react';
+import { Heart, MessageCircle, Eye, Copy, Check, GitFork, Link2, ChevronDown, Pin, PinOff } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { apiClient } from '../api/client';
@@ -122,6 +123,9 @@ export default function PostCard({ post }: PostCardProps) {
   const navigate = useNavigate();
   const addToast = useToastStore((s) => s.addToast);
   const user = useAuthStore((s) => s.user);
+  const isAdmin = user?.role === 'ADMIN';
+  const isPinned = post.isPinned === 1;
+  const queryClient = useQueryClient();
   const [copied, setCopied] = useState(false);
   const [forking, setForking] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -203,7 +207,22 @@ export default function PostCard({ post }: PostCardProps) {
     }
   };
 
-  const hasActions = !!(preview || post.postType === 'prompt');
+  const handleTogglePin = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    try {
+      await apiClient.post('/posts/' + post.id + (isPinned ? '/unpin' : '/pin'));
+      addToast(isPinned ? t('post:toast.unpinned') : t('post:toast.pinned'), 'success');
+      queryClient.invalidateQueries({ queryKey: ['posts'] });
+      queryClient.invalidateQueries({ queryKey: ['post', post.id] });
+    } catch {
+      addToast(t('post:toast.pinFailed'), 'error');
+    }
+  };
+
+  // Admin controls exist on every row; the rest appear only where the row has
+  // something to act on.
+  const hasActions = !!(isAdmin || preview || post.postType === 'prompt');
 
   return (
     <article className="group relative border-b border-vibe-border px-3 py-2.5 transition-colors hover:bg-vibe-surface">
@@ -216,6 +235,14 @@ export default function PostCard({ post }: PostCardProps) {
             >
               {post.title}
             </Link>
+            {isPinned && (
+              <span
+                data-testid="pinned-badge"
+                className="shrink-0 rounded-full border border-vibe-accent/40 bg-vibe-accent/10 px-2 py-0.5 text-[11px] font-medium text-vibe-accent"
+              >
+                {t('post:pinnedBadge')}
+              </span>
+            )}
             {preview && (
               <button
                 type="button"
@@ -287,6 +314,17 @@ export default function PostCard({ post }: PostCardProps) {
             left the viewport. */}
         {hasActions && (
           <div className="hidden shrink-0 items-center gap-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 motion-reduce:transition-none sm:flex">
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={handleTogglePin}
+                aria-label={isPinned ? t('post:actions.unpin') : t('post:actions.pin')}
+                title={isPinned ? t('post:actions.unpin') : t('post:actions.pin')}
+                className="press-feedback inline-flex items-center gap-1 rounded-md border border-vibe-border bg-vibe-card px-2 py-1 text-xs text-vibe-muted hover:border-vibe-accent/40 hover:text-vibe-accent"
+              >
+                {isPinned ? <PinOff className="h-3 w-3" /> : <Pin className="h-3 w-3" />}
+              </button>
+            )}
             {preview && (
               <button
                 type="button"

@@ -13,6 +13,8 @@
    createTime: string;
    aiReviewed: number;
    aiReviewScore: number;
+   /** 0 = normal, 1 = pinned; the list is ordered pinned-first by the server. */
+   isPinned?: number | null;
   /**
    * Severity verdict from the latest code-review-agent row (`critical`,
    * `high`, `low`); null/absent when the review has not completed or the

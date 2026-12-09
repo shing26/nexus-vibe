@@ -12,7 +12,7 @@
   <img src="https://img.shields.io/badge/Java-18-orange?logo=openjdk&logoColor=white&style=flat-square" alt="Java 18">
   <img src="https://img.shields.io/badge/Spring%20Boot-3.3.5-6DB33F?logo=springboot&logoColor=white&style=flat-square" alt="Spring Boot 3.3.5">
   <img src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white&style=flat-square" alt="React 19">
-  <img src="https://img.shields.io/badge/tests-653%20Java%20%2B%20246%20frontend-brightgreen?style=flat-square" alt="653 Java tests + 246 frontend tests">
+  <img src="https://img.shields.io/badge/tests-657%20Java%20%2B%20267%20frontend-brightgreen?style=flat-square" alt="657 Java tests + 267 frontend tests">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="License: MIT"></a>
   <img src="https://img.shields.io/github/stars/shing26/nexus-vibe?style=flat-square&label=stars" alt="GitHub stars">
   <img src="https://img.shields.io/github/last-commit/shing26/nexus-vibe?style=flat-square" alt="Last commit">
@@ -570,13 +570,13 @@ the restore rehearsal is [docs/runbook/restore.md](docs/runbook/restore.md).
 
 ## 🧪 Testing gates
 
-Measured 2026-12-08 on this machine: backend **653 tests / 106
+Measured 2026-12-09 on this machine: backend **657 tests / 107
 classes**, 0 failures, 0 errors, 0 skipped - counted from one `mvn -B test` summary line,
 never `target/surefire-reports/`, which accumulates runs and lies. Among the backend
 cases: the author of a fail-closed-held post reads their own pending-review detail while
 another user and an anonymous request still get 404 (2026-11-21), and the prompt-drift
-corpus renders the direct path's fixtures (2026-11-28). Frontend **246 tests /
-46 files**: the severity chip on topic rows (a reviewed row shows the reviewer's severity
+corpus renders the direct path's fixtures (2026-11-28). Frontend **267 tests /
+49 files**: the severity chip on topic rows (a reviewed row shows the reviewer's severity
 verdict in the verdict's own tone, an unknown value renders nothing, rows whose review
 has not completed show no chip), the my-creations library (kind derivation from real post fields, count chips matching cards, tab filtering, device-local drafts), the observability-forum surface (the sidebar system pulse from the real capability API — degraded, all-normal and broken-API states; the AI credential chip on topic rows; the home ranking note; the profile's narrative stats sentence), the Chaos Theatre page (the scripted-output disclosure, the five scenario
 buttons, per-step REAL/INJECTED/POLICY honesty badges, the score-dial/stamp payoff, the
@@ -626,10 +626,10 @@ no test pairing `isOk()` with a non-200 code; a fifth scan requires every fronte
 `apiClient.` call to sit inside a `try`/`catch` or react-query.
 
 ```bash
-mvn test                      # 653: unit + H2 integration + the source-scanning contract checks + the JaCoCo floor
+mvn test                      # 657: unit + H2 integration + the source-scanning contract checks + the JaCoCo floor
 cd frontend && npm run build  # tsc strict, zero @ts-ignore
 cd frontend && npm run lint   # oxlint
-cd frontend && npm run test   # 246
+cd frontend && npm run test   # 267
 cd docker/observability/alert-bridge && python -m unittest -v test_alert_bridge   # 28
 python -m unittest discover -s scripts -p "test_ai_eval.py"                        # 38
 ```

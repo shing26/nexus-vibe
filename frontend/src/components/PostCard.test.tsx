@@ -1,8 +1,18 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import PostCard, { PostStateBadges } from './PostCard';
+import { apiClient } from '../api/client';
+import { useAuthStore } from '../stores/authStore';
 import type { PostPageVo } from '../types/post';
+
+vi.mock('../api/client', () => ({
+  apiClient: { get: vi.fn(), post: vi.fn() },
+}));
+
+const post = vi.mocked(apiClient.post);
 
 /**
  * Behavioral coverage for the v2 topic-row.
@@ -86,12 +96,17 @@ const fixtures: Record<string, PostPageVo> = {
   },
 };
 
-function renderCard(post: PostPageVo) {
-  return render(
-    <MemoryRouter>
-      <PostCard post={post} />
-    </MemoryRouter>,
+function withProviders(ui: ReactNode) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return (
+    <QueryClientProvider client={client}>
+      <MemoryRouter>{ui}</MemoryRouter>
+    </QueryClientProvider>
   );
+}
+
+function renderCard(postData: PostPageVo) {
+  return render(withProviders(<PostCard post={postData} />));
 }
 
 describe('PostCard rendered without the status prop (A7)', () => {
@@ -218,22 +233,14 @@ describe('PostCard counts (A8)', () => {
       commentCount: 9,
     };
 
-    const { rerender } = render(
-      <MemoryRouter>
-        <PostCard post={post} />
-      </MemoryRouter>,
-    );
+    const { rerender } = render(withProviders(<PostCard post={post} />));
 
     expect(screen.getByText('4321')).toBeInTheDocument();
     expect(screen.getByText('17')).toBeInTheDocument();
     expect(screen.getByText('9')).toBeInTheDocument();
 
     // Same card, different object: all three counts follow their fields.
-    rerender(
-      <MemoryRouter>
-        <PostCard post={{ ...post, viewCount: 8765, likeCount: 23, commentCount: 11 }} />
-      </MemoryRouter>,
-    );
+    rerender(withProviders(<PostCard post={{ ...post, viewCount: 8765, likeCount: 23, commentCount: 11 }} />));
 
     expect(screen.getByText('8765')).toBeInTheDocument();
     expect(screen.getByText('23')).toBeInTheDocument();
@@ -300,5 +307,78 @@ describe('PostStateBadges review severity chip', () => {
     );
 
     expect(screen.queryByTestId('review-severity-badge')).not.toBeInTheDocument();
+  });
+});
+
+describe('PostCard pinning', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    post.mockReset();
+    useAuthStore.setState({ token: null, refreshToken: null, user: null, isAuthenticated: false });
+  });
+
+  it('marks a pinned row with the pinned badge', () => {
+    vi.spyOn(Date, 'now').mockReturnValue(NOW);
+
+    renderCard({ ...fixtures.activeText, isPinned: 1 });
+
+    expect(screen.getByTestId('pinned-badge')).toHaveTextContent('Pinned');
+  });
+
+  it('does not mark an ordinary row', () => {
+    vi.spyOn(Date, 'now').mockReturnValue(NOW);
+
+    renderCard({ ...fixtures.activeText, isPinned: 0 });
+
+    expect(screen.queryByTestId('pinned-badge')).not.toBeInTheDocument();
+  });
+
+  it('offers an admin a pin action that posts to the existing endpoint', async () => {
+    vi.spyOn(Date, 'now').mockReturnValue(NOW);
+    useAuthStore.setState({
+      token: 't',
+      refreshToken: null,
+      isAuthenticated: true,
+      user: { id: '1', username: 'admin', role: 'ADMIN' },
+    });
+    post.mockResolvedValue({ data: { code: 200 } } as never);
+
+    renderCard({ ...fixtures.activeText, isPinned: 0 });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pin' }));
+
+    await waitFor(() => expect(post).toHaveBeenCalledWith('/posts/1001/pin'));
+  });
+
+  it('offers an admin an unpin action for an already-pinned row', async () => {
+    vi.spyOn(Date, 'now').mockReturnValue(NOW);
+    useAuthStore.setState({
+      token: 't',
+      refreshToken: null,
+      isAuthenticated: true,
+      user: { id: '1', username: 'admin', role: 'ADMIN' },
+    });
+    post.mockResolvedValue({ data: { code: 200 } } as never);
+
+    renderCard({ ...fixtures.activeText, isPinned: 1 });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Unpin' }));
+
+    await waitFor(() => expect(post).toHaveBeenCalledWith('/posts/1001/unpin'));
+  });
+
+  it('does not offer the pin action to a regular reader', () => {
+    vi.spyOn(Date, 'now').mockReturnValue(NOW);
+    useAuthStore.setState({
+      token: 't',
+      refreshToken: null,
+      isAuthenticated: true,
+      user: { id: '2', username: 'shing', role: 'USER' },
+    });
+
+    renderCard({ ...fixtures.activeText, isPinned: 0 });
+
+    expect(screen.queryByRole('button', { name: 'Pin' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Unpin' })).not.toBeInTheDocument();
   });
 });

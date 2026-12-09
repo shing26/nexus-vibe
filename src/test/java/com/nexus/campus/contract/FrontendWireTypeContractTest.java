@@ -59,6 +59,7 @@ class FrontendWireTypeContractTest {
             new WireField("PostPageVo.java", "commentCount", TYPES, "PostPageVo", "commentCount"),
             new WireField("PostPageVo.java", "forkedFromId", TYPES, "PostPageVo", "forkedFromId"),
             new WireField("PostPageVo.java", "likedByMe", TYPES, "PostPageVo", "likedByMe"),
+            new WireField("PostPageVo.java", "isPinned", TYPES, "PostPageVo", "isPinned"),
             new WireField("PageResult.java", "total", TYPES, "PageResponse", "total"),
             new WireField("ChannelStatsVo.java", "id", TYPES, "ChannelStats", "id"),
             new WireField("ChannelStatsVo.java", "postCount", TYPES, "ChannelStats", "postCount"),
