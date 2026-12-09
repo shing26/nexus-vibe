@@ -417,6 +417,87 @@ class AiLogControllerIntegrationTest {
                 .andExpect(jsonPath("$.data[*].score", not(hasItem(6))));
     }
 
+    @Test
+    @DisplayName("GET agent log list filters a comma-separated reviewer list to exactly those reviewers")
+    void listLogs_commaSeparatedReviewers_shouldReturnOnlyListedOnes() throws Exception {
+        insertFourReviewerKinds();
+
+        String token = jwtUtil.generateToken(1L, "admin", "ADMIN");
+        MvcResult result = mockMvc.perform(get("/api/v1/agent-logs")
+                        .param("size", "100")
+                        .param("reviewer", "safety-check-agent,comment-safety-agent")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code", is(200)))
+                // Seeded safety row + the two inserted safety rows.
+                .andExpect(jsonPath("$.data.total", is("3")))
+                .andExpect(jsonPath("$.data.list", hasSize(3)))
+                .andReturn();
+
+        List<String> reviewers = reviewerNames(result);
+        assertThat(reviewers).containsOnly("safety-check-agent", "comment-safety-agent");
+        assertThat(reviewers).contains("safety-check-agent", "comment-safety-agent");
+    }
+
+    @Test
+    @DisplayName("GET agent log list keeps a single reviewer on the exact-equality path")
+    void listLogs_singleReviewer_shouldReturnOnlyThatReviewer() throws Exception {
+        insertFourReviewerKinds();
+
+        String token = jwtUtil.generateToken(1L, "admin", "ADMIN");
+        MvcResult result = mockMvc.perform(get("/api/v1/agent-logs")
+                        .param("size", "100")
+                        .param("reviewer", "code-review-agent")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code", is(200)))
+                // Four seeded code-review rows + the inserted one.
+                .andExpect(jsonPath("$.data.total", is("5")))
+                .andExpect(jsonPath("$.data.list", hasSize(5)))
+                .andReturn();
+
+        assertThat(reviewerNames(result)).containsOnly("code-review-agent");
+    }
+
+    @Test
+    @DisplayName("GET agent log list without a reviewer returns every reviewer")
+    void listLogs_withoutReviewer_shouldReturnAllReviewers() throws Exception {
+        insertFourReviewerKinds();
+
+        String token = jwtUtil.generateToken(1L, "admin", "ADMIN");
+        MvcResult result = mockMvc.perform(get("/api/v1/agent-logs")
+                        .param("size", "100")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code", is(200)))
+                // Five seeded rows + four inserted.
+                .andExpect(jsonPath("$.data.total", is("9")))
+                .andExpect(jsonPath("$.data.list", hasSize(9)))
+                .andReturn();
+
+        assertThat(reviewerNames(result))
+                .contains("code-review-agent", "safety-check-agent",
+                        "comment-safety-agent", "ai-service");
+    }
+
+    private void insertFourReviewerKinds() {
+        LocalDateTime now = LocalDateTime.now();
+        insertReview(1L, "code-review-agent", "{\"score\":8,\"severity\":\"low\"}", now);
+        insertReview(1L, "safety-check-agent", "{\"score\":8,\"severity\":\"low\"}", now);
+        insertReview(1L, "comment-safety-agent", "{\"score\":8,\"severity\":\"low\"}", now);
+        insertReview(1L, "ai-service", "{\"score\":8,\"severity\":\"low\"}", now);
+    }
+
+    private List<String> reviewerNames(MvcResult result) throws Exception {
+        JsonNode list = objectMapper.readTree(result.getResponse().getContentAsString())
+                .path("data").path("list");
+        List<String> names = new ArrayList<>();
+        for (JsonNode row : list) {
+            names.add(row.path("reviewer").asText());
+        }
+        return names;
+    }
+
     private AiReviewLog insertReview(Long postId, String resultJson, LocalDateTime createdAt) {
         return insertReview(postId, "code-review-agent", resultJson, createdAt);
     }

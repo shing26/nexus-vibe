@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { History, RotateCcw, X, Check } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -29,6 +29,46 @@ export default function PromptVersionPanel({ postId, open, onClose, canRestore, 
   const queryClient = useQueryClient();
   const addToast = useToastStore((s) => s.addToast);
   const [notes, setNotes] = useState<Record<number, string>>({});
+  const panelRef = useRef<HTMLDivElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+
+  // Same contract as SidebarDrawer: while the modal is open, Tab and Shift+Tab
+  // cycle inside it, Escape closes it, focus enters on open and returns to the
+  // element that opened it on close.
+  useEffect(() => {
+    if (!open) return;
+    const previousFocus = document.activeElement as HTMLElement | null;
+    const timer = setTimeout(() => closeButtonRef.current?.focus(), 10);
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+        return;
+      }
+      if (e.key !== 'Tab' || !panelRef.current) return;
+      const focusables = panelRef.current.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])',
+      );
+      if (focusables.length === 0) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('keydown', onKeyDown);
+      previousFocus?.focus();
+    };
+  }, [open, onClose]);
 
   const { data: versions, isLoading } = useQuery({
     queryKey: ['versions', postId],
@@ -68,6 +108,10 @@ export default function PromptVersionPanel({ postId, open, onClose, canRestore, 
       onClick={onClose}
     >
       <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={t('versions.title')}
         onClick={(e) => e.stopPropagation()}
         className="w-full max-w-2xl overflow-hidden rounded-lg border border-vibe-border bg-vibe-card shadow-xl"
       >
@@ -77,6 +121,7 @@ export default function PromptVersionPanel({ postId, open, onClose, canRestore, 
             {t('versions.title')}
           </span>
           <button
+            ref={closeButtonRef}
             onClick={onClose}
             aria-label={t('common:close')}
             className="rounded-md p-1 text-vibe-muted transition-colors hover:bg-vibe-surface hover:text-vibe-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vibe-accent"

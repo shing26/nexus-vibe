@@ -58,6 +58,7 @@
       "flow": "投稿流程",
       "drafts": "草稿",
       "messages": "消息",
+      "messagesUnread": "站内消息（{{count}} 条未读）",
       "settings": "设置",
       "auditQueue": "人工复核队列",
       "dashboard": "概览",
@@ -461,6 +462,7 @@
       "critical": "严重"
     },
     "template": "模板",
+    "pinnedBadge": "置顶",
     "forkedFrom": "Fork 自帖子 #{{id}}",
     "statsAria": "互动数据",
     "stats": {
@@ -476,6 +478,8 @@
       "edit": "编辑",
       "delete": "删除",
       "history": "版本历史",
+      "pin": "置顶",
+      "unpin": "取消置顶",
       "copyPrompt": "复制 Prompt",
       "copy": "复制",
       "copiedLabel": "已复制",
@@ -484,6 +488,11 @@
       "copyLinkTitle": "复制链接",
       "preview": "代码预览",
       "togglePreview": "展开或收起 {{label}} 预览"
+    },
+    "toast": {
+      "pinned": "已置顶",
+      "unpinned": "已取消置顶",
+      "pinFailed": "置顶状态更新失败，请重试"
     },
     "deleteConfirm": "删除这篇帖子？此操作不可撤销。",
     "notFoundTitle": "404 — 帖子不存在",

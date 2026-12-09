@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Home, Mail, PenSquare, Search, Settings, ScrollText, User, LogOut } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '../stores/authStore';
+import { useUnreadCount, formatUnreadCount } from '../hooks/useUnreadCount';
 
 /**
  * The bottom bar for phones and tablets, below `lg`.
@@ -35,6 +36,7 @@ export default function MobileTabBar() {
   const navigate = useNavigate();
   const { user, logout } = useAuthStore();
   const [menuOpen, setMenuOpen] = useState(false);
+  const unreadCount = useUnreadCount();
 
   const tabs: Tab[] = [
     { to: '/', labelKey: 'common:nav.home', icon: Home, activeWhen: baseActive('/') },
@@ -98,15 +100,33 @@ export default function MobileTabBar() {
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const active = tab.activeWhen(pathname);
+          // Only the Messages tab carries mail. The count joins the link's
+          // accessible name; the visible badge is decorative.
+          const badge = tab.to === '/user/messages' ? unreadCount : 0;
           return (
             <Link
               key={tab.to}
               to={tab.to}
-              aria-label={t(tab.labelKey)}
+              aria-label={
+                badge > 0
+                  ? t('common:nav.messagesUnread', { count: badge })
+                  : t(tab.labelKey)
+              }
               aria-current={active ? 'page' : undefined}
               className={linkClass(active)}
             >
-              <Icon className="h-[18px] w-[18px]" />
+              <span className="relative">
+                <Icon className="h-[18px] w-[18px]" />
+                {badge > 0 && (
+                  <span
+                    data-testid="unread-badge"
+                    aria-hidden="true"
+                    className="absolute -right-2 -top-1 inline-flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-vibe-accent px-1 text-[9px] font-semibold leading-none text-vibe-on-accent"
+                  >
+                    {formatUnreadCount(badge)}
+                  </span>
+                )}
+              </span>
               <span>{t(tab.labelKey)}</span>
             </Link>
           );

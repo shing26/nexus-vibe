@@ -1,6 +1,7 @@
 ﻿import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../api/client';
 import { useAuthStore } from '../stores/authStore';
 import Skeleton from '../components/Skeleton';
@@ -18,6 +19,7 @@ interface Message {
 export default function MessagesPage() {
   const { t } = useTranslation('messages');
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { isAuthenticated } = useAuthStore();
 
   const [messages, setMessages] = useState<Message[]>([]);
@@ -55,6 +57,7 @@ export default function MessagesPage() {
     );
     try {
       await apiClient.post(`/messages/${messageId}/read`);
+      queryClient.invalidateQueries({ queryKey: ['messages', 'unread'] });
     } catch {
       // Revert on failure
       setMessages((prev) =>
@@ -69,6 +72,7 @@ export default function MessagesPage() {
     try {
       await apiClient.post('/messages/read-all');
       setMessages((prev) => prev.map((m) => ({ ...m, isRead: 1 })));
+      queryClient.invalidateQueries({ queryKey: ['messages', 'unread'] });
     } catch {
       setError(t('failedMarkAll'));
     }

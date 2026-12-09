@@ -64,7 +64,20 @@ public class AiLogController {
         AdminGuard.requireAdmin(role);
         LambdaQueryWrapper<AiReviewLog> wrapper = new LambdaQueryWrapper<>();
         if (StringUtils.hasText(reviewer)) {
-            wrapper.eq(AiReviewLog::getReviewer, reviewer);
+            // The UI groups several reviewer names under one option; a single
+            // value keeps the exact-equality query it always issued.
+            List<String> reviewers = new ArrayList<>();
+            for (String part : reviewer.split(",")) {
+                String trimmed = part.trim();
+                if (!trimmed.isEmpty()) {
+                    reviewers.add(trimmed);
+                }
+            }
+            if (reviewers.size() == 1) {
+                wrapper.eq(AiReviewLog::getReviewer, reviewers.get(0));
+            } else if (reviewers.size() > 1) {
+                wrapper.in(AiReviewLog::getReviewer, reviewers);
+            }
         }
         if (StringUtils.hasText(severity)) {
             wrapper.eq(AiReviewLog::getSeverity, severity);

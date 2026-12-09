@@ -26,6 +26,9 @@ public class PostPageVo implements Serializable {
     private Integer aiReviewed;
     private Integer aiReviewScore;
 
+    /** 0 = normal, 1 = pinned; copied from {@link com.nexus.campus.entity.VibePost}. */
+    private Integer isPinned;
+
     /**
      * Severity verdict from the post's latest code-review-agent row:
      * critical, high, low, or null when the review has not completed or the

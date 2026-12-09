@@ -4,6 +4,7 @@ import type { LucideIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '../stores/authStore';
 import { CHANNELS } from '../lib/channels';
+import { useUnreadCount, formatUnreadCount } from '../hooks/useUnreadCount';
 import SystemPulse from './SystemPulse';
 import SidebarReviews from './SidebarReviews';
 
@@ -28,6 +29,7 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
   const location = useLocation();
   const user = useAuthStore((s) => s.user);
   const isAdmin = user?.role === 'ADMIN';
+  const unreadCount = useUnreadCount();
 
   const itemClass = (active: boolean) =>
     'press-feedback group relative flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm transition-colors ' +
@@ -58,19 +60,42 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
     </span>
   );
 
-  const row = (to: string, icon: LucideIcon, label: string, active: boolean, title?: string) => {
+  const row = (
+    to: string,
+    icon: LucideIcon,
+    label: string,
+    active: boolean,
+    title?: string,
+    unreadCount = 0,
+  ) => {
     const Icon = icon;
+    const hasUnread = unreadCount > 0;
+    // The count is part of the link's name, so it is spoken once; the visible
+    // badge is decorative. On the 48px rail the badge is absolute so it cannot
+    // widen the icon column.
+    const accessibleLabel = hasUnread
+      ? t('common:nav.messagesUnread', { count: unreadCount })
+      : label;
     return (
       <Link
         key={to}
         to={to}
         onClick={handleClick}
         title={title ?? label}
-        aria-label={label}
+        aria-label={accessibleLabel}
         className={itemClass(active) + ' ' + railClass(active)}
       >
         <Icon className="h-4 w-4 shrink-0" />
         <span className={labelClass}>{label}</span>
+        {hasUnread && (
+          <span
+            data-testid="unread-badge"
+            aria-hidden="true"
+            className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-vibe-accent px-1 text-[10px] font-semibold leading-none text-vibe-on-accent lg:absolute lg:right-0.5 lg:top-1 xl:static xl:ml-0"
+          >
+            {formatUnreadCount(unreadCount)}
+          </span>
+        )}
         {railTip(label)}
       </Link>
     );
@@ -94,7 +119,7 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
           {row('/flow', GitBranch, t('common:nav.flow'), location.pathname === '/flow')}
           {row('/user/' + user.id, User, t('common:nav.myPosts'), location.pathname === '/user/' + user.id)}
           {row('/drafts', FileText, t('common:nav.drafts'), location.pathname === '/drafts')}
-          {row('/user/messages', Mail, t('common:nav.messages'), location.pathname.startsWith('/user/messages'))}
+          {row('/user/messages', Mail, t('common:nav.messages'), location.pathname.startsWith('/user/messages'), undefined, unreadCount)}
           {row('/user/settings', Settings, t('common:nav.settings'), location.pathname.startsWith('/user/settings'))}
         </>
       )}
