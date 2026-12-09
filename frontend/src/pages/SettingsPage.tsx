@@ -11,6 +11,11 @@ const fieldClass =
   'w-full rounded-md border border-vibe-border bg-vibe-bg px-4 py-2.5 text-sm text-vibe-text placeholder-vibe-faint transition-colors focus:border-vibe-accent/50 focus:outline-none focus:ring-1 focus:ring-vibe-accent/50';
 const labelClass = 'mb-1 block text-xs text-vibe-muted';
 
+// The server rejects anything outside this set; checking here keeps the failure
+// a message instead of a wasted 5MB round trip.
+const AVATAR_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+const AVATAR_MAX_BYTES = 5 * 1024 * 1024;
+
 export default function SettingsPage() {
   const { t } = useTranslation('profile');
   const navigate = useNavigate();
@@ -25,6 +30,8 @@ export default function SettingsPage() {
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileError, setProfileError] = useState('');
   const [profileSuccess, setProfileSuccess] = useState('');
+  const [avatarUploading, setAvatarUploading] = useState(false);
+  const avatarFileInput = useRef<HTMLInputElement>(null);
 
   // Whether `bio` holds a value the server gave us. The login response carries
   // no bio, so when the profile request fails the empty textarea is "unknown",
@@ -82,6 +89,43 @@ export default function SettingsPage() {
       cancelled = true;
     };
   }, [isAuthenticated]);
+
+  const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setProfileError('');
+    setProfileSuccess('');
+
+    if (!AVATAR_TYPES.includes(file.type)) {
+      setProfileError(t('settings.profile.uploadUnsupported'));
+      if (avatarFileInput.current) avatarFileInput.current.value = '';
+      return;
+    }
+    if (file.size > AVATAR_MAX_BYTES) {
+      setProfileError(t('settings.profile.uploadTooLarge'));
+      if (avatarFileInput.current) avatarFileInput.current.value = '';
+      return;
+    }
+
+    setAvatarUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      // No Content-Type on purpose: axios lets the browser write the multipart
+      // boundary, and setting it by hand breaks the upload.
+      const res = await apiClient.post('/upload/image', formData);
+      const path = res.data?.data;
+      if (typeof path === 'string' && path) {
+        setAvatarUrl(path);
+      }
+    } catch (err: any) {
+      setProfileError(err.response?.data?.message || t('settings.profile.uploadFailed'));
+    } finally {
+      // Reset the input so picking the same file again still fires a change.
+      if (avatarFileInput.current) avatarFileInput.current.value = '';
+      setAvatarUploading(false);
+    }
+  };
 
   const handleProfileSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -233,6 +277,35 @@ export default function SettingsPage() {
               placeholder={t('settings.profile.avatarPlaceholder')}
               className={fieldClass}
             />
+            {avatarUrl && (
+              <img
+                src={avatarUrl}
+                alt={t('settings.profile.avatarPreviewAlt', {
+                  name: nickname || user?.username || '',
+                })}
+                className="mt-2 h-16 w-16 rounded-full border border-vibe-border object-cover"
+              />
+            )}
+            <div className="mt-2">
+              <input
+                ref={avatarFileInput}
+                type="file"
+                accept="image/jpeg,image/png,image/gif,image/webp"
+                data-testid="avatar-file-input"
+                onChange={handleAvatarChange}
+                className="hidden"
+              />
+              <button
+                type="button"
+                onClick={() => avatarFileInput.current?.click()}
+                disabled={avatarUploading}
+                className="rounded-md border border-vibe-border px-3 py-1.5 text-xs text-vibe-text transition-colors hover:border-vibe-accent/50 disabled:cursor-not-allowed disabled:opacity-50 dark:disabled:opacity-60"
+              >
+                {avatarUploading
+                  ? t('settings.profile.uploading')
+                  : t('settings.profile.uploadAvatar')}
+              </button>
+            </div>
           </div>
 
           <div>

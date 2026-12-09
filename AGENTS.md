@@ -73,8 +73,8 @@ prove — keep that habit.
 ## Verification before you claim anything works
 
 ```bash
-mvn -B test                     # 657 tests / 107 classes (measured 2026-12-09; README asserts the same)
-cd frontend && npm run test     # 267 tests / 49 files (measured 2026-12-09)
+mvn -B test                     # 657 tests / 107 classes (measured 2026-12-10; README asserts the same)
+cd frontend && npm run test     # 272 tests / 49 files (measured 2026-12-10)
 cd frontend && npm run lint
 cd frontend && npm run build
 cd docker/observability/alert-bridge && python -m unittest test_alert_bridge   # 28 tests
