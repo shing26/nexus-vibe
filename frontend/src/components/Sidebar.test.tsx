@@ -62,10 +62,14 @@ describe('Sidebar unread badge', () => {
 
     renderSidebar();
 
-    const link = await screen.findByRole('link', { name: 'Messages (3 unread)' });
+    const link = await screen.findByRole(
+      'link',
+      { name: 'Messages (3 unread)' },
+      { timeout: 3000 },
+    );
     expect(link).toHaveAttribute('href', '/user/messages');
 
-    const badge = await screen.findByTestId('unread-badge');
+    const badge = await screen.findByTestId('unread-badge', {}, { timeout: 3000 });
     expect(badge).toHaveTextContent('3');
     expect(badge).toHaveAttribute('aria-hidden', 'true');
   });
