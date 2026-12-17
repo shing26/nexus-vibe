@@ -19,8 +19,8 @@
 </p>
 
 <p align="center">
-  <a href="https://qualifier-discuss-marry.ngrok-free.dev"><img src="https://img.shields.io/badge/Live_demo-open-1f6feb?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Open the live demo"></a>
-  <a href="https://qualifier-discuss-marry.ngrok-free.dev/theatre"><img src="https://img.shields.io/badge/Chaos_Theatre-play-6e40c9?style=for-the-badge" alt="Open the Chaos Theatre"></a>
+  <a href="https://nexus-vibe.go.altare.global"><img src="https://img.shields.io/badge/Live_demo-open-1f6feb?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Open the live demo"></a>
+  <a href="https://nexus-vibe.go.altare.global/theatre"><img src="https://img.shields.io/badge/Chaos_Theatre-play-6e40c9?style=for-the-badge" alt="Open the Chaos Theatre"></a>
   <a href="#run-it-in-three-minutes"><img src="https://img.shields.io/badge/Run_locally-3_minutes-2ea44f?style=for-the-badge&logo=docker&logoColor=white" alt="Run locally in three minutes"></a>
 </p>
 
@@ -151,14 +151,15 @@ capture, and the notice itself is exercised by its own tests and
 
 ## 🌐 Live demo
 
-**<https://qualifier-discuss-marry.ngrok-free.dev>** - no account needed. The home page links
-one already-reviewed post, and `/post/900000000000000001` renders an AI review recorded from
-a real pipeline run - score, severity, verdict, findings. On the post page the finished
-review **replays its steps in order**: the finding sections confirm one by one, then the
-score counts itself in. [ADR-0010](docs/adr/0010-the-showcase-review-is-a-recording.md)
-records why it is a recording of one real run rather than a live feed, and
-`benchmark/showcase/` holds the script that produced it, so the claim is reproducible
-rather than asserted.
+**<https://nexus-vibe.go.altare.global>** - no account needed. This is the slim
+development-mode instance on a free sandbox: H2 in-memory seed data, no Redis,
+Elasticsearch or model, so health reports DEGRADED by design and search/review fall
+back locally; data resets to the seed on restart. The captures below come from the
+full stack. On a post page a finished review **replays its steps in order**: the
+finding sections confirm one by one, then the score counts itself in.
+[ADR-0010](docs/adr/0010-the-showcase-review-is-a-recording.md) records why it is a
+recording of one real run rather than a live feed, and `benchmark/showcase/` holds
+the script that produced it, so the claim is reproducible rather than asserted.
 
 <p align="center">
 <picture>
@@ -172,18 +173,16 @@ unsafe; the reviewer scored it 3/10 and wrote the findings shown one expand belo
 
 Three things to know before you click:
 
-- ngrok's free tier shows a one-time "Visit Site" warning page the first time a browser
-  sees the domain. It is not part of this project; one click dismisses it for seven days.
-- It is a single home machine. If it is asleep the address stops answering, and every
-  piece of evidence below was measured on the same class of machine rather than in a cloud
-  region.
-- The instance is rebuilt by hand, so it can lag `master` by a release. If it predates the
-  console release, the shell looks older than the captures here and `/theatre` may not be
-  routed yet; rebuild `app` and `web` to pick both up.
+- It runs the slim development-mode stack, not the full Compose stack: seed data only,
+  reset on restart, and optional capabilities (Redis, search, model) report as limited
+  instead of failing the page - that DEGRADED behaviour is the design, see ADR-0007.
+- It is a single free sandbox instance with a watchdog that relaunches the services
+  within a few minutes of a restart; brief gaps are possible.
+- The instance is rebuilt by hand, so it can lag `master` by a release.
 
-**No account? Watch the pipeline fail and recover.** [`/theatre`](https://qualifier-discuss-marry.ngrok-free.dev/theatre)
+**No account? Watch the pipeline fail and recover.** [`/theatre`](https://nexus-vibe.go.altare.global/theatre)
 replays five failure exhibits — malformed JSON, an empty placeholder, a prompt
-injection, a dead model, and a fix-challenge case — against the production reviewer. The model output is a
+injection, a dead model, and a fix-challenge case — against the reviewer code paths. The model output is a
 pre-generated script (labelled `INJECTED`); the JSON repair, the semantic gate, the
 retry ladder and fail-closed are the real code paths (`REAL`/`POLICY`), precomputed at
 startup so the exhibit is deterministic, offline and free.
