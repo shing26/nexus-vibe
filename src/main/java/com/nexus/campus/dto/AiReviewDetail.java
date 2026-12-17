@@ -55,6 +55,25 @@ public class AiReviewDetail implements Serializable {
 
     private Integer evidenceRejected;
 
+    /**
+     * Raw text the model returned for the accepted verdict, when recorded.
+     * Seed rows carry it explicitly; older rows stay null and the UI says
+     * "not recorded" rather than reconstructing output from the normalized
+     * fields.
+     */
+    private String rawOutput;
+
+    /**
+     * Repair trail for the accepted verdict, when recorded. A row can have
+     * {@code repair} without {@code rawOutput} (the service knows it retried
+     * but did not persist the first answer), so both are optional.
+     */
+    private RepairRecord repair;
+
     public record Evidence(String quote, Integer startLine, Integer endLine) {
+    }
+
+    public record RepairRecord(Boolean attempted, Integer attempts, String firstAttempt,
+                               String error, String resolution) {
     }
 }

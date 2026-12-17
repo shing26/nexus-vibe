@@ -156,9 +156,7 @@ export default function UserProfilePage() {
   const avgAiText =
     avgScore == null || avgScore === 0
       ? '--'
-      : avgScore <= 10
-        ? Number((avgScore * 10).toFixed(1)).toLocaleString()
-        : Number(avgScore).toFixed(1);
+      : Number(Math.min(100, Math.max(0, avgScore))).toFixed(1);
   const summaryUnavailable = !summaryQuery.isLoading && !summaryQuery.isError && !summary;
   const reviewedCount = posts.filter((post) => post.aiReviewed === AI_REVIEW.REVIEWED).length;
 
@@ -375,7 +373,7 @@ export default function UserProfilePage() {
                   {isOwnProfile && <PostStateBadges post={post} />}
                   {!isOwnProfile && post.aiReviewScore > 0 && (
                     <span className="text-xs tabular-nums text-vibe-accent">
-                      {t('post:aiScore', { score: Math.round(post.aiReviewScore * 10) })}
+                      {t('post:aiScore', { score: Math.round(post.aiReviewScore) })}
                     </span>
                   )}
                   <span className="shrink-0 text-xs tabular-nums text-vibe-muted">

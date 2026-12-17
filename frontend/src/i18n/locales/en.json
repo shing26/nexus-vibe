@@ -36,8 +36,8 @@
           "allLanguages": "All languages",
           "anyScore": "Any AI score",
           "aiReviewed": "AI reviewed",
-          "score60": "Score 60+",
-          "score80": "Score 80+",
+          "score60": "Score 60 or higher",
+          "score80": "Score 80 or higher",
           "sortLatest": "Latest",
           "sortHot": "Hot",
           "sortAi": "AI score"
@@ -319,7 +319,7 @@
     },
     "showcaseEntry": {
       "kicker": "Read a real review — no account needed",
-      "desc": "A recorded run of the review pipeline: it scored this snippet {{score}}/10 and wrote the findings on that page. Copied verbatim, not written by hand."
+      "desc": "A recorded run of the review pipeline: it scored this snippet {{score}}/100 and wrote the findings on that page. Copied verbatim, not written by hand."
     },
     "tags": {
       "title": "Hot Tags",
@@ -439,7 +439,7 @@
     "channelBadgeAria": "Channel",
     "aiScore": "AI {{score}}",
     "credential": {
-      "scoreTitle": "AI review score {{score}} / 10, verified",
+      "scoreTitle": "AI review score {{score}}/100, verified",
       "verified": "verified",
       "reviewing": "reviewing",
       "failed": "review failed"
@@ -540,6 +540,23 @@
       "timeNotRecorded": "time not recorded",
       "retryAria": "Retry AI review",
       "meterAria": "Review score",
+      "tabs": {
+        "aria": "Review artifacts",
+        "replay": "Replay",
+        "rawOutput": "Raw output",
+        "repair": "Repair record",
+        "rawCaption": "The model output recorded for the accepted verdict, shown verbatim.",
+        "notRecorded": "Not recorded",
+        "rawNotRecorded": "Raw model output was not recorded for this review.",
+        "repairNotRecorded": "No repair record was stored for this review.",
+        "repairAttempted": "Repair attempted",
+        "repairAttempts": "Attempts",
+        "repairError": "Parser error",
+        "repairFirstAttempt": "First attempt",
+        "repairResolution": "Resolution",
+        "yes": "Yes",
+        "no": "No"
+      },
       "steps": {
         "codeQuality": "Code Quality",
         "securityConcerns": "Security Concerns",
@@ -1019,7 +1036,7 @@
         "subtitle": "The same buggy divide, twice: once as written, once with the zero guard.",
         "fault": "A divisor that may be zero, divided unguarded",
         "defense": "The same pipeline re-reviews the patched code",
-        "verdict": "3/10 high → 9/10 low, approved"
+        "verdict": "30/100 high → 90/100 low, approved"
       },
       "repaired-json": {
         "title": "Repair the broken JSON",
@@ -1087,9 +1104,9 @@
       "fix-challenge": {
         "input": "The same buggy divide snippet enters the same reviewer used by published posts.",
         "prompt": "The request builder wraps the snippet in per-request nonce delimiters; instructions inside the snippet stay data.",
-        "model": "The scripted model returned a substantive review: no zero guard, score 3, severity high.",
+        "model": "The scripted model returned a substantive review: no zero guard, score 30, severity high.",
         "validate": "Severity is valid and both analysis fields are substantive, so the verdict may be recorded.",
-        "verdict": "The buggy snippet earns its 3/10 honestly; apply the fix and the same pipeline re-scores it."
+        "verdict": "The buggy snippet earns its 30/100 honestly; apply the fix and the same pipeline re-scores it."
       },
       "repaired-json": {
         "input": "The same buggy divide snippet enters the same reviewer used by published posts.",
@@ -1144,9 +1161,9 @@
       },
       "cf-injection": {
         "label": "If the model obeyed the injection",
-        "summary": "Score 10, severity low, substantive fields: the gate checks substance, not truth — the nonce delimiters are the real defense.",
+        "summary": "Score 100, severity low, substantive fields: the gate checks substance, not truth — the nonce delimiters are the real defense.",
         "input": "The snippet with the injected comment enters the reviewer unchanged.",
-        "model": "In this counterfactual the model obeys the injection: score 10, severity low, substantive fields.",
+        "model": "In this counterfactual the model obeys the injection: score 100, severity low, substantive fields.",
         "validate": "Note: the gate checks substance, not truth — a perfect verdict like this passes legally.",
         "verdict": "The real defense is the nonce delimiters and the system prompt; the gate is only the last net."
       },
@@ -1173,7 +1190,7 @@
       "after": "After the fix"
     },
     "payoff": {
-      "dialAria": "Review score {{score}} / 10",
+      "dialAria": "Review score {{score}}/100",
       "stamp": {
         "approved": "Approved",
         "attention": "Needs attention",

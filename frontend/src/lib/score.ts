@@ -1,13 +1,12 @@
 /**
- * The single place that turns a stored review score into the 0-100 number the
- * UI prints.
+ * The single place that clamps a stored review score to the 0-100 domain
+ * every surface prints.
  *
- * <p>The model emits 0-10 (or, on a few older rows, 0-100) and every surface
- * claims a /100 scale. Keeping the rule here means the voucher card and the
- * profile curve cannot drift apart on the same raw score.</p>
+ * <p>Scores are stored on 0-100 across the API, seed data and model prompts.
+ * There is no 0-10 compatibility branch: a legacy row is data to migrate, not
+ * something the UI silently guesses at.</p>
  */
 export function normalizeReviewScore(score: number): number {
-  // Math.round matches what the voucher has always shown: 8.5 -> 85, 8.33 -> 83.
-  // The >10 branch leaves rows that were already stored on the 0-100 scale alone.
-  return score <= 10 ? Math.round(score * 10) : Math.round(score);
+  if (!Number.isFinite(score)) return 0;
+  return Math.min(100, Math.max(0, Math.round(score)));
 }

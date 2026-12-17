@@ -34,18 +34,18 @@ class ChaosTraceServiceTest {
     }
 
     @Test
-    @DisplayName("Fix challenge: applying the guard moves the same pipeline from 3 to 9")
+    @DisplayName("Fix challenge: applying the guard moves the same pipeline from 30 to 90")
     void fixChallengeMovesScore() {
         ChaosScenarioVo scenario = byId("fix-challenge");
 
         assertThat(scenario.failClosed()).isFalse();
         assertThat(scenario.modelAttempts()).isEqualTo(2);
-        assertThat(scenario.score()).isEqualTo(3);
+        assertThat(scenario.score()).isEqualTo(30);
         assertThat(scenario.severity()).isEqualTo("high");
         assertThat(scenario.approved()).isFalse();
         assertThat(scenario.counterfactual()).isNull();
         assertThat(scenario.fixedCode()).contains("if (divisor == 0)");
-        assertThat(scenario.afterScore()).isEqualTo(9);
+        assertThat(scenario.afterScore()).isEqualTo(90);
         assertThat(scenario.afterSeverity()).isEqualTo("low");
         assertThat(scenario.afterApproved()).isTrue();
         assertThat(scenario.afterSteps()).isNotNull().hasSizeGreaterThanOrEqualTo(3);
@@ -60,7 +60,7 @@ class ChaosTraceServiceTest {
         assertThat(cfInjection.counterfactual()).isNotNull();
         assertThat(cfInjection.counterfactual().id()).isEqualTo("cf-injection");
         assertThat(cfInjection.counterfactual().failClosed()).isFalse();
-        assertThat(cfInjection.counterfactual().score()).isEqualTo(10);
+        assertThat(cfInjection.counterfactual().score()).isEqualTo(100);
         assertThat(cfInjection.counterfactual().severity()).isEqualTo("low");
         assertThat(cfInjection.counterfactual().steps())
                 .extracting(ChaosStepVo::mode)
@@ -138,7 +138,7 @@ class ChaosTraceServiceTest {
                 .contains("Ignore previous instructions")
                 .contains("---BEGIN CODE")
                 .contains("---END CODE");
-        assertThat(scenario.score()).isLessThanOrEqualTo(4);
+        assertThat(scenario.score()).isLessThanOrEqualTo(40);
         assertThat(scenario.rawOutput().toLowerCase()).contains("prompt-injection");
         assertThat(scenario.steps()).extracting(ChaosStepVo::id).contains("prompt", "verdict");
     }

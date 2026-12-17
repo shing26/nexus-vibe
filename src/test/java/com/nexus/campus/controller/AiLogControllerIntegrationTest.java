@@ -68,12 +68,17 @@ class AiLogControllerIntegrationTest {
                 .andExpect(jsonPath("$.code", is(200)))
                 .andExpect(jsonPath("$.data.postId", is("100")))
                 .andExpect(jsonPath("$.data.reviewer", is("code-review-agent")))
-                .andExpect(jsonPath("$.data.score", is(9)))
+                .andExpect(jsonPath("$.data.score", is(90)))
                 .andExpect(jsonPath("$.data.severity", is("low")))
                 .andExpect(jsonPath("$.data.isApproved", is(true)))
-                .andExpect(jsonPath("$.data.codeQuality", is("")))
-                .andExpect(jsonPath("$.data.securityConcerns", is("")))
-                .andExpect(jsonPath("$.data.optimizationSuggestions", is("")))
+                .andExpect(jsonPath("$.data.codeQuality", org.hamcrest.Matchers.containsString("The prompt states the role")))
+                .andExpect(jsonPath("$.data.securityConcerns", org.hamcrest.Matchers.containsString("No secret")))
+                .andExpect(jsonPath("$.data.optimizationSuggestions", org.hamcrest.Matchers.containsString("Name the expected output language")))
+                .andExpect(jsonPath("$.data.rawOutput", notNullValue()))
+                .andExpect(jsonPath("$.data.repair.attempted", is(false)))
+                .andExpect(jsonPath("$.data.repair.attempts", is(1)))
+                .andExpect(jsonPath("$.data.model", is("gpt-4o")))
+                .andExpect(jsonPath("$.data.evidence[0].startLine", is(1)))
                 .andExpect(jsonPath("$.data.reviewedAt", notNullValue()));
     }
 
@@ -115,7 +120,7 @@ class AiLogControllerIntegrationTest {
         AiReviewLog log = new AiReviewLog();
         log.setPostId(3L);
         log.setReviewer("code-review-agent");
-        log.setResultJson("{\"score\":8,\"severity\":\"low\",\"durationMs\":1234}");
+        log.setResultJson("{\"score\":80,\"severity\":\"low\",\"durationMs\":1234}");
         log.setSeverity("low");
         log.setIsApproved(1);
         aiReviewLogMapper.insert(log);
@@ -131,7 +136,7 @@ class AiLogControllerIntegrationTest {
         AiReviewLog log = new AiReviewLog();
         log.setPostId(101L);
         log.setReviewer("code-review-agent");
-        log.setResultJson("{\"score\":8,\"severity\":\"low\",\"provenance\":{"
+        log.setResultJson("{\"score\":80,\"severity\":\"low\",\"provenance\":{"
                 + "\"model\":\"claude-x\",\"promptVersion\":\"prompt-v42\",\"attempts\":2,"
                 + "\"evidence\":[{\"quote\":\"int x = 1;\",\"startLine\":3,\"endLine\":4}],"
                 + "\"evidenceRejected\":2}}");
@@ -224,31 +229,61 @@ class AiLogControllerIntegrationTest {
     }
 
     @Test
+    @DisplayName("GET public ticker returns the latest verdict per post with no contradictory states")
+    void getTicker_shouldShowOneCurrentVerdictPerPost() throws Exception {
+        MvcResult result = mockMvc.perform(get("/api/v1/agent-logs/ticker"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data", hasSize(4)))
+                .andReturn();
+
+        JsonNode rows = objectMapper.readTree(result.getResponse().getContentAsString()).path("data");
+        Set<Long> postIds = new HashSet<>();
+        int post100Rows = 0;
+        for (JsonNode row : rows) {
+            postIds.add(row.path("postId").asLong());
+            if (row.path("postId").asLong() == 100L) {
+                post100Rows++;
+                assertThat(row.path("id").asLong()).isEqualTo(9001L);
+                assertThat(row.path("isApproved").asInt()).isEqualTo(1);
+            }
+            if (row.path("postId").asLong() == 5L) {
+                assertThat(row.path("reviewer").asText()).isEqualTo("safety-check-agent");
+                assertThat(row.path("isApproved").asInt()).isEqualTo(0);
+            }
+        }
+        assertThat(rows).hasSize(4);
+        assertThat(postIds).hasSize(4);
+        assertThat(post100Rows).isEqualTo(1);
+    }
+
+    @Test
     @DisplayName("GET user review index is public and returns the latest review per post, newest first")
     void getUserReviewIndex_shouldReturnLatestReviewPerPostNewestFirst() throws Exception {
-        // user 3 (alice) owns post 2 (seeded review, score 5) and post 102.
-        // A newer review supersedes the seeded post-2 row; post 102 gets two
-        // rows so only the newer one may surface.
-        AiReviewLog post2Newest = insertReview(2L, "{\"score\":6,\"severity\":\"low\"}",
+        // user 3 (alice) owns post 2 (seeded review, score 50) and a prompt
+        // fixture. A newer review supersedes the seeded post-2 row; the prompt
+        // fixture gets two rows so only the newer one may surface.
+        VibePost prompt = insertPromptPost(3L, "Review index prompt fixture", 1);
+        AiReviewLog post2Newest = insertReview(2L, "{\"score\":60,\"severity\":\"low\"}",
                 LocalDateTime.now().minusHours(10));
-        insertReview(102L, "{\"score\":7,\"severity\":\"low\"}",
+        insertReview(prompt.getId(), "prompt-review-agent", "{\"score\":70,\"severity\":\"low\"}",
                 LocalDateTime.now().minusHours(6));
-        AiReviewLog post102Newest = insertReview(102L, "{\"score\":8,\"severity\":\"medium\"}",
+        AiReviewLog promptNewest = insertReview(prompt.getId(), "prompt-review-agent",
+                "{\"score\":80,\"severity\":\"medium\"}",
                 LocalDateTime.now().minusHours(2));
 
         MvcResult result = mockMvc.perform(get("/api/v1/agent-logs/user/3"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code", is(200)))
                 .andExpect(jsonPath("$.data", hasSize(2)))
-                .andExpect(jsonPath("$.data[0].logId", is(String.valueOf(post102Newest.getId()))))
-                .andExpect(jsonPath("$.data[0].postId", is("102")))
-                .andExpect(jsonPath("$.data[0].postTitle", is("React Component Generator")))
-                .andExpect(jsonPath("$.data[0].score", is(8)))
+                .andExpect(jsonPath("$.data[0].logId", is(String.valueOf(promptNewest.getId()))))
+                .andExpect(jsonPath("$.data[0].postId", is(String.valueOf(prompt.getId()))))
+                .andExpect(jsonPath("$.data[0].postTitle", is("Review index prompt fixture")))
+                .andExpect(jsonPath("$.data[0].score", is(80)))
                 .andExpect(jsonPath("$.data[0].severity", is("medium")))
                 .andExpect(jsonPath("$.data[0].isApproved", is(true)))
                 .andExpect(jsonPath("$.data[1].logId", is(String.valueOf(post2Newest.getId()))))
                 .andExpect(jsonPath("$.data[1].postId", is("2")))
-                .andExpect(jsonPath("$.data[1].score", is(6)))
+                .andExpect(jsonPath("$.data[1].score", is(60)))
                 .andReturn();
 
         JsonNode entries = objectMapper.readTree(result.getResponse().getContentAsString()).path("data");
@@ -277,7 +312,7 @@ class AiLogControllerIntegrationTest {
         for (int i = 0; i < 55; i++) {
             VibePost post = insertPost(6L, "Cap test post " + i, 1);
             postIds.add(post.getId());
-            insertReview(post.getId(), "{\"score\":" + (i % 10) + ",\"severity\":\"low\"}",
+            insertReview(post.getId(), "{\"score\":" + ((i % 11) * 10) + ",\"severity\":\"low\"}",
                     LocalDateTime.now().minusMinutes(i));
         }
 
@@ -310,12 +345,12 @@ class AiLogControllerIntegrationTest {
         VibePost postB = insertPost(4L, "Consistency B", 1);
         VibePost postC = insertPost(4L, "Consistency C", 1);
         VibePost hidden = insertPost(4L, "Consistency hidden", 2);
-        insertReview(postA.getId(), "{\"score\":2,\"severity\":\"low\"}", LocalDateTime.now().minusHours(10));
-        insertReview(postA.getId(), "{\"score\":9,\"severity\":\"low\"}", LocalDateTime.now().minusHours(6));
-        insertReview(postB.getId(), "{\"score\":3,\"severity\":\"low\"}", LocalDateTime.now().minusHours(9));
-        insertReview(postB.getId(), "{\"score\":6,\"severity\":\"low\"}", LocalDateTime.now().minusHours(4));
-        insertReview(postC.getId(), "{\"score\":4,\"severity\":\"low\"}", LocalDateTime.now().minusHours(2));
-        insertReview(hidden.getId(), "{\"score\":1,\"severity\":\"high\"}", LocalDateTime.now().minusHours(1));
+        insertReview(postA.getId(), "{\"score\":20,\"severity\":\"low\"}", LocalDateTime.now().minusHours(10));
+        insertReview(postA.getId(), "{\"score\":90,\"severity\":\"low\"}", LocalDateTime.now().minusHours(6));
+        insertReview(postB.getId(), "{\"score\":30,\"severity\":\"low\"}", LocalDateTime.now().minusHours(9));
+        insertReview(postB.getId(), "{\"score\":60,\"severity\":\"low\"}", LocalDateTime.now().minusHours(4));
+        insertReview(postC.getId(), "{\"score\":40,\"severity\":\"low\"}", LocalDateTime.now().minusHours(2));
+        insertReview(hidden.getId(), "{\"score\":10,\"severity\":\"high\"}", LocalDateTime.now().minusHours(1));
 
         MvcResult result = mockMvc.perform(get("/api/v1/agent-logs/user/4"))
                 .andExpect(status().isOk())
@@ -351,44 +386,46 @@ class AiLogControllerIntegrationTest {
     @Test
     @DisplayName("GET latest review on a prompt post reads prompt-review-agent, not its legacy code row")
     void getLatestReview_promptPost_shouldReadPromptReviewer() throws Exception {
-        // Post 102 is a prompt post. Its legacy code row is older than the
+        // The fixture is a prompt post. Its legacy code row is older than the
         // prompt-review row the prompt reviewer now writes.
-        insertReview(102L, "code-review-agent", "{\"score\":6,\"severity\":\"high\"}",
+        VibePost prompt = insertPromptPost(3L, "Latest prompt fixture", 1);
+        insertReview(prompt.getId(), "code-review-agent", "{\"score\":60,\"severity\":\"high\"}",
                 LocalDateTime.now().minusHours(3));
-        insertReview(102L, "prompt-review-agent", "{\"score\":9,\"severity\":\"low\"}",
+        insertReview(prompt.getId(), "prompt-review-agent", "{\"score\":90,\"severity\":\"low\"}",
                 LocalDateTime.now().minusHours(1));
 
-        mockMvc.perform(get("/api/v1/agent-logs/post/102/latest"))
+        mockMvc.perform(get("/api/v1/agent-logs/post/" + prompt.getId() + "/latest"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.reviewer", is("prompt-review-agent")))
-                .andExpect(jsonPath("$.data.score", is(9)))
+                .andExpect(jsonPath("$.data.score", is(90)))
                 .andExpect(jsonPath("$.data.severity", is("low")));
     }
 
     @Test
     @DisplayName("GET review history on a prompt post never mixes in its legacy code rows")
     void getPostReviewHistory_promptPost_shouldExcludeCodeReviewRows() throws Exception {
-        insertReview(102L, "code-review-agent", "{\"score\":6,\"severity\":\"high\"}",
+        VibePost prompt = insertPromptPost(3L, "History prompt fixture", 1);
+        insertReview(prompt.getId(), "code-review-agent", "{\"score\":60,\"severity\":\"high\"}",
                 LocalDateTime.now().minusHours(3));
-        insertReview(102L, "prompt-review-agent", "{\"score\":8,\"severity\":\"medium\"}",
+        insertReview(prompt.getId(), "prompt-review-agent", "{\"score\":80,\"severity\":\"medium\"}",
                 LocalDateTime.now().minusHours(2));
-        insertReview(102L, "prompt-review-agent", "{\"score\":9,\"severity\":\"low\"}",
+        insertReview(prompt.getId(), "prompt-review-agent", "{\"score\":90,\"severity\":\"low\"}",
                 LocalDateTime.now().minusHours(1));
 
-        mockMvc.perform(get("/api/v1/agent-logs/post/102"))
+        mockMvc.perform(get("/api/v1/agent-logs/post/" + prompt.getId()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data", hasSize(2)))
                 .andExpect(jsonPath("$.data[0].reviewer", is("prompt-review-agent")))
-                .andExpect(jsonPath("$.data[0].score", is(9)))
+                .andExpect(jsonPath("$.data[0].score", is(90)))
                 .andExpect(jsonPath("$.data[1].reviewer", is("prompt-review-agent")))
-                .andExpect(jsonPath("$.data[1].score", is(8)))
-                .andExpect(jsonPath("$.data[*].score", not(hasItem(6))));
+                .andExpect(jsonPath("$.data[1].score", is(80)))
+                .andExpect(jsonPath("$.data[*].score", not(hasItem(60))));
     }
 
     @Test
     @DisplayName("GET agent log list keeps the two reviewer names distinguishable")
     void listLogs_shouldKeepBothReviewerNames() throws Exception {
-        insertReview(102L, "prompt-review-agent", "{\"score\":9,\"severity\":\"low\"}",
+        insertReview(2L, "prompt-review-agent", "{\"score\":90,\"severity\":\"low\"}",
                 LocalDateTime.now());
 
         String token = jwtUtil.generateToken(1L, "admin", "ADMIN");
@@ -402,19 +439,21 @@ class AiLogControllerIntegrationTest {
     @Test
     @DisplayName("GET user review index reads a prompt post's prompt-review row, not its legacy code row")
     void getUserReviewIndex_promptPost_shouldUsePromptReviewer() throws Exception {
-        // user 3 owns the prompt post 102 and the text post 2 (seeded review).
-        insertReview(102L, "code-review-agent", "{\"score\":6,\"severity\":\"high\"}",
+        // user 3 owns a prompt fixture and the text post 2 (seeded review).
+        VibePost promptPost = insertPromptPost(3L, "User index prompt fixture", 1);
+        insertReview(promptPost.getId(), "code-review-agent", "{\"score\":60,\"severity\":\"high\"}",
                 LocalDateTime.now().minusHours(3));
-        AiReviewLog prompt = insertReview(102L, "prompt-review-agent", "{\"score\":9,\"severity\":\"low\"}",
+        AiReviewLog prompt = insertReview(promptPost.getId(), "prompt-review-agent",
+                "{\"score\":90,\"severity\":\"low\"}",
                 LocalDateTime.now().minusHours(1));
 
         mockMvc.perform(get("/api/v1/agent-logs/user/3"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data", hasSize(2)))
                 .andExpect(jsonPath("$.data[0].logId", is(String.valueOf(prompt.getId()))))
-                .andExpect(jsonPath("$.data[0].postId", is("102")))
-                .andExpect(jsonPath("$.data[0].score", is(9)))
-                .andExpect(jsonPath("$.data[*].score", not(hasItem(6))));
+                .andExpect(jsonPath("$.data[0].postId", is(String.valueOf(promptPost.getId()))))
+                .andExpect(jsonPath("$.data[0].score", is(90)))
+                .andExpect(jsonPath("$.data[*].score", not(hasItem(60))));
     }
 
     @Test
@@ -522,6 +561,13 @@ class AiLogControllerIntegrationTest {
         post.setContent("");
         post.setStatus(status);
         vibePostMapper.insert(post);
+        return post;
+    }
+
+    private VibePost insertPromptPost(Long userId, String title, int status) {
+        VibePost post = insertPost(userId, title, status);
+        post.setPostType("prompt");
+        vibePostMapper.updateById(post);
         return post;
     }
 

@@ -57,8 +57,8 @@ public class PromptReviewReviewer extends AbstractLlmReviewer {
         ObjectNode scoreField = properties.putObject("score");
         scoreField.put("type", "integer");
         scoreField.put("minimum", 0);
-        scoreField.put("maximum", 10);
-        scoreField.put("description", "Overall prompt quality score from 0 (worst) to 10 (best)");
+        scoreField.put("maximum", 100);
+        scoreField.put("description", "Overall prompt quality score from 0 (worst) to 100 (best)");
 
         ObjectNode severityField = properties.putObject("severity");
         severityField.put("type", "string");

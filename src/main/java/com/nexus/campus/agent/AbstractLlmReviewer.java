@@ -112,11 +112,11 @@ public abstract class AbstractLlmReviewer implements Reviewer {
      * parse instead.
      */
     protected static boolean defaultApproved(int score, String severity) {
-        return score >= 5 && !"critical".equals(severity);
+        return score >= 50 && !"critical".equals(severity);
     }
 
     protected int clampScore(JsonNode node) {
-        return Math.max(0, Math.min(10, node.path("score").asInt(0)));
+        return Math.max(0, Math.min(100, node.path("score").asInt(0)));
     }
 
     protected ObjectMapper getMapper() {

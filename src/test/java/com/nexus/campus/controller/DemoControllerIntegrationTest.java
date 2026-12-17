@@ -47,10 +47,10 @@ class DemoControllerIntegrationTest {
                 .andExpect(jsonPath("$.data[4].failClosed", is(true)))
                 .andExpect(jsonPath("$.data[0].promptPreview", startsWith("---BEGIN META")))
                 .andExpect(jsonPath("$.data[0].fixedCode", containsString("if (divisor == 0)")))
-                .andExpect(jsonPath("$.data[0].afterScore", is(9)))
+                .andExpect(jsonPath("$.data[0].afterScore", is(90)))
                 .andExpect(jsonPath("$.data[0].counterfactual").doesNotExist())
                 .andExpect(jsonPath("$.data[1].counterfactual.id", is("cf-repaired")))
-                .andExpect(jsonPath("$.data[3].counterfactual.score", is(10)))
+                .andExpect(jsonPath("$.data[3].counterfactual.score", is(100)))
                 // Slice C3: the exhibit may claim one measured duration, never a
                 // per-step stopwatch. The field is gone, not merely unrendered.
                 .andExpect(jsonPath("$.data[0].steps[0].offsetMs").doesNotExist())

@@ -15,7 +15,7 @@ const entries: UserReviewEntry[] = [
     logId: '3',
     postId: '3',
     postTitle: 'Newest post',
-    score: 8,
+    score: 80,
     severity: 'low',
     isApproved: true,
     reviewedAt: '2026-11-03T10:00:00',
@@ -33,7 +33,7 @@ const entries: UserReviewEntry[] = [
     logId: '2',
     postId: '2',
     postTitle: 'Middle post',
-    score: 5,
+    score: 50,
     severity: 'high',
     isApproved: false,
     reviewedAt: '2026-11-02T10:00:00',
@@ -98,7 +98,7 @@ describe('ReviewScoreCurve', () => {
     expect(rows[0].textContent).toMatch(/2026/);
   });
 
-  it('normalizes like the voucher: a raw 8 shows as 80, a raw 85 stays 85', () => {
+  it('plots the stored 0-100 score without rescaling', () => {
     const { container } = render(<ReviewScoreCurve entries={entries} />);
 
     const labels = points(container).map((point) => point.getAttribute('aria-label') ?? '');

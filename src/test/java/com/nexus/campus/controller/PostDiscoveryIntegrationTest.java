@@ -36,7 +36,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Item 4 ({@code /posts/unanswered}) and item 6 ({@code sort=liked}) from
  * {@code docs/plans/fe-3-group-a-feed-copy.md}.
  *
- * <p>Seed data gives five active zero-comment posts (4, 102, 101, 100, 3) with
+ * <p>Seed data gives four active zero-comment posts (4, 101, 100, 3) with
  * distinct timestamps, so "newest first" is observable without inserting a
  * second fixture set. The ordering tests insert their own rows because the seed
  * has no like-count ties; every insertion is covered by the test transaction and
@@ -80,8 +80,8 @@ class PostDiscoveryIntegrationTest {
     void unanswered_returnsActiveZeroCommentPostsNewestFirst() throws Exception {
         JsonNode data = dataArray(get(POSTS_URL + "/unanswered"));
 
-        assertThat(ids(data)).containsExactly(4L, 102L, 101L, 100L, 3L);
-        assertThat(data).hasSize(5);
+        assertThat(ids(data)).containsExactly(4L, 101L, 100L, 3L);
+        assertThat(data).hasSize(4);
         for (JsonNode row : data) {
             assertThat(row.get("status").asInt()).as("row %s is active", row.get("id").asText())
                     .isEqualTo(1);
@@ -95,7 +95,7 @@ class PostDiscoveryIntegrationTest {
     @DisplayName("A4-1: size caps the list; the hard ceiling is 20")
     void unanswered_honoursSizeAndHardCeiling() throws Exception {
         JsonNode two = dataArray(get(POSTS_URL + "/unanswered").param("size", "2"));
-        assertThat(ids(two)).containsExactly(4L, 102L);
+        assertThat(ids(two)).containsExactly(4L, 101L);
 
         LocalDateTime now = LocalDateTime.now();
         for (int i = 0; i < 21; i++) {
@@ -135,7 +135,7 @@ class PostDiscoveryIntegrationTest {
 
         JsonNode after = dataArray(get(POSTS_URL + "/unanswered"));
         assertThat(ids(after)).doesNotContain(4L);
-        assertThat(after).hasSize(4);
+        assertThat(after).hasSize(3);
     }
 
     // ---------------------------------------------------------------- item 6
@@ -168,10 +168,11 @@ class PostDiscoveryIntegrationTest {
                 .param("page", "3")
                 .param("size", "2")).get("data");
 
-        // 3:620, 1:85, then the tie group newest-first with the higher id first.
-        assertThat(ids(page1)).containsExactly(3L, 1L);
-        assertThat(ids(page2)).containsExactly(303L, 302L);
-        assertThat(ids(page3)).containsExactly(301L);
+        // The tie group (50 likes each) sorts newest-first with the higher id first,
+        // then the lower-like seed rows: 3 (24 likes) and 1 (12 likes).
+        assertThat(ids(page1)).containsExactly(303L, 302L);
+        assertThat(ids(page2)).containsExactly(301L, 3L);
+        assertThat(ids(page3)).containsExactly(1L);
         assertThat(ids(page1)).doesNotContain(304L);
         assertThat(page1.get("total").asLong()).isEqualTo(5);
     }
@@ -187,7 +188,7 @@ class PostDiscoveryIntegrationTest {
                 .param("sort", "liked")
                 .param("size", "20")).get("data");
 
-        assertThat(ids(data)).containsExactly(3L, 1L, 302L, 301L);
+        assertThat(ids(data)).containsExactly(302L, 301L, 3L, 1L);
     }
 
     @Test

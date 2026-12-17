@@ -43,7 +43,7 @@ const fixtures: Record<string, PostPageVo> = {
     status: 1,
     createTime: '2026-11-08T12:00:00.000Z',
     aiReviewed: 1,
-    aiReviewScore: 8.5,
+    aiReviewScore: 85,
     postType: 'text',
   },
   pendingPrompt: {
@@ -132,7 +132,7 @@ describe('PostCard rendered without the status prop (A7)', () => {
 
     // A reviewed post renders its 0-100 score as a verified credential chip.
     const credential = screen.getByTestId('ai-credential');
-    expect(credential).toHaveAttribute('title', 'AI review score 85 / 10, verified');
+    expect(credential).toHaveAttribute('title', 'AI review score 85/100, verified');
     expect(within(credential).getByText('85')).toBeInTheDocument();
     expect(within(credential).getByText('verified')).toBeInTheDocument();
     // A text post offers copy (of its first lines) but no fork.
@@ -265,7 +265,7 @@ describe('PostCard counts (A8)', () => {
 });
 
 describe('PostStateBadges review severity chip', () => {
-  const reviewed = { ...fixtures.activeText, aiReviewScore: 8.5 };
+  const reviewed = { ...fixtures.activeText, aiReviewScore: 85 };
 
   it('shows the reviewer severity verdict with an honest tone per level', () => {
     render(

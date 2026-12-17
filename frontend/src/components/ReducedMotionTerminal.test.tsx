@@ -29,7 +29,7 @@ vi.stubGlobal('matchMedia', (query: string) => ({
 const detail: AiReviewDetail = {
   postId: '1',
   reviewer: 'agent',
-  score: 8.5,
+  score: 85,
   severity: 'high',
   isApproved: 1,
   codeQuality: ['Prefer early returns here.'],

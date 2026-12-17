@@ -1,6 +1,6 @@
 ## AI Code Review
 
-**Overall Score**: 3/10
+**Overall Score**: 30/100
 
 **Severity**: high
 
@@ -16,4 +16,4 @@ No direct injection or auth issues, but the unbounded cache is a denial-of-servi
 Replace `HashMap` with a thread-safe, bounded cache such as Caffeine or Guava `Cache` with `maximumSize` and `expireAfterWrite`/`expireAfterAccess`. Use `computeIfAbsent` (or Caffeine's `get(key, loader)`) to make load-and-store atomic and avoid duplicate loads. Eliminate the `clear()`-then-repopulate pattern in `refreshAll`: either swap in a newly built map atomically (build off to the side, then assign a volatile reference) or refresh entries in place so readers never see an empty cache. Add single-flight / request coalescing (e.g., per-key locks or Caffeine's `AsyncCache`) to prevent stampedes. Handle `load` failures explicitly (do not cache nulls; use a sentinel or negative-cache with a short TTL) and add metrics for hit rate, size, and load latency. Consider a background refresh strategy (refreshAfterWrite) instead of a global timer that reloads the entire world.
 
 ---
-*Score guide: 9-10 production-ready · 7-8 solid, minor issues · 5-6 functional with notable gaps · 3-4 significant problems · 0-2 broken/unsafe. Edited posts are re-reviewed automatically; the latest score wins.*
+*Score guide: 90-100 production-ready · 70-89 solid, minor issues · 50-69 functional with notable gaps · 30-49 significant problems · 0-29 broken/unsafe. Edited posts are re-reviewed automatically; the latest score wins.*

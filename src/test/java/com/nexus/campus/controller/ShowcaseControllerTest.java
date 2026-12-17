@@ -57,13 +57,13 @@ class ShowcaseControllerTest {
         when(jdbcTemplate.queryForList(anyString(), anyLong())).thenReturn(List.of(Map.of(
                 "id", 900000000000000001L,
                 "title", "Showcase: reviewing an unbounded cache with a stampede window",
-                "ai_review_score", 4)));
+                "ai_review_score", 40)));
 
         ShowcasePostVo vo = new ShowcaseController(jdbcTemplate, "900000000000000001").get().getData();
 
         assertThat(vo).isNotNull();
         assertThat(vo.getPostId()).isEqualTo(900000000000000001L);
-        assertThat(vo.getAiReviewScore()).isEqualTo(4);
+        assertThat(vo.getAiReviewScore()).isEqualTo(40);
         assertThat(vo.getTitle()).contains("unbounded cache");
     }
 

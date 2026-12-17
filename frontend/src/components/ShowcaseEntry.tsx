@@ -50,7 +50,7 @@ export default function ShowcaseEntry() {
         </div>
         <div className="flex items-center gap-2 shrink-0 self-center">
           <span className="font-mono text-xs font-medium tabular-nums text-vibe-success">
-            {data.aiReviewScore}/10
+            {data.aiReviewScore}/100
           </span>
           <ArrowRight className="h-3.5 w-3.5 text-vibe-faint transition-colors group-hover:text-vibe-text" />
         </div>

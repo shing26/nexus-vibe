@@ -54,7 +54,7 @@ class CodeReviewReviewerTest {
     }
 
     private String validReview() {
-        return "{\"score\":8,\"severity\":\"low\","
+        return "{\"score\":80,\"severity\":\"low\","
                 + "\"codeQuality\":\"Clean structure and readable naming throughout the implementation\","
                 + "\"securityConcerns\":\"No SQL injection or unsafe casts detected\","
                 + "\"optimizationSuggestions\":\"Extract the division logic into a helper and add unit tests\"}";
@@ -109,11 +109,11 @@ class CodeReviewReviewerTest {
 
         Reviewer.Verdict verdict = reviewer.review(codePost());
 
-        assertEquals(8, verdict.getScore());
+        assertEquals(80, verdict.getScore());
         assertEquals("low", verdict.getSeverity());
         assertTrue(verdict.isApproved());
         assertEquals(validReview(), verdict.getResultJson());
-        assertTrue(verdict.getCommentBody().contains("8/10"));
+        assertTrue(verdict.getCommentBody().contains("80/100"));
         assertTrue(verdict.getCommentBody().contains("add unit tests"));
         verify(llmClient, times(1)).sendStructuredRequest(anyString(), anyString(), anyString(), any(), anyDouble());
     }
@@ -124,13 +124,13 @@ class CodeReviewReviewerTest {
         // fields stay substantive so the verdict passes the validity gate and
         // only the approval rule is under test
         when(llmClient.sendStructuredRequest(anyString(), anyString(), anyString(), any(), anyDouble()))
-                .thenReturn("{\"score\":9,\"severity\":\"critical\",\"codeQuality\":\"The code runs correctly and its logic is easy to follow\","
+                .thenReturn("{\"score\":90,\"severity\":\"critical\",\"codeQuality\":\"The code runs correctly and its logic is easy to follow\","
                         + "\"securityConcerns\":\"Hard-coded credentials allow remote code execution on the host\","
                         + "\"optimizationSuggestions\":\"Move the secret into configuration and rotate it immediately\"}");
 
         Reviewer.Verdict verdict = reviewer.review(codePost());
 
-        assertEquals(9, verdict.getScore());
+        assertEquals(90, verdict.getScore());
         assertFalse(verdict.isApproved());
     }
 
@@ -138,9 +138,9 @@ class CodeReviewReviewerTest {
     @DisplayName("Score clamping happens at the parse boundary")
     void scoreShouldClamp() {
         when(llmClient.sendStructuredRequest(anyString(), anyString(), anyString(), any(), anyDouble()))
-                .thenReturn(validReview().replace("\"score\":8", "\"score\":99"));
+                .thenReturn(validReview().replace("\"score\":80", "\"score\":999"));
 
-        assertEquals(10, reviewer.review(codePost()).getScore());
+        assertEquals(100, reviewer.review(codePost()).getScore());
     }
 
     // ── retry ladder ─────────────────────────────────────────────────────
@@ -175,7 +175,7 @@ class CodeReviewReviewerTest {
                 systemCaptor.capture(), anyString(), anyString(), any(), anyDouble());
         assertTrue(systemCaptor.getAllValues().get(1).contains("STRICT OUTPUT REQUIREMENTS"));
         // the second result is valid
-        assertEquals(8, verdict.getScore());
+        assertEquals(80, verdict.getScore());
     }
 
     @Test
@@ -196,7 +196,7 @@ class CodeReviewReviewerTest {
         assertTrue(systemCaptor.getAllValues().get(1).contains("You fix malformed JSON"));
         assertTrue(userCaptor.getAllValues().get(1).contains("Parser error"));
         // repaired review succeeds
-        assertEquals(8, verdict.getScore());
+        assertEquals(80, verdict.getScore());
     }
 
     // ── prompt isolation ─────────────────────────────────────────────────

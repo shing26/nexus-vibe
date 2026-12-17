@@ -676,14 +676,14 @@ class PostControllerIntegrationTest {
     @Test
     @DisplayName("GET /api/v1/posts without tagId keeps the unfiltered active listing")
     void getPosts_withoutTagId_shouldBeUnchanged() throws Exception {
-        // The seed holds exactly 7 active posts; the pending one stays hidden. A
+        // The seed holds exactly 6 active posts; the pending one stays hidden. A
         // tag join that leaked into the default query would change this count.
         mockMvc.perform(get(POSTS_URL)
                         .param("size", "20"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code", is(200)))
-                .andExpect(jsonPath("$.data.list", hasSize(7)))
-                .andExpect(jsonPath("$.data.total", is("7")));
+                .andExpect(jsonPath("$.data.list", hasSize(6)))
+                .andExpect(jsonPath("$.data.total", is("6")));
     }
 
     @Test

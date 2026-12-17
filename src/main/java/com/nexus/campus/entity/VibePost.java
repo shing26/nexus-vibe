@@ -63,7 +63,7 @@ public class VibePost implements Serializable {
     private Integer aiReviewed;
 
     /**
-     * AI review score (0-10)
+     * AI review score (0-100)
      */
     private Integer aiReviewScore;
 

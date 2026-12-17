@@ -1,4 +1,4 @@
-import { AlertCircle, Bot, Code2, ChevronDown, ExternalLink, Fingerprint, Gauge, Loader2, RotateCw, ShieldAlert, ShieldCheck, Wand2 } from 'lucide-react';
+import { AlertCircle, Bot, Braces, Code2, ChevronDown, ExternalLink, Fingerprint, Gauge, Loader2, RotateCw, ShieldAlert, ShieldCheck, Wand2, Wrench } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { FC } from 'react';
 import { Link } from 'react-router-dom';
@@ -216,6 +216,84 @@ function ReviewProvenance({ detail }: { detail?: AiReviewDetail | null }) {
   );
 }
 
+function RawOutputPanel({ detail }: { detail?: AiReviewDetail | null }) {
+  const { t } = useTranslation('post');
+  const raw = detail?.rawOutput;
+  if (!raw || !raw.trim()) {
+    return (
+      <section
+        data-testid="review-raw-output"
+        className="rounded-md border border-vibe-border bg-vibe-card p-3"
+      >
+        <p className="text-xs text-vibe-muted">{t('review.tabs.rawNotRecorded')}</p>
+      </section>
+    );
+  }
+  return (
+    <section data-testid="review-raw-output" className="space-y-2">
+      <p className="text-xs text-vibe-muted">{t('review.tabs.rawCaption')}</p>
+      <pre className="max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-md border border-vibe-border bg-vibe-bg p-3 font-mono text-xs leading-relaxed text-vibe-text">
+        {raw}
+      </pre>
+    </section>
+  );
+}
+
+function RepairRecordPanel({ detail }: { detail?: AiReviewDetail | null }) {
+  const { t } = useTranslation('post');
+  const repair = detail?.repair;
+  if (!repair) {
+    return (
+      <section
+        data-testid="review-repair-record"
+        className="rounded-md border border-vibe-border bg-vibe-card p-3"
+      >
+        <p className="text-xs text-vibe-muted">{t('review.tabs.repairNotRecorded')}</p>
+      </section>
+    );
+  }
+
+  const notRecorded = t('review.tabs.notRecorded');
+  const row = (label: string, value: string | null) => (
+    <div className="flex items-baseline gap-2">
+      <dt className="shrink-0 text-vibe-muted">{label}</dt>
+      <dd className="min-w-0 break-words text-vibe-text">{value ?? notRecorded}</dd>
+    </div>
+  );
+
+  return (
+    <section
+      data-testid="review-repair-record"
+      className="space-y-3 rounded-md border border-vibe-border bg-vibe-card p-3"
+    >
+      <dl className="space-y-1 text-xs">
+        {row(
+          t('review.tabs.repairAttempted'),
+          repair.attempted == null ? null : repair.attempted ? t('review.tabs.yes') : t('review.tabs.no'),
+        )}
+        {row(
+          t('review.tabs.repairAttempts'),
+          repair.attempts == null ? null : String(repair.attempts),
+        )}
+        {row(t('review.tabs.repairError'), repair.error?.trim() || null)}
+        {row(t('review.tabs.repairResolution'), repair.resolution?.trim() || null)}
+      </dl>
+      <div className="space-y-1">
+        <span className="block text-xs font-semibold text-vibe-muted">
+          {t('review.tabs.repairFirstAttempt')}
+        </span>
+        {repair.firstAttempt?.trim() ? (
+          <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-md border border-vibe-border bg-vibe-bg p-2 font-mono text-xs leading-relaxed text-vibe-text">
+            {repair.firstAttempt}
+          </pre>
+        ) : (
+          <p className="text-xs text-vibe-muted">{notRecorded}</p>
+        )}
+      </div>
+    </section>
+  );
+}
+
 function LoadingTerminal() {
   const { t } = useTranslation('post');
   return (
@@ -253,6 +331,7 @@ export const AiReviewTerminal: FC<AiReviewTerminalProps> = ({
   const { t } = useTranslation('post');
   const reduceMotion = useReducedMotion();
   const [expanded, setExpanded] = useState(false);
+  const [activeTab, setActiveTab] = useState<'replay' | 'raw' | 'repair'>('replay');
   // The replay is the reveal of a run that already finished, so it plays once —
   // on the first expand of this mount — and never on the page-load path, where
   // the panel sits collapsed and the header already tells the whole story.
@@ -451,6 +530,50 @@ export const AiReviewTerminal: FC<AiReviewTerminalProps> = ({
           reader (or a test) wants is in the DOM either way and the reveal is
           purely a presentation choice. */}
       <div className={expanded ? 'space-y-3 p-4' : 'hidden space-y-3 p-4'}>
+        <div
+          role="tablist"
+          aria-label={t('review.tabs.aria')}
+          className="flex flex-wrap gap-1 rounded-md border border-vibe-border bg-vibe-card p-1"
+        >
+          {(
+            [
+              { key: 'replay', labelKey: 'review.tabs.replay', icon: Code2 },
+              { key: 'raw', labelKey: 'review.tabs.rawOutput', icon: Braces },
+              { key: 'repair', labelKey: 'review.tabs.repair', icon: Wrench },
+            ] as const
+          ).map((tab) => {
+            const Icon = tab.icon;
+            const selected = activeTab === tab.key;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                role="tab"
+                id={'review-tab-' + tab.key}
+                aria-selected={selected}
+                aria-controls={'review-panel-' + tab.key}
+                onClick={() => setActiveTab(tab.key)}
+                className={
+                  'inline-flex items-center gap-1.5 rounded px-2.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vibe-accent ' +
+                  (selected
+                    ? 'bg-vibe-accent/10 text-vibe-accent'
+                    : 'text-vibe-muted hover:bg-vibe-bg hover:text-vibe-text')
+                }
+              >
+                <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                {t(tab.labelKey)}
+              </button>
+            );
+          })}
+        </div>
+
+        {activeTab === 'replay' && (
+        <div
+          role="tabpanel"
+          id="review-panel-replay"
+          aria-labelledby="review-tab-replay"
+          className="space-y-3"
+        >
         <span className="block truncate text-xs text-vibe-faint">
           {t('review.replayCaption', {
             time: detail?.reviewedAt ? formatRunTime(detail.reviewedAt) : t('review.timeNotRecorded'),
@@ -513,6 +636,30 @@ export const AiReviewTerminal: FC<AiReviewTerminalProps> = ({
         </div>
 
         <ReviewProvenance detail={detail} />
+        </div>
+        )}
+
+        {activeTab === 'raw' && (
+          <div
+            role="tabpanel"
+            id="review-panel-raw"
+            aria-labelledby="review-tab-raw"
+            className="space-y-3"
+          >
+            <RawOutputPanel detail={detail} />
+          </div>
+        )}
+
+        {activeTab === 'repair' && (
+          <div
+            role="tabpanel"
+            id="review-panel-repair"
+            aria-labelledby="review-tab-repair"
+            className="space-y-3"
+          >
+            <RepairRecordPanel detail={detail} />
+          </div>
+        )}
       </div>
     </ReviewCard>
   );

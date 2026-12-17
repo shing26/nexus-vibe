@@ -58,16 +58,16 @@ class PromptFactoryTest {
         assertTrue(code.system().contains(
                 "Before you score, run these concrete checks on the submitted code"));
         assertTrue(code.system().contains(
-                "A high or critical finding caps score at 4"));
-        assertTrue(code.system().contains("SQL built by string concatenation -> critical, 2"));
+                "A high or critical finding caps score at 40"));
+        assertTrue(code.system().contains("SQL built by string concatenation -> critical, 20"));
         assertTrue(code.system().contains(
-                "i <= n writing a[i] -> high, 3"));
+                "i <= n writing a[i] -> high, 30"));
         assertTrue(code.system().contains(
-                "a typed function that validates its input and raises on bad values -> low, 9"));
+                "a typed function that validates its input and raises on bad values -> low, 90"));
         assertTrue(prompt.system().contains(
                 "Before you score, check the prompt in this order"));
         assertTrue(prompt.system().contains(
-                "A prompt that only says 'summarize this article' -> medium, 5"));
+                "A prompt that only says 'summarize this article' -> medium, 50"));
         assertTrue(prompt.system().contains(
                 "explicit output format, one input variable"));
     }
@@ -89,7 +89,7 @@ class PromptFactoryTest {
         // A fixture hash, deliberately literal: a template or schema edit must
         // show up as a failing test and a new baseline, not silently re-label
         // yesterday's measurements.
-        assertEquals("c2992c58aed9", first);
+        assertEquals("eb5576e72c02", first);
         assertFalse(first.equals(ReviewSchema.fingerprint()),
                 "prompt version must not be the schema fingerprint alone");
     }

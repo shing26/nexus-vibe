@@ -102,7 +102,7 @@ class ShowcasePostSeederTest {
     void fixtureIsTheRecordedPipelineOutput() {
         assertThat(ShowcasePostSeeder.SHOWCASE_REVIEW_COMMENT)
                 .startsWith("## AI Code Review")
-                .contains("**Overall Score**: " + ShowcasePostSeeder.SHOWCASE_SCORE + "/10")
+                .contains("**Overall Score**: " + ShowcasePostSeeder.SHOWCASE_SCORE + "/100")
                 .contains("**Severity**: " + ShowcasePostSeeder.SHOWCASE_SEVERITY)
                 .contains("### Code Quality", "### Security", "### Suggestions");
     }

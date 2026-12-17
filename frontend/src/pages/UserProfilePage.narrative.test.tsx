@@ -40,7 +40,7 @@ describe('UserProfilePage narrative stats', () => {
                 posts: 2,
                 comments: 5,
                 likesReceived: 12,
-                avgAiScore: 0.85,
+                avgAiScore: 85,
                 forks: 3,
                 versions: 4,
               },
@@ -71,6 +71,6 @@ describe('UserProfilePage narrative stats', () => {
     expect(narrative.querySelectorAll('strong').length).toBeGreaterThanOrEqual(5);
     expect(narrative).toHaveTextContent(/2/);
     expect(narrative).toHaveTextContent(/12/);
-    expect(narrative).toHaveTextContent(/8\.5/);
+    expect(narrative).toHaveTextContent(/85\.0/);
   });
 });

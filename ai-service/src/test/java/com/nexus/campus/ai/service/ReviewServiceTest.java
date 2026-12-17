@@ -54,7 +54,7 @@ class ReviewServiceTest {
 
         ReviewResponse response = service.review(request());
 
-        assertEquals(8, response.score());
+        assertEquals(80, response.score());
         assertEquals("low", response.severity());
         assertTrue(response.approved());
         assertEquals(1, gateway.systems.size());
@@ -62,14 +62,14 @@ class ReviewServiceTest {
 
     @Test
     void retriesOnceWithReinforcementWhenTheVerdictIsEmpty() {
-        gateway.replies.add(reply("{\"score\":8,\"severity\":\"low\","
+        gateway.replies.add(reply("{\"score\":80,\"severity\":\"low\","
                 + "\"codeQuality\":\"\",\"securityConcerns\":\"none\","
                 + "\"optimizationSuggestions\":\"\"}"));
         gateway.replies.add(reply(validReview()));
 
         ReviewResponse response = service.review(request());
 
-        assertEquals(8, response.score());
+        assertEquals(80, response.score());
         assertTrue(response.repaired());
         assertEquals(2, gateway.systems.size());
         assertTrue(gateway.systems.get(1).contains("STRICT OUTPUT REQUIREMENTS"));
@@ -144,14 +144,14 @@ class ReviewServiceTest {
     }
 
     private static String validReview() {
-        return "{\"score\":8,\"severity\":\"low\","
+        return "{\"score\":80,\"severity\":\"low\","
                 + "\"codeQuality\":\"Clean structure and readable naming throughout the implementation\","
                 + "\"securityConcerns\":\"No injection or unsafe cast was found in this code\","
                 + "\"optimizationSuggestions\":\"Extract the division logic into a helper and add unit tests\"}";
     }
 
     private static String validReviewWithEvidence(String quote) {
-        return "{\"score\":8,\"severity\":\"low\","
+        return "{\"score\":80,\"severity\":\"low\","
                 + "\"codeQuality\":\"Clean structure and readable naming throughout the implementation\","
                 + "\"securityConcerns\":\"No injection or unsafe cast was found in this code\","
                 + "\"optimizationSuggestions\":\"Extract the division logic into a helper and add unit tests\","
@@ -159,7 +159,7 @@ class ReviewServiceTest {
     }
 
     private static String invalidReview() {
-        return "{\"score\":8,\"severity\":\"low\",\"codeQuality\":\"\","
+        return "{\"score\":80,\"severity\":\"low\",\"codeQuality\":\"\","
                 + "\"securityConcerns\":\"none\",\"optimizationSuggestions\":\"\","
                 + "\"evidence\":[]}";
     }

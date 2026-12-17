@@ -52,7 +52,7 @@ describe('ShowcaseEntry', () => {
         code: 200,
         // A string, as the API sends it: Jackson serialises Long ids as strings, and a
         // JavaScript number literal would lose the last digits before the test ever ran.
-        data: { postId: '900000000000000001', title: 'Showcase: unbounded cache', aiReviewScore: 3 },
+        data: { postId: '900000000000000001', title: 'Showcase: unbounded cache', aiReviewScore: 30 },
       },
     });
 
@@ -61,14 +61,14 @@ describe('ShowcaseEntry', () => {
     const link = await screen.findByRole('link');
     expect(link).toHaveAttribute('href', '/post/900000000000000001');
     expect(link).toHaveTextContent('Showcase: unbounded cache');
-    expect(link).toHaveTextContent('3/10');
+    expect(link).toHaveTextContent('30/100');
   });
 
   it('describes the review as a recording rather than claiming it is live', async () => {
     get.mockResolvedValue({
       data: {
         code: 200,
-        data: { postId: '900000000000000001', title: 'Showcase: unbounded cache', aiReviewScore: 3 },
+        data: { postId: '900000000000000001', title: 'Showcase: unbounded cache', aiReviewScore: 30 },
       },
     });
 

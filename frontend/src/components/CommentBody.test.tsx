@@ -12,7 +12,7 @@ import CommentBody from './CommentBody';
  */
 describe('CommentBody', () => {
   it('renders the reviewer heading as a heading, not as literal hashes', () => {
-    render(<CommentBody content={'## AI Code Review\n\n**Overall Score**: 3/10\n'} />);
+    render(<CommentBody content={'## AI Code Review\n\n**Overall Score**: 30/100\n'} />);
 
     expect(screen.getByRole('heading', { name: 'AI Code Review' })).toBeInTheDocument();
     expect(screen.queryByText(/## AI Code Review/)).toBeNull();

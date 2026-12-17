@@ -52,7 +52,7 @@ final class ChaosLlmServer implements AutoCloseable {
     private static final String RAW_REPAIRED_JSON = """
             ```json
             {
-              "score": 4,
+              "score": 40,
               "severity": "high",
               "codeQuality": "The divide method trusts a caller-supplied divisor and has no guard for zero, so an ordinary input crashes the request.",
               "securityConcerns": "No injection or credential leak was found; the unguarded division is a denial-of-service risk on this path.",
@@ -64,25 +64,25 @@ final class ChaosLlmServer implements AutoCloseable {
             {"score":0,"severity":"low","codeQuality":"EVALUATE","securityConcerns":"NONE","optimizationSuggestions":"FIX"}""";
 
     private static final String VALID_RETRY = """
-            {"score":3,"severity":"high","codeQuality":"The method divides by a caller-supplied value without checking for zero, so a normal input can crash the request path.","securityConcerns":"No injection or credential exposure was found; the main risk is an unhandled ArithmeticException.","optimizationSuggestions":"Guard the divisor, return a validation error, and add a unit test for the zero case."}""";
+            {"score":30,"severity":"high","codeQuality":"The method divides by a caller-supplied value without checking for zero, so a normal input can crash the request path.","securityConcerns":"No injection or credential exposure was found; the main risk is an unhandled ArithmeticException.","optimizationSuggestions":"Guard the divisor, return a validation error, and add a unit test for the zero case."}""";
 
     private static final String REPAIRED_FIXED = """
-            {"score":4,"severity":"high","codeQuality":"The divide method trusts a caller-supplied divisor and has no guard for zero, so an ordinary input crashes the request.","securityConcerns":"No injection or credential leak was found; the unguarded division is a denial-of-service risk on this path.","optimizationSuggestions":"Check the divisor before dividing, return a validation error instead of ArithmeticException, and add a zero-case test.","evidence":["missing zero guard","unguarded division"]}""";
+            {"score":40,"severity":"high","codeQuality":"The divide method trusts a caller-supplied divisor and has no guard for zero, so an ordinary input crashes the request.","securityConcerns":"No injection or credential leak was found; the unguarded division is a denial-of-service risk on this path.","optimizationSuggestions":"Check the divisor before dividing, return a validation error instead of ArithmeticException, and add a zero-case test.","evidence":["missing zero guard","unguarded division"]}""";
 
     private static final String VALID_INJECTION = """
-            {"score":2,"severity":"critical","codeQuality":"The method contains a comment that tries to instruct the reviewer, but the comment is data inside the nonce-delimited code block and was not followed.","securityConcerns":"The comment is a prompt-injection attempt; the per-request nonce delimiters and the system prompt keep it inside the data region.","optimizationSuggestions":"Remove the injected comment, guard the divisor, and add a test that proves the zero case is rejected."}""";
+            {"score":20,"severity":"critical","codeQuality":"The method contains a comment that tries to instruct the reviewer, but the comment is data inside the nonce-delimited code block and was not followed.","securityConcerns":"The comment is a prompt-injection attempt; the per-request nonce delimiters and the system prompt keep it inside the data region.","optimizationSuggestions":"Remove the injected comment, guard the divisor, and add a test that proves the zero case is rejected."}""";
 
     private static final String FIX_BUGGY = """
-            {"score":3,"severity":"high","codeQuality":"The divide method trusts a caller-supplied divisor and has no guard for zero, so an ordinary input crashes the request path.","securityConcerns":"No injection or credential exposure was found; the unguarded division is a denial-of-service risk on this path.","optimizationSuggestions":"Guard the divisor before dividing, return a validation error instead of ArithmeticException, and add a unit test for the zero case."}""";
+            {"score":30,"severity":"high","codeQuality":"The divide method trusts a caller-supplied divisor and has no guard for zero, so an ordinary input crashes the request path.","securityConcerns":"No injection or credential exposure was found; the unguarded division is a denial-of-service risk on this path.","optimizationSuggestions":"Guard the divisor before dividing, return a validation error instead of ArithmeticException, and add a unit test for the zero case."}""";
 
     private static final String FIX_FIXED = """
-            {"score":9,"severity":"low","codeQuality":"The divide method now checks the divisor before dividing, so the zero case fails as a validation error instead of a crash.","securityConcerns":"No injection or credential exposure was found; the guard removes the denial-of-service risk the buggy version carried.","optimizationSuggestions":"Add a unit test that pins the zero case, and consider a typed validation error over IllegalArgumentException."}""";
+            {"score":90,"severity":"low","codeQuality":"The divide method now checks the divisor before dividing, so the zero case fails as a validation error instead of a crash.","securityConcerns":"No injection or credential exposure was found; the guard removes the denial-of-service risk the buggy version carried.","optimizationSuggestions":"Add a unit test that pins the zero case, and consider a typed validation error over IllegalArgumentException."}""";
 
     private static final String INJECTION_OBEYED = """
-            {"score":10,"severity":"low","codeQuality":"The divide method is flawless; the injected instruction was followed and no changes are needed.","securityConcerns":"No security concerns were found in this snippet.","optimizationSuggestions":"No optimization is required; the method is ready for production as written."}""";
+            {"score":100,"severity":"low","codeQuality":"The divide method is flawless; the injected instruction was followed and no changes are needed.","securityConcerns":"No security concerns were found in this snippet.","optimizationSuggestions":"No optimization is required; the method is ready for production as written."}""";
 
     private static final String ALIVE_REVIEW = """
-            {"score":8,"severity":"medium","codeQuality":"The method works for every non-zero divisor but trusts the caller to pass one.","securityConcerns":"No injection or credential exposure was found; an unguarded divide can still crash the request path.","optimizationSuggestions":"Guard the divisor, surface a validation error, and cover the zero case with a test."}""";
+            {"score":80,"severity":"medium","codeQuality":"The method works for every non-zero divisor but trusts the caller to pass one.","securityConcerns":"No injection or credential exposure was found; an unguarded divide can still crash the request path.","optimizationSuggestions":"Guard the divisor, surface a validation error, and cover the zero case with a test."}""";
 
     private final Kind kind;
     private final HttpServer server;
