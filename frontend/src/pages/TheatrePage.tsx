@@ -297,8 +297,8 @@ function ScoreDial({ score, reduced }: { score: number; reduced: boolean }) {
 
   const radius = 52;
   const circumference = 2 * Math.PI * radius;
-  const pct = Math.max(0, Math.min(1, display / 10));
-  const strokeClass = score >= 5 ? 'text-vibe-success' : score >= 3 ? 'text-vibe-warning' : 'text-vibe-danger';
+  const pct = Math.max(0, Math.min(1, display / 100));
+  const strokeClass = score >= 50 ? 'text-vibe-success' : score >= 30 ? 'text-vibe-warning' : 'text-vibe-danger';
 
   return (
     <svg
@@ -326,7 +326,7 @@ function ScoreDial({ score, reduced }: { score: number; reduced: boolean }) {
         {display}
       </text>
       <text x="60" y="76" textAnchor="middle" className="fill-current text-xs text-vibe-faint">
-        /10
+        /100
       </text>
     </svg>
   );
@@ -491,7 +491,7 @@ function CounterfactualPanel({
               <p className="text-sm font-medium text-vibe-text">{t('cf.' + cf.id + '.label', { defaultValue: cf.label })}</p>
               <p className="text-xs text-vibe-muted">{t('cf.' + cf.id + '.summary', { defaultValue: cf.summary })}</p>
               <p className="text-xs text-vibe-faint">
-                {t('cfPanel.attempts')}: {cf.modelAttempts} · {t('cfPanel.score')}: {cf.score ?? '—'}
+                {t('cfPanel.attempts')}: {cf.modelAttempts} · {t('cfPanel.score')}: {cf.score != null ? cf.score + '/100' : '—'}
                 {cf.severity ? ` · ${cf.severity}` : ''}
               </p>
             </div>
@@ -729,7 +729,7 @@ export default function TheatrePage() {
               ) : (
                 payoffScore != null && (
                   <span className="rounded-md border border-vibe-border bg-vibe-card px-2 py-1 text-vibe-muted">
-                    {t('meta.score')}: {payoffScore}/10{payoffSeverity ? ` · ${payoffSeverity}` : ''}
+                    {t('meta.score')}: {payoffScore}/100{payoffSeverity ? ` · ${payoffSeverity}` : ''}
                   </span>
                 )
               )}
@@ -794,7 +794,7 @@ export default function TheatrePage() {
                       {fixedApplied ? t('fix.revert') : t('fix.apply')}
                     </button>
                     <span data-testid="fix-state" className="text-xs text-vibe-muted">
-                      {fixedApplied ? t('fix.after') : t('fix.before')}: {payoffScore ?? '—'}/10
+                      {fixedApplied ? t('fix.after') : t('fix.before')}: {payoffScore ?? '—'}/100
                     </span>
                   </div>
                   <p className="mt-1.5 text-xs leading-snug text-vibe-muted">{t('fix.applyHint')}</p>

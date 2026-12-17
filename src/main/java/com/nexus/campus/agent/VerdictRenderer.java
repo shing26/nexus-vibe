@@ -18,7 +18,7 @@ public final class VerdictRenderer {
         String suggestions = ContentSanitizer.clean(verdict.suggestions);
 
         StringBuilder sb = new StringBuilder();
-        sb.append("**Overall Score**: ").append(verdict.score).append("/10\n\n");
+        sb.append("**Overall Score**: ").append(verdict.score).append("/100\n\n");
         sb.append("**Severity**: ").append(verdict.severity).append("\n\n");
         sb.append("**Verdict**: ").append(verdict.approved ? "Approved" : "Needs Attention").append("\n\n");
 
@@ -31,8 +31,8 @@ public final class VerdictRenderer {
         if (suggestions != null && !suggestions.isBlank()) {
             sb.append("### Suggestions\n").append(suggestions).append("\n");
         }
-        sb.append("\n---\n*Score guide: 9-10 production-ready · 7-8 solid, minor issues · "
-                  + "5-6 functional with notable gaps · 3-4 significant problems · 0-2 broken/unsafe. "
+        sb.append("\n---\n*Score guide: 90-100 production-ready · 70-89 solid, minor issues · "
+                  + "50-69 functional with notable gaps · 30-49 significant problems · 0-29 broken/unsafe. "
                   + "Edited posts are re-reviewed automatically; the latest score wins.*\n");
         return sb.toString();
     }
@@ -43,7 +43,7 @@ public final class VerdictRenderer {
         String suggestions = ContentSanitizer.clean(verdict.suggestions);
 
         StringBuilder sb = new StringBuilder();
-        sb.append("**Overall Score**: ").append(verdict.score).append("/10\n\n");
+        sb.append("**Overall Score**: ").append(verdict.score).append("/100\n\n");
         sb.append("**Severity**: ").append(verdict.severity).append("\n\n");
         sb.append("**Verdict**: ").append(verdict.approved ? "Approved" : "Needs Attention").append("\n\n");
 
@@ -56,8 +56,8 @@ public final class VerdictRenderer {
         if (suggestions != null && !suggestions.isBlank()) {
             sb.append("### Reproducibility\n").append(suggestions).append("\n");
         }
-        sb.append("\n---\n*Score guide: 9-10 exemplary prompt craft · 7-8 solid, minor gaps · "
-                  + "5-6 workable with notable weaknesses · 3-4 fragile or underspecified · 0-2 unusable. "
+        sb.append("\n---\n*Score guide: 90-100 exemplary prompt craft · 70-89 solid, minor gaps · "
+                  + "50-69 workable with notable weaknesses · 30-49 fragile or underspecified · 0-29 unusable. "
                   + "Edited prompts are re-reviewed automatically; the latest score wins.*\n");
         return sb.toString();
     }

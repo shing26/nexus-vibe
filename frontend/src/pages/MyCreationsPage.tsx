@@ -59,7 +59,7 @@ function toCreation(post: PostPageVo): Creation {
     to: '/post/' + post.id,
     time: post.createTime,
     score: post.aiReviewed === AI_REVIEW.REVIEWED && post.aiReviewScore > 0
-      ? Math.round(post.aiReviewScore * 10)
+      ? Math.round(post.aiReviewScore)
       : null,
     deviceOnly: false,
     post,

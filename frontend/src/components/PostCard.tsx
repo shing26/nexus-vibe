@@ -8,6 +8,7 @@ import { apiClient } from '../api/client';
 import { useAuthStore } from '../stores/authStore';
 import { useToastStore } from '../stores/toastStore';
 import { AI_REVIEW, POST_STATUS, aiReviewLabel, postStatusLabel } from '../lib/postStatus';
+import { normalizeReviewScore } from '../lib/score';
 import { timeAgo } from '../lib/time';
 
 interface PostCardProps {
@@ -42,7 +43,7 @@ const REVIEW_SEVERITY_TONE: Record<string, string> = {
 export function PostStateBadges({ post }: { post: PostPageVo }) {
   const { t } = useTranslation(['post', 'common']);
   const reason = post.status === POST_STATUS.REJECTED ? post.rejectionReason : null;
-  const score = post.aiReviewScore > 0 ? Math.round(post.aiReviewScore * 10) : null;
+  const score = post.aiReviewScore > 0 ? normalizeReviewScore(post.aiReviewScore) : null;
   const aiText =
     post.aiReviewed === AI_REVIEW.REVIEWED && score != null
       ? `${aiReviewLabel(post.aiReviewed)} · ${score}`
@@ -131,7 +132,7 @@ export default function PostCard({ post }: PostCardProps) {
   const [previewOpen, setPreviewOpen] = useState(false);
   const preview = getPreview(post);
 
-  const aiScore = Math.round((post.aiReviewScore ?? 0) * 10);
+  const aiScore = normalizeReviewScore(post.aiReviewScore ?? 0);
   /**
    * The row's AI credential. Spike rule: only what the list payload really
    * carries — the reviewed state code and the score. Severity and retry counts

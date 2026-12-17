@@ -11,6 +11,7 @@ import { serverErrorMessage } from '../api/serverErrorMessage';
 import { useAuthStore } from '../stores/authStore';
 import { useToastStore } from '../stores/toastStore';
 import { AI_REVIEW, POST_STATUS, postStatusLabel } from '../lib/postStatus';
+import { normalizeReviewScore } from '../lib/score';
 import { timeAgo } from '../lib/time';
 import { readRole, readVariables } from '../components/promptMetadata';
 import Avatar from '../components/Avatar';
@@ -421,7 +422,7 @@ export default function PostDetailPage() {
   // 2 = REVIEWING; 3 = FAILED gets its own quiet terminal notice (backend retries)
   const aiPending = reviewEligible && post.aiReviewed === AI_REVIEW.REVIEWING;
   const aiScorePill = post.aiReviewed === AI_REVIEW.REVIEWED && post.aiReviewScore > 0
-    ? Math.round(post.aiReviewScore * 10)
+    ? normalizeReviewScore(post.aiReviewScore)
     : null;
 
   // One comment row, shared by roots and their replies. A reply is indented and,
@@ -775,7 +776,7 @@ export default function PostDetailPage() {
                   {(reviewHistory ?? []).map((entry, i) => (
                     <li key={i} className="flex flex-wrap items-center gap-2 border-b border-vibe-border px-3 py-2 last:border-0">
                       <span className="tabular-nums text-vibe-muted">{entry.reviewedAt ? timeAgo(entry.reviewedAt) : '--'}</span>
-                      <span className="tabular-nums text-vibe-accent">{entry.score == null ? '--' : entry.score <= 10 ? Math.round(entry.score * 10) : Math.round(entry.score)}/100</span>
+                      <span className="tabular-nums text-vibe-accent">{entry.score == null ? '--' : normalizeReviewScore(entry.score)}/100</span>
                       <span className="uppercase text-vibe-muted">{entry.severity || 'unknown'}</span>
                       <span className={entry.isApproved ? 'text-vibe-success' : 'text-vibe-warning'}>
                         {entry.isApproved ? t('post:review.history.approved') : t('post:review.history.needsReview')}

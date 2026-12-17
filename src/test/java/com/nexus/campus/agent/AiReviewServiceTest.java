@@ -71,11 +71,11 @@ class AiReviewServiceTest {
     }
 
     private Reviewer.Verdict validVerdict() {
-        return new Reviewer.Verdict(8, "low",
+        return new Reviewer.Verdict(80, "low",
                 "Clean structure and readable naming throughout the implementation",
                 "No SQL injection or unsafe casts detected",
                 "Extract the division logic into a helper and add unit tests",
-                true, "**Overall Score**: 8/10", "{\"score\":8}");
+                true, "**Overall Score**: 80/100", "{\"score\":80}");
     }
 
     private Reviewer reviewerReturning(Reviewer.Verdict verdict) {
@@ -128,14 +128,14 @@ class AiReviewServiceTest {
         assertEquals(42L, comment.getPostId());
         assertEquals(999L, comment.getUserId());
         assertTrue(comment.getContent().startsWith("## AI Code Review"));
-        assertTrue(comment.getContent().contains("8/10"));
+        assertTrue(comment.getContent().contains("80/100"));
         verify(posts).recalculateCommentCount(42L);
 
         // score written back to the post
         ArgumentCaptor<VibePost> postCaptor = ArgumentCaptor.forClass(VibePost.class);
         verify(posts).update(postCaptor.capture());
         assertEquals(42L, postCaptor.getValue().getId());
-        assertEquals(8, postCaptor.getValue().getAiReviewScore());
+        assertEquals(80, postCaptor.getValue().getAiReviewScore());
         assertEquals(1, postCaptor.getValue().getAiReviewed());
 
         // a successful review does not ping the author

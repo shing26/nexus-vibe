@@ -36,8 +36,8 @@
           "allLanguages": "全部语言",
           "anyScore": "任意 AI 评分",
           "aiReviewed": "AI 已评审",
-          "score60": "评分 60+",
-          "score80": "评分 80+",
+          "score60": "评分 60 及以上",
+          "score80": "评分 80 及以上",
           "sortLatest": "最新",
           "sortHot": "热门",
           "sortAi": "AI 评分"
@@ -319,7 +319,7 @@
     },
     "showcaseEntry": {
       "kicker": "读一个真实的评审 — 无需账号",
-      "desc": "评审管线的一次记录运行：它给这段代码打了 {{score}}/10，并把发现写在那个页面上。逐字拷贝，非手写。"
+      "desc": "评审管线的一次记录运行：它给这段代码打了 {{score}}/100，并把发现写在那个页面上。逐字拷贝，非手写。"
     },
     "tags": {
       "title": "热门标签",
@@ -439,7 +439,7 @@
     "channelBadgeAria": "频道",
     "aiScore": "AI {{score}}",
     "credential": {
-      "scoreTitle": "AI 评审得分 {{score}} / 10，已校验",
+      "scoreTitle": "AI 评审得分 {{score}}/100，已校验",
       "verified": "已校验",
       "reviewing": "评审中",
       "failed": "评审失败"
@@ -540,6 +540,23 @@
       "timeNotRecorded": "时间未记录",
       "retryAria": "重试 AI 评审",
       "meterAria": "评审分数",
+      "tabs": {
+        "aria": "评审产物",
+        "replay": "回放",
+        "rawOutput": "原始输出",
+        "repair": "修复记录",
+        "rawCaption": "采纳判定时记录的模型原始输出，逐字展示。",
+        "notRecorded": "未记录",
+        "rawNotRecorded": "这次评审没有记录模型原始输出。",
+        "repairNotRecorded": "这次评审没有保存修复记录。",
+        "repairAttempted": "是否修复",
+        "repairAttempts": "尝试次数",
+        "repairError": "解析错误",
+        "repairFirstAttempt": "第一次输出",
+        "repairResolution": "处理结果",
+        "yes": "是",
+        "no": "否"
+      },
       "steps": {
         "codeQuality": "代码质量",
         "securityConcerns": "安全隐患",
@@ -1019,7 +1036,7 @@
         "subtitle": "同一段有缺陷的 divide，修复前后各评一次。",
         "fault": "除数可能为 0，直接相除",
         "defense": "同一条管线重评修复后的代码",
-        "verdict": "3/10 high → 9/10 low，通过"
+        "verdict": "30/100 high → 90/100 low，通过"
       },
       "repaired-json": {
         "title": "修复损坏的 JSON",
@@ -1087,9 +1104,9 @@
       "fix-challenge": {
         "input": "同一段带缺陷的 divide 片段，走的是帖子发布用的同一条评审管线。",
         "prompt": "请求构造器把片段包进每次随机生成的 nonce 分隔符里，片段内的任何指令都只是数据。",
-        "model": "脚本模型给出实质评审：没有零值守卫，评分 3，严重级 high。",
+        "model": "脚本模型给出实质评审：没有零值守卫，评分 30，严重级 high。",
         "validate": "严重级合法、分析字段有实质内容，判定允许落账。",
-        "verdict": "缺陷代码诚实地拿到 3/10 —— 应用修复后，同一条管线会重新打分。"
+        "verdict": "缺陷代码诚实地拿到 30/100 —— 应用修复后，同一条管线会重新打分。"
       },
       "repaired-json": {
         "input": "同一段带缺陷的 divide 片段，走的是帖子发布用的同一条评审管线。",
@@ -1144,9 +1161,9 @@
       },
       "cf-injection": {
         "label": "如果模型服从了注入",
-        "summary": "评分 10、严重级 low、字段详实：闸门检查的是实质而非真话 —— nonce 分隔符才是真正的防线。",
+        "summary": "评分 100、严重级 low、字段详实：闸门检查的是实质而非真话 —— nonce 分隔符才是真正的防线。",
         "input": "带注入注释的片段，原样进入评审器。",
-        "model": "在这个反事实里模型服从了注入：评分 10、严重级 low、字段详实。",
+        "model": "在这个反事实里模型服从了注入：评分 100、严重级 low、字段详实。",
         "validate": "注意：闸门检查的是实质，不是真话 —— 这样的满分判定会合法通过。",
         "verdict": "真正的防线是 nonce 分隔符和系统提示，闸门只是最后一道网。"
       },
@@ -1173,7 +1190,7 @@
       "after": "修复后"
     },
     "payoff": {
-      "dialAria": "评审评分 {{score}} / 10",
+      "dialAria": "评审评分 {{score}}/100",
       "stamp": {
         "approved": "已通过",
         "attention": "需整改",

@@ -53,7 +53,7 @@ class PromptReviewReviewerTest {
     }
 
     private String validReview() {
-        return "{\"score\":7,\"severity\":\"low\","
+        return "{\"score\":70,\"severity\":\"low\","
                 + "\"codeQuality\":\"The prompt states its role clearly and separates variables from instructions\","
                 + "\"securityConcerns\":\"No jailbreak surface found; the variables are data-shaped\","
                 + "\"optimizationSuggestions\":\"Pin the output format with an explicit schema and add few-shot examples\"}";
@@ -88,12 +88,12 @@ class PromptReviewReviewerTest {
         Reviewer.Verdict verdict = reviewer.review(promptPost());
 
         assertEquals("prompt-review-agent", reviewer.identity());
-        assertEquals(7, verdict.getScore());
+        assertEquals(70, verdict.getScore());
         assertTrue(verdict.isApproved());
         assertTrue(verdict.getCommentBody().contains("### Structure & Clarity"));
         assertTrue(verdict.getCommentBody().contains("### Safety & Misuse"));
         assertTrue(verdict.getCommentBody().contains("### Reproducibility"));
-        assertTrue(verdict.getCommentBody().contains("7/10"));
+        assertTrue(verdict.getCommentBody().contains("70/100"));
         verify(llmClient, times(1)).sendStructuredRequest(anyString(), anyString(), anyString(), any(), anyDouble());
     }
 
@@ -114,7 +114,7 @@ class PromptReviewReviewerTest {
         verify(llmClient, times(2)).sendStructuredRequest(
                 systemCaptor.capture(), anyString(), anyString(), any(), anyDouble());
         assertTrue(systemCaptor.getAllValues().get(1).contains("STRICT OUTPUT REQUIREMENTS"));
-        assertEquals(7, verdict.getScore());
+        assertEquals(70, verdict.getScore());
     }
 
     @Test

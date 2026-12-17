@@ -70,10 +70,11 @@ public final class ReviewSchema {
                 "type", "string", "enum", List.of("low", "medium", "high", "critical"),
                 "description", severityDescription));
         properties.put("score", Map.of(
-                "type", "integer", "minimum", 0, "maximum", 10,
-                "description", "Overall quality: 9-10 clean, 7-8 low-risk only, 5-6 one "
-                        + "medium finding, 3-4 high or several medium, 0-2 critical. A high "
-                        + "or critical finding caps score at 4; a medium finding caps it at 7. "
+                "type", "integer", "minimum", 0, "maximum", 100,
+                "description", "Overall quality on a 0-100 scale: 90-100 clean, 70-89 low-risk "
+                        + "only, 50-69 one medium finding, 30-49 high or several medium, 0-29 "
+                        + "critical. A high or critical finding caps score at 40; a medium "
+                        + "finding caps it at 70. "
                         + "Higher is better; this is not a risk score"));
         properties.put("codeQuality", Map.of(
                 "type", "string",

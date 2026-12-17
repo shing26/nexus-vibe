@@ -100,6 +100,23 @@ public interface AiReviewLogMapper extends BaseMapper<AiReviewLog> {
     List<AiReviewLog> selectLatestCodeReviewLogsByUserId(@Param("userId") Long userId);
 
     /**
+     * Latest post-level review row per post, newest first, for the public
+     * review ticker. A post that was blocked and later approved must appear
+     * once, with its current verdict, never twice with contradictory states.
+     * Comment-safety rows carry a comment_id and are excluded: the ticker is
+     * the post review feed.
+     */
+    @Select("SELECT l.* FROM ai_review_log l " +
+            "LEFT JOIN ai_review_log newer " +
+            "  ON newer.post_id = l.post_id " +
+            " AND newer.comment_id IS NULL " +
+            " AND (newer.created_at > l.created_at " +
+            "      OR (newer.created_at = l.created_at AND newer.id > l.id)) " +
+            "WHERE l.comment_id IS NULL AND newer.id IS NULL " +
+            "ORDER BY l.created_at DESC, l.id DESC LIMIT #{limit}")
+    List<AiReviewLog> selectTicker(@Param("limit") int limit);
+
+    /**
      * Comment ids whose LATEST comment-safety log row is a pending-llm marker
      * older than the staleness bound, on a comment that is still visible.
      * The anti-join instead of a window function keeps this readable on any

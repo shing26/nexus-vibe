@@ -21,7 +21,7 @@ import type { AiReviewDetail } from '../types/post';
 const detail: AiReviewDetail = {
   postId: '1',
   reviewer: 'agent',
-  score: 8.5,
+  score: 85,
   severity: 'high',
   isApproved: 1,
   codeQuality: ['Prefer early returns here.'],
@@ -75,11 +75,9 @@ describe('AiReviewTerminal', () => {
     expect(screen.queryByText('high')).not.toBeInTheDocument();
   });
 
-  it('renders a 0-10 score as the 0-100 the panel claims', () => {
+  it('renders the stored 0-100 score directly', () => {
     renderTerminal({ state: 'data', detail });
 
-    // The API stores 8.5; the panel is labelled /100. The scaling lives here, in
-    // the component, and this is the only place that keeps it honest.
     expect(screen.getByText('Score: 85/100')).toBeInTheDocument();
     expect(screen.getByText('high')).toBeInTheDocument();
     expect(screen.getByText('Approved')).toBeInTheDocument();
@@ -87,13 +85,16 @@ describe('AiReviewTerminal', () => {
     expect(screen.getByText('No findings.')).toBeInTheDocument();
   });
 
-  it('keeps the voucher display unchanged after the normalization moved to lib/score', () => {
-    // Raw 8 was 80 before the shared helper existed; the extraction must not move it.
-    renderTerminal({ state: 'data', detail: { ...detail, score: 8 } });
-    expect(screen.getByText('Score: 80/100')).toBeInTheDocument();
+  it('clamps an out-of-range score to the 0-100 domain', () => {
+    const { unmount } = renderTerminal({ state: 'data', detail: { ...detail, score: 140 } });
+    expect(screen.getByText('Score: 100/100')).toBeInTheDocument();
+    unmount();
+
+    renderTerminal({ state: 'data', detail: { ...detail, score: -5 } });
+    expect(screen.getByText('Score: 0/100')).toBeInTheDocument();
   });
 
-  it('leaves a score already on the 0-100 scale alone', () => {
+  it('leaves a score on the 0-100 scale alone', () => {
     renderTerminal({ state: 'data', detail: { ...detail, score: 85 } });
     expect(screen.getByText('Score: 85/100')).toBeInTheDocument();
   });
@@ -152,6 +153,61 @@ describe('AiReviewTerminal', () => {
     expect(within(provenance).getByText('评审依据')).toBeInTheDocument();
     // model, prompt version, attempts, rejected evidence, and the evidence list
     expect(within(provenance).getAllByText('未记录')).toHaveLength(5);
+  });
+
+  it('switches between the replay, raw-output and repair-record tabs', async () => {
+    const user = userEvent.setup();
+    renderTerminal({
+      state: 'data',
+      detail: {
+        ...detail,
+        rawOutput: '{"score":85,"severity":"high"}',
+        repair: {
+          attempted: true,
+          attempts: 2,
+          firstAttempt: '{"score":8',
+          error: 'Unexpected end of input',
+          resolution: 'A repair pass closed the JSON object.',
+        },
+      },
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Toggle review details' }));
+
+    const replayTab = screen.getByRole('tab', { name: 'Replay' });
+    const rawTab = screen.getByRole('tab', { name: 'Raw output' });
+    const repairTab = screen.getByRole('tab', { name: 'Repair record' });
+    expect(replayTab).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tabpanel')).toHaveTextContent('Prefer early returns here.');
+
+    await user.click(rawTab);
+    expect(rawTab).toHaveAttribute('aria-selected', 'true');
+    expect(replayTab).toHaveAttribute('aria-selected', 'false');
+    const rawPanel = screen.getByTestId('review-raw-output');
+    expect(rawPanel).toHaveTextContent('{"score":85,"severity":"high"}');
+
+    await user.click(repairTab);
+    expect(repairTab).toHaveAttribute('aria-selected', 'true');
+    const repairPanel = screen.getByTestId('review-repair-record');
+    expect(repairPanel).toHaveTextContent('Unexpected end of input');
+    expect(repairPanel).toHaveTextContent('{"score":8');
+    expect(repairPanel).toHaveTextContent('A repair pass closed the JSON object.');
+  });
+
+  it('says not recorded instead of inventing raw output or a repair trail', async () => {
+    const user = userEvent.setup();
+    renderTerminal({ state: 'data', detail });
+
+    await user.click(screen.getByRole('button', { name: 'Toggle review details' }));
+    await user.click(screen.getByRole('tab', { name: 'Raw output' }));
+    expect(screen.getByTestId('review-raw-output')).toHaveTextContent(
+      'Raw model output was not recorded for this review.',
+    );
+
+    await user.click(screen.getByRole('tab', { name: 'Repair record' }));
+    expect(screen.getByTestId('review-repair-record')).toHaveTextContent(
+      'No repair record was stored for this review.',
+    );
   });
 
   describe('replaying a finished run', () => {

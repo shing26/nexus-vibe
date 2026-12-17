@@ -34,7 +34,7 @@ const evidence = {
   logId: 'log-2',
   postId: '2',
   postTitle: 'Post 2',
-  score: 8.2,
+  score: 82,
   severity: 'high',
   isApproved: false,
   reviewedAt: '2026-12-01T01:00:00Z',
@@ -85,7 +85,7 @@ describe('PostFlowPage: review is not a publishing gate', () => {
   it('renders an ACTIVE post with a failed review as published, never pending or unpublished', async () => {
     mockBackend([
       post('1', { title: 'Published despite failed review', status: 1, aiReviewed: 3 }),
-      post('2', { title: 'Published and reviewed', status: 1, aiReviewed: 1, aiReviewScore: 0.82 }),
+      post('2', { title: 'Published and reviewed', status: 1, aiReviewed: 1, aiReviewScore: 82 }),
       post('3', { title: 'Held at the gate', status: 2, aiReviewed: 0 }),
       post('4', { title: 'Rejected by a human', status: 3, aiReviewed: 0, rejectionReason: 'Spam' }),
     ]);

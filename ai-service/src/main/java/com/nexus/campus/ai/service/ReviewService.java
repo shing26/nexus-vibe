@@ -164,12 +164,12 @@ public class ReviewService {
 
     private ReviewResponse map(JsonNode node, ModelGateway.ModelReply reply, String kind,
                                ReviewRequest request) {
-        int score = Math.max(0, Math.min(10, node.path("score").asInt(0)));
+        int score = Math.max(0, Math.min(100, node.path("score").asInt(0)));
         String severity = node.path("severity").asText("unknown");
         String quality = node.path("codeQuality").asText("");
         String security = node.path("securityConcerns").asText("");
         String suggestions = node.path("optimizationSuggestions").asText("");
-        boolean approved = score >= 5 && !"critical".equals(severity);
+        boolean approved = score >= 50 && !"critical".equals(severity);
         EvidenceExtractor.Result evidence = EvidenceExtractor.extract(
                 node, request.content(), request.snippets());
         return new ReviewResponse(score, severity, quality, security, suggestions, approved,

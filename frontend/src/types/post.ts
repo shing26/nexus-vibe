@@ -154,7 +154,19 @@ export interface AiLogStats {
    evidence?: AiReviewEvidence[] | null;
    /** Quotes the service rejected as not verbatim; absent on older rows. */
    evidenceRejected?: number | null;
+   /** Verbatim model output recorded for the accepted verdict; absent on older rows. */
+   rawOutput?: string | null;
+   /** Repair trail recorded when the first model response needed repair. */
+   repair?: AiReviewRepair | null;
  }
+
+export interface AiReviewRepair {
+  attempted?: boolean | null;
+  attempts?: number | null;
+  firstAttempt?: string | null;
+  error?: string | null;
+  resolution?: string | null;
+}
 
  export interface ProfileStats {
    posts: number;

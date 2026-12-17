@@ -119,6 +119,9 @@ public class ServiceReviewer implements Reviewer {
             provenance.put("model", response.model());
             provenance.put("promptVersion", response.promptVersion());
             provenance.put("attempts", response.repaired() ? 2 : 1);
+            ObjectNode repair = object.putObject("repair");
+            repair.put("attempted", response.repaired());
+            repair.put("attempts", response.repaired() ? 2 : 1);
             ArrayNode evidence = provenance.putArray("evidence");
             if (response.evidence() != null) {
                 for (AiServiceClient.Evidence item : response.evidence()) {

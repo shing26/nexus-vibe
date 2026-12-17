@@ -65,7 +65,7 @@ public interface VibePostMapper extends BaseMapper<VibePost> {
             " OR LOWER(COALESCE(p.prompt_metadata, '')) LIKE LOWER(CONCAT('%', #{language}, '%'))) ",
             "</if>",
             "<if test='aiScoreMin != null'>",
-            " AND p.ai_reviewed = 1 AND p.ai_review_score * 10 &gt;= #{aiScoreMin} ",
+            " AND p.ai_reviewed = 1 AND p.ai_review_score &gt;= #{aiScoreMin} ",
             "</if>",
             "<choose>",
             "<when test='sort == \"hot\"'> ORDER BY p.is_pinned DESC, p.like_count DESC, p.create_time DESC </when>",

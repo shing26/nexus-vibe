@@ -64,16 +64,16 @@ class ServiceReviewerTest {
     @Test
     @DisplayName("a code verdict is rendered by the same renderer direct mode uses")
     void codeReviewShouldRenderThroughSharedRenderer() throws Exception {
-        when(client.review(any())).thenReturn(response(8, "low", true, "{}"));
+        when(client.review(any())).thenReturn(response(80, "low", true, "{}"));
 
         Reviewer.Verdict verdict = reviewer.review(
                 post("code", "Loop", "```java\nfor (int i = 0; i < n - 1; i++) {}\n```"));
 
         assertNotNull(verdict);
-        assertEquals(8, verdict.score);
+        assertEquals(80, verdict.score);
         assertEquals("low", verdict.severity);
         assertTrue(verdict.approved);
-        assertTrue(verdict.commentBody.startsWith("**Overall Score**: 8/10"));
+        assertTrue(verdict.commentBody.startsWith("**Overall Score**: 80/100"));
         assertTrue(verdict.commentBody.contains("### Code Quality"));
         assertTrue(verdict.commentBody.contains("### Security"));
         assertTrue(verdict.commentBody.contains("### Suggestions"));
@@ -86,7 +86,7 @@ class ServiceReviewerTest {
     @Test
     @DisplayName("a prompt verdict renders the prompt section headings")
     void promptReviewShouldRenderPromptSections() {
-        when(client.review(any())).thenReturn(response(7, "medium", true, "{}"));
+        when(client.review(any())).thenReturn(response(70, "medium", true, "{}"));
 
         Reviewer.Verdict verdict = reviewer.review(post("prompt", "Prompt", "Summarise this."));
 
@@ -168,10 +168,10 @@ class ServiceReviewerTest {
     @Test
     @DisplayName("provenance records the service's model, version, attempts and evidence")
     void resultJsonShouldRecordProvenance() throws Exception {
-        String original = "{\"score\":8,\"severity\":\"low\",\"custom\":\"kept\","
+        String original = "{\"score\":80,\"severity\":\"low\",\"custom\":\"kept\","
                 + "\"evidence\":[\"model-side\"]}";
         when(client.review(any())).thenReturn(new AiServiceClient.ReviewResponse(
-                8, "low", "q", "s", "sug", true, original, "claude-x",
+                80, "low", "q", "s", "sug", true, original, "claude-x",
                 new AiServiceClient.Usage(10, 5), 12, true,
                 List.of(new AiServiceClient.Evidence("int x = 1;", 3, 4)), 2, "prompt-v42"));
 
@@ -180,7 +180,7 @@ class ServiceReviewerTest {
 
         JsonNode recorded = new ObjectMapper().readTree(verdict.resultJson);
         // The raw model output is evidence and must survive the merge untouched.
-        assertEquals(8, recorded.path("score").asInt());
+        assertEquals(80, recorded.path("score").asInt());
         assertEquals("kept", recorded.path("custom").asText());
         assertEquals("model-side", recorded.path("evidence").get(0).asText());
 
@@ -188,6 +188,9 @@ class ServiceReviewerTest {
         assertEquals("claude-x", provenance.path("model").asText());
         assertEquals("prompt-v42", provenance.path("promptVersion").asText());
         assertEquals(2, provenance.path("attempts").asInt());
+        JsonNode repair = recorded.path("repair");
+        assertTrue(repair.path("attempted").asBoolean());
+        assertEquals(2, repair.path("attempts").asInt());
         assertEquals("int x = 1;", provenance.path("evidence").get(0).path("quote").asText());
         assertEquals(3, provenance.path("evidence").get(0).path("startLine").asInt());
         assertEquals(4, provenance.path("evidence").get(0).path("endLine").asInt());
@@ -197,19 +200,21 @@ class ServiceReviewerTest {
     @Test
     @DisplayName("attempts is 1 when the service did not repair the answer")
     void attemptsShouldBeOneWithoutRepair() throws Exception {
-        when(client.review(any())).thenReturn(response(8, "low", true, "{}"));
+        when(client.review(any())).thenReturn(response(80, "low", true, "{}"));
 
         Reviewer.Verdict verdict = reviewer.review(
                 post("code", "Loop", "```java\nint x = 1;\n```"));
 
         JsonNode provenance = new ObjectMapper().readTree(verdict.resultJson).path("provenance");
         assertEquals(1, provenance.path("attempts").asInt());
+        JsonNode repair = new ObjectMapper().readTree(verdict.resultJson).path("repair");
+        assertFalse(repair.path("attempted").asBoolean());
     }
 
     @Test
     @DisplayName("a malformed result payload is stored unchanged and does not throw")
     void malformedResultJsonShouldBeStoredUnchanged() {
-        when(client.review(any())).thenReturn(response(8, "low", true, "not-json"));
+        when(client.review(any())).thenReturn(response(80, "low", true, "not-json"));
 
         Reviewer.Verdict verdict = reviewer.review(
                 post("code", "Loop", "```java\nint x = 1;\n```"));

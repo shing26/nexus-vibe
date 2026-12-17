@@ -22,7 +22,7 @@ const post = (id: string, overrides: Partial<Record<string, unknown>> = {}) => (
   postType: 'post',
   forkedFromId: null,
   aiReviewed: 1,
-  aiReviewScore: 0.7,
+  aiReviewScore: 70,
   createTime: '2026-11-01T00:00:00',
   ...overrides,
 });

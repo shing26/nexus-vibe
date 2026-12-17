@@ -33,6 +33,7 @@ public class AiReviewDetailService {
         detail.setReviewedAt(log.getCreatedAt());
         detail.setDurationMs(durationMs(result));
         applyProvenance(detail, result);
+        applyArtifacts(detail, result);
         return detail;
     }
 
@@ -86,7 +87,7 @@ public class AiReviewDetailService {
         if (scoreNode == null || scoreNode.isNull() || !scoreNode.isNumber()) {
             return null;
         }
-        return Math.max(0, Math.min(10, scoreNode.asInt()));
+        return Math.max(0, Math.min(100, scoreNode.asInt()));
     }
 
     /**
@@ -120,6 +121,33 @@ public class AiReviewDetailService {
         detail.setAttempts(optionalInt(provenance, "attempts"));
         detail.setEvidence(evidence(provenance.get("evidence")));
         detail.setEvidenceRejected(optionalInt(provenance, "evidenceRejected"));
+    }
+
+    /**
+     * Raw output and repair trail are optional artifacts. Seed rows may carry
+     * both; a row written by the service carries at least the attempt count
+     * from provenance. Nothing is synthesized beyond what the row recorded.
+     */
+    private void applyArtifacts(AiReviewDetail detail, JsonNode result) {
+        if (result == null) {
+            return;
+        }
+        detail.setRawOutput(rawTextValue(result, "rawOutput"));
+        JsonNode repair = result.get("repair");
+        if (repair != null && repair.isObject()) {
+            detail.setRepair(new AiReviewDetail.RepairRecord(
+                    optionalBoolean(repair, "attempted"),
+                    optionalInt(repair, "attempts"),
+                    rawTextValue(repair, "firstAttempt"),
+                    optionalText(repair, "error"),
+                    optionalText(repair, "resolution")));
+            return;
+        }
+        Integer attempts = detail.getAttempts();
+        if (attempts != null) {
+            detail.setRepair(new AiReviewDetail.RepairRecord(
+                    attempts > 1, attempts, null, null, null));
+        }
     }
 
     private List<AiReviewDetail.Evidence> evidence(JsonNode node) {
@@ -156,6 +184,33 @@ public class AiReviewDetailService {
             return null;
         }
         return value.asInt();
+    }
+
+    /**
+     * A recorded model artifact may be stored as the raw string or as the
+     * parsed JSON object/array it contained. Both are shown verbatim; only
+     * non-string, non-container types are ignored.
+     */
+    private String rawTextValue(JsonNode node, String field) {
+        JsonNode value = node.get(field);
+        if (value == null || value.isNull()) {
+            return null;
+        }
+        if (value.isTextual()) {
+            return value.asText().isBlank() ? null : value.asText();
+        }
+        if (value.isObject() || value.isArray()) {
+            return value.toString();
+        }
+        return null;
+    }
+
+    private Boolean optionalBoolean(JsonNode node, String field) {
+        JsonNode value = node.get(field);
+        if (value == null || value.isNull() || !value.isBoolean()) {
+            return null;
+        }
+        return value.asBoolean();
     }
 
     private String severity(JsonNode result, String fallback) {

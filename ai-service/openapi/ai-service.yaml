@@ -175,6 +175,9 @@ components:
       properties:
         score:
           type: integer
+          minimum: 0
+          maximum: 100
+          description: Overall review score on a 0-100 scale (higher is better)
         severity:
           type: string
           enum: [low, medium, high, critical, unknown]

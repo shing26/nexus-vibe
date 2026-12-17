@@ -196,13 +196,13 @@ describe('PostDetailPage prompt review rendering', () => {
     content: 'Write a haiku about {{topic}}.',
     postType: 'prompt',
     aiReviewed: AI_REVIEW.REVIEWED,
-    aiReviewScore: 8,
+    aiReviewScore: 80,
   };
 
   const PROMPT_REVIEW = {
     postId: '77',
     reviewer: 'prompt-review-agent',
-    score: 8,
+    score: 80,
     severity: 'low',
     isApproved: true,
     codeQuality: 'The structure is clear.',

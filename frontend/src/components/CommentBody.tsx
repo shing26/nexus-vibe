@@ -7,7 +7,7 @@ import remarkGfm from 'remark-gfm';
  * It exists because of one specific failure. The AI reviewer writes headings, bold runs and a
  * trailing rule, and the comment list used to print `{comment.content}` inside a single `<p>`:
  * every newline collapsed, so the longest and most important comment on the page read as one
- * paragraph of literal `## AI Code Review **Overall Score**: 3/10`. The collapse was never
+ * paragraph of literal `## AI Code Review **Overall Score**: 30/100`. The collapse was never
  * specific to the agent - a user pasting a stack trace hit it too - which is why this renders
  * every comment the same way rather than branching on the author.
  *

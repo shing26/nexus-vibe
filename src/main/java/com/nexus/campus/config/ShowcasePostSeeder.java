@@ -143,7 +143,7 @@ public class ShowcasePostSeeder implements CommandLineRunner {
         insertPost(authorId);
         insertReviewComment();
         insertReviewLog();
-        log.info("[SHOWCASE] Seeded showcase post {} for author '{}' with the recorded {}/10 "
+        log.info("[SHOWCASE] Seeded showcase post {} for author '{}' with the recorded {}/100 "
                         + "severity {} review.",
                 postId, authorUsername, SHOWCASE_SCORE, SHOWCASE_SEVERITY);
     }

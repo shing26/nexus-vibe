@@ -17,7 +17,7 @@ final class ReviewValidator {
     }
 
     static boolean isValid(int score, String severity, String quality, String suggestions) {
-        return score >= 0 && score <= 10
+        return score >= 0 && score <= 100
                 && SEVERITIES.contains(severity)
                 && substantive(quality)
                 && substantive(suggestions);

@@ -94,10 +94,7 @@ public class AiLogController {
 
     @GetMapping("/ticker")
     public ApiResponse<List<AiLogVo>> getTicker() {
-        Page<AiReviewLog> result = aiReviewLogMapper.selectPage(
-                new Page<>(1, 6),
-                new LambdaQueryWrapper<AiReviewLog>().orderByDesc(AiReviewLog::getCreatedAt));
-        return ApiResponse.success(toVos(result.getRecords()));
+        return ApiResponse.success(toVos(aiReviewLogMapper.selectTicker(6)));
     }
 
     @GetMapping("/post/{postId}/latest")
