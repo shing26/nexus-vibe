@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
@@ -8,12 +8,24 @@ import PostCard from '../components/PostCard';
 import EmptyState from '../components/EmptyState';
 import QueryError from '../components/QueryError';
 import ShowcaseEntry from '../components/ShowcaseEntry';
+import FavoritesCard from '../components/FavoritesCard';
+import CommunityRulesCard from '../components/CommunityRulesCard';
 import { TheatreEntry } from './TheatrePage';
 import Pagination from '../components/Pagination';
 import Skeleton from '../components/Skeleton';
-import { ArrowRight, BookOpen, GitFork, PenSquare, Terminal, Bug, Palette } from 'lucide-react';
+import { ArrowRight, BookOpen, GitFork, PenSquare, Terminal, Bug, Palette, Compass, ChevronDown, ChevronUp } from 'lucide-react';
 
 type Tab = 'hot' | 'latest' | 'ai-verified' | 'debug' | 'prompts';
+
+const HERO_VISIT_KEY = 'nexus.home.hero.visitedAt';
+
+function readHeroVisited(): boolean {
+  try {
+    return typeof localStorage !== 'undefined' && !!localStorage.getItem(HERO_VISIT_KEY);
+  } catch {
+    return false;
+  }
+}
 
 /**
  * The home feed. Signed-in readers get one featured strip (a real, recorded
@@ -26,6 +38,24 @@ export default function HomePage() {
   const [activeTab, setActiveTab] = useState<Tab>('hot');
   const [page, setPage] = useState(1);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  // First visit: the full start-here guide. Return visits: a compact bar with
+  // an explicit expand control. The timestamp is local-only, like favorites.
+  const [heroReturning, setHeroReturning] = useState<boolean>(() => readHeroVisited());
+  const [heroExpanded, setHeroExpanded] = useState(false);
+
+  useEffect(() => {
+    try {
+      if (typeof localStorage === 'undefined') return;
+      if (!localStorage.getItem(HERO_VISIT_KEY)) {
+        localStorage.setItem(HERO_VISIT_KEY, new Date().toISOString());
+        setHeroReturning(false);
+      }
+    } catch {
+      // Storage unavailable: the guide simply stays expanded.
+    }
+  }, []);
+
+  const showFullHero = !heroReturning || heroExpanded;
 
   const changeTab = (tab: Tab) => {
     setActiveTab(tab);
@@ -124,38 +154,78 @@ export default function HomePage() {
     <div className="mx-auto max-w-[1200px] space-y-6 px-4 py-6">
       <h1 className="sr-only">{t('home:srTitle')}</h1>
       {!isAuthenticated && (
-        <section data-testid="start-here" className="overflow-hidden rounded-lg border border-vibe-border bg-vibe-surface">
-          <div className="border-b border-vibe-border px-4 py-3">
-            <p className="text-xs font-medium text-vibe-accent">{t('home:startHere.eyebrow')}</p>
-            <h2 className="mt-1 text-lg font-semibold text-vibe-text sm:text-xl">{t('home:startHere.title')}</h2>
-            <p className="mt-1 max-w-2xl text-sm leading-relaxed text-vibe-muted">{t('home:startHere.desc')}</p>
-          </div>
-          <div className="grid grid-cols-1 gap-px bg-vibe-border sm:grid-cols-3">
-            {[
-              { href: '#feed', label: t('home:startHere.browse'), desc: t('home:startHere.browseDesc'), icon: BookOpen },
-              { href: '/theatre', label: t('home:startHere.demo'), desc: t('home:startHere.demoDesc'), icon: Terminal },
-              { href: '/post/new', label: t('home:startHere.post'), desc: t('home:startHere.postDesc'), icon: PenSquare },
-            ].map((item) => {
-              const Icon = item.icon;
-              return (
-                <Link
-                  key={item.href}
-                  to={item.href}
-                  className="group/start flex min-h-[64px] items-start gap-2.5 bg-vibe-surface px-4 py-3 transition-colors hover:bg-vibe-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-vibe-accent"
-                >
-                  <Icon className="mt-0.5 h-4 w-4 shrink-0 text-vibe-accent" aria-hidden="true" />
-                  <span className="min-w-0">
-                    <span className="block text-sm font-medium text-vibe-text">{item.label}</span>
-                    <span className="mt-0.5 block text-xs leading-snug text-vibe-muted">{item.desc}</span>
-                  </span>
-                  <ArrowRight className="ml-auto mt-0.5 h-3.5 w-3.5 shrink-0 text-vibe-faint transition-colors group-hover/start:text-vibe-text" aria-hidden="true" />
-                </Link>
-              );
-            })}
-          </div>
-          <p className="border-t border-vibe-border px-4 py-2 text-xs leading-relaxed text-vibe-faint">
-            {t('home:startHere.note')}
-          </p>
+        <section
+          data-testid="start-here"
+          data-collapsed={showFullHero ? 'false' : 'true'}
+          className="overflow-hidden rounded-lg border border-vibe-border bg-vibe-surface"
+        >
+          {showFullHero ? (
+            <>
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-vibe-border px-4 py-3">
+                <div className="min-w-0">
+                  <p className="text-xs font-medium text-vibe-accent">{t('home:startHere.eyebrow')}</p>
+                  <h2 className="mt-1 text-lg font-semibold text-vibe-text sm:text-xl">{t('home:startHere.title')}</h2>
+                  <p className="mt-1 max-w-2xl text-sm leading-relaxed text-vibe-muted">{t('home:startHere.desc')}</p>
+                </div>
+                {heroReturning && (
+                  <button
+                    type="button"
+                    data-testid="hero-collapse"
+                    onClick={() => setHeroExpanded(false)}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-md border border-vibe-border bg-vibe-card px-2.5 py-1 text-xs text-vibe-muted transition-colors hover:border-vibe-accent/40 hover:text-vibe-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vibe-accent"
+                  >
+                    {t('home:startHere.collapse')}
+                    <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+              <div className="grid grid-cols-1 gap-px bg-vibe-border sm:grid-cols-2 lg:grid-cols-4">
+                {[
+                  { href: '#feed', label: t('home:startHere.browse'), desc: t('home:startHere.browseDesc'), icon: BookOpen },
+                  { href: '/discover', label: t('home:startHere.discover'), desc: t('home:startHere.discoverDesc'), icon: Compass },
+                  { href: '/theatre', label: t('home:startHere.demo'), desc: t('home:startHere.demoDesc'), icon: Terminal },
+                  { href: '/post/new', label: t('home:startHere.post'), desc: t('home:startHere.postDesc'), icon: PenSquare },
+                ].map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <Link
+                      key={item.href}
+                      to={item.href}
+                      className="group/start flex min-h-[64px] items-start gap-2.5 bg-vibe-surface px-4 py-3 transition-colors hover:bg-vibe-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-vibe-accent"
+                    >
+                      <Icon className="mt-0.5 h-4 w-4 shrink-0 text-vibe-accent" aria-hidden="true" />
+                      <span className="min-w-0">
+                        <span className="block text-sm font-medium text-vibe-text">{item.label}</span>
+                        <span className="mt-0.5 block text-xs leading-snug text-vibe-muted">{item.desc}</span>
+                      </span>
+                      <ArrowRight className="ml-auto mt-0.5 h-3.5 w-3.5 shrink-0 text-vibe-faint transition-colors group-hover/start:text-vibe-text" aria-hidden="true" />
+                    </Link>
+                  );
+                })}
+              </div>
+              <p className="border-t border-vibe-border px-4 py-2 text-xs leading-relaxed text-vibe-faint">
+                {t('home:startHere.note')}
+              </p>
+            </>
+          ) : (
+            <div className="flex flex-wrap items-center gap-3 px-4 py-3">
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-medium text-vibe-accent">{t('home:startHere.returningEyebrow')}</p>
+                <p className="mt-0.5 text-sm font-medium text-vibe-text">{t('home:startHere.returningTitle')}</p>
+                <p className="mt-0.5 text-xs leading-relaxed text-vibe-muted">{t('home:startHere.returningDesc')}</p>
+              </div>
+              <button
+                type="button"
+                data-testid="hero-expand"
+                aria-expanded={false}
+                onClick={() => setHeroExpanded(true)}
+                className="inline-flex shrink-0 items-center gap-1 rounded-md border border-vibe-border bg-vibe-card px-2.5 py-1.5 text-xs font-medium text-vibe-text transition-colors hover:border-vibe-accent/40 hover:text-vibe-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vibe-accent"
+              >
+                {t('home:startHere.expand')}
+                <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
+          )}
         </section>
       )}
 
@@ -198,6 +268,13 @@ export default function HomePage() {
           fail and recover without an account, so the thesis is playable in one
           click. Signed-in readers keep the navbar; the link stays here too. */}
       <TheatreEntry label={t('theatre:entry.label')} desc={t('theatre:entry.desc')} />
+
+      {/* Saved posts (this browser only) and the community rules — plain cards,
+          zero network requests; the feed's error branch stays the only alert. */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <FavoritesCard />
+        <CommunityRulesCard />
+      </div>
 
       {/* Underline tabs — a bottom border per tab, the active one carries the
           text-color rail, nothing else moves. */}

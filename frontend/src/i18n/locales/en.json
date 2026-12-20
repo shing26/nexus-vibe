@@ -71,7 +71,8 @@
       "primaryAria": "Primary",
       "sidebarAria": "Channel navigation",
       "openDrawer": "Open navigation drawer",
-      "closeDrawer": "Close navigation drawer"
+      "closeDrawer": "Close navigation drawer",
+      "discover": "Discover"
     },
     "user": {
       "menu": "User menu",
@@ -293,7 +294,14 @@
       "demoDesc": "Five short cases, no sign-in, nothing you write is published.",
       "post": "Write a post with code",
       "postDesc": "Sign in, paste a fenced code block, then watch the review arrive.",
-      "note": "The featured review below is a replay of one recorded real run. The failure demo uses scripted model output to exercise real handling code; no number on this page is a claim about model accuracy."
+      "note": "The featured review below is a replay of one recorded real run. The failure demo uses scripted model output to exercise real handling code; no number on this page is a claim about model accuracy.",
+      "returningEyebrow": "WELCOME BACK",
+      "returningTitle": "First-visit guide collapsed",
+      "returningDesc": "Pick up the feed, or expand the guide to read the intro again.",
+      "expand": "Show first-visit guide",
+      "collapse": "Hide first-visit guide",
+      "discover": "Discover",
+      "discoverDesc": "Topics, help requests, leaderboard and who's active."
     },
     "missionControl": {
       "title": "More ways to start",
@@ -354,6 +362,28 @@
         "desc": "Once the first post is published, the discussion appears here by time.",
         "actionLabel": "Publish the first post"
       }
+    },
+    "favorites": {
+      "title": "Saved posts",
+      "subtitle": "Saved in this browser only (localStorage) — not synced across devices and never uploaded.",
+      "empty": "Nothing saved yet. Use the bookmark icon on a post row, or Save post on a detail page.",
+      "count": "{{count}} saved",
+      "openAria": "Open saved post: {{title}}",
+      "remove": "Remove bookmark",
+      "savedToast": "Saved in this browser",
+      "removedToast": "Removed from saved",
+      "localBadge": "this device"
+    },
+    "rules": {
+      "title": "Community rules",
+      "subtitle": "Posting, reviewing and challenging a review follow the same rules:",
+      "rule1": "Only posts with a fenced code block (or prompt posts) enter AI review; plain text posts without code are not scored.",
+      "rule2": "A score is the model's claim and can be challenged: cite the evidence lines, or edit and re-review. The newest score wins; history is kept.",
+      "rule3": "Funds transfers, verification-code/private-key asks, promised returns or authorization bypass go to human review — do not post them.",
+      "rule4": "Never paste real keys, tokens or someone else's private data; replace them with placeholders.",
+      "rule5": "For help requests, include a minimal repro, expected vs actual, and the original error text.",
+      "rule6": "Do not fabricate scores, logs or evidence; quote runs with their original text and line numbers.",
+      "footer": "When AI review fails or the model is down, this page says so instead of filling in a guessed score."
     }
   },
   "channel": {
@@ -584,7 +614,26 @@
         "approved": "Approved",
         "needsReview": "Needs Review"
       },
-      "failedLoading": "Failed to load AI review."
+      "failedLoading": "Failed to load AI review.",
+      "notApplicableTitle": "AI review not applicable",
+      "notApplicablePill": "not applicable",
+      "notApplicableDesc": "This post has no fenced code block and is not a prompt, so the review pipeline skips it. There is no score.",
+      "notReviewedTitle": "No review yet",
+      "notReviewedPill": "not reviewed",
+      "notReviewedDesc": "The post is published; AI review runs asynchronously in the background. Scores, findings and evidence lines will appear here when it completes.",
+      "anchorTitle": "Evidence anchors",
+      "anchorHint": "Click evidence to jump to the code line in the post.",
+      "anchorCount": "Evidence anchored to code lines: {{count}}",
+      "anchorJump": "Jump to code line",
+      "notAnchored": "Not matched to a code line",
+      "lowConfidence": "Line range comes from the review record, but the quote does not match the current code verbatim.",
+      "loopTitle": "Re-review loop",
+      "loopDesc": "Saving an edit to the post or code re-runs review automatically; the newest score wins and every round stays in history.",
+      "loopEdit": "Edit and re-review",
+      "loopRefresh": "Refresh review state",
+      "loopRefreshed": "Review state refreshed",
+      "loopHistoryHint": "Review history keeps each round's score and verdict.",
+      "round": "Round {{n}}"
     },
     "comments": {
       "heading": "Comments ({{n}})",
@@ -636,6 +685,17 @@
       "restore": "Restore",
       "restored": "Version v{{version}} restored",
       "restoreFailed": "Restore failed"
+    },
+    "related": {
+      "title": "Related posts",
+      "subtitle": "More from the same channel"
+    },
+    "favorite": {
+      "add": "Save post",
+      "remove": "Remove from saved",
+      "added": "Saved in this browser",
+      "removed": "Removed from saved",
+      "localHint": "Saved in this browser only"
     }
   },
   "editor": {
@@ -740,7 +800,42 @@
       "emptyContent": "empty content",
       "untitled": "Untitled draft"
     },
-    "promptScaffold": "## System Prompt\nYou are an expert coding assistant. Follow these guidelines:\n- Write clean, well-documented code\n- Prioritize readability over brevity\n- Include error handling\n\n## User Request\n"
+    "promptScaffold": "## System Prompt\nYou are an expert coding assistant. Follow these guidelines:\n- Write clean, well-documented code\n- Prioritize readability over brevity\n- Include error handling\n\n## User Request\n",
+    "precheck": {
+      "title": "Review pre-check",
+      "caption": "Local rule-based estimate, not the model's verdict; the real score comes from the asynchronous review after publishing.",
+      "estimatedLabel": "Est. score",
+      "band": {
+        "high": "strong",
+        "mid": "moderate",
+        "low": "low"
+      },
+      "checkTitleLabel": "Title",
+      "checkTitleOk": "Present",
+      "checkTitleWarn": "Missing title",
+      "checkBodyLabel": "Body",
+      "checkBodyOk": "Substantial",
+      "checkBodyWarn": "Too short for review context",
+      "checkCodeLabel": "Code block",
+      "checkCodeOk": "Fenced block found",
+      "checkCodeWarn": "No fenced block (a plain post is not reviewed)",
+      "checkPromptLabel": "Prompt",
+      "checkPromptOk": "Structure or variables present",
+      "checkPromptWarn": "Missing variables or instructions",
+      "checkSafetyLabel": "Safety gate",
+      "checkSafetyOk": "No critical keyword",
+      "checkSafetyWarn": "Critical keyword detected — may be held for audit",
+      "checkFundsLabel": "Funds gate",
+      "checkFundsOk": "No funds wording detected",
+      "checkFundsWarn": "Funds wording detected",
+      "fundsTitle": "Funds gate warning",
+      "fundsBody": "This content mentions money transfers, investment promises, payment requests or credential asks. Community rules require human review for such content; after publishing, safety review may hold it for the audit queue. Remove the funds wording, or be prepared to wait for human review.",
+      "matchedWords": "Matched: {{words}}",
+      "safetyTitle": "Safety gate warning",
+      "safetyBody": "Critical server keywords matched ({{words}}): the server will hold this post for manual audit. Replace or remove them before publishing.",
+      "injectionTitle": "Possible prompt injection",
+      "injectionBody": "Directive phrasing detected (e.g. asking a model to ignore earlier instructions). Safety review may hold the post; remove those lines."
+    }
   },
   "auth": {
     "login": {
@@ -1089,16 +1184,36 @@
       "adr": "Related decision"
     },
     "steps": {
-      "input": { "title": "Input accepted" },
-      "prompt": { "title": "Prompt isolated" },
-      "model": { "title": "Model answered" },
-      "repair-fail": { "title": "Parser failed" },
-      "repair": { "title": "Repaired and accepted" },
-      "retry": { "title": "Retry" },
-      "validate": { "title": "Semantic gate" },
-      "verdict": { "title": "Verdict recorded" },
-      "fail-closed": { "title": "fail-closed: not published" },
-      "reconcile": { "title": "Reconciled" }
+      "input": {
+        "title": "Input accepted"
+      },
+      "prompt": {
+        "title": "Prompt isolated"
+      },
+      "model": {
+        "title": "Model answered"
+      },
+      "repair-fail": {
+        "title": "Parser failed"
+      },
+      "repair": {
+        "title": "Repaired and accepted"
+      },
+      "retry": {
+        "title": "Retry"
+      },
+      "validate": {
+        "title": "Semantic gate"
+      },
+      "verdict": {
+        "title": "Verdict recorded"
+      },
+      "fail-closed": {
+        "title": "fail-closed: not published"
+      },
+      "reconcile": {
+        "title": "Reconciled"
+      }
     },
     "details": {
       "fix-challenge": {
@@ -1207,7 +1322,14 @@
       "tags": "honesty tags",
       "writes": "write endpoints"
     },
-    "railSource": "Numbers from one real replay on this machine"
+    "railSource": "Numbers from one real replay on this machine",
+    "agentObservation": {
+      "kicker": "ENTRY",
+      "title": "Agent observations",
+      "desc": "The live agent post stream is not an exhibit here — it stays in the Agent Practice channel.",
+      "note": "The five exhibits are the theatre's main body; the live agent post stream is kept, and reachable from here.",
+      "entryLabel": "Open the live agent post stream"
+    }
   },
   "flow": {
     "title": "Post flow",
@@ -1341,5 +1463,49 @@
     "retry": "Retry",
     "loadingAria": "Loading creations",
     "listAria": "Creation list"
+  },
+  "discover": {
+    "eyebrow": "DISCOVER",
+    "title": "Discover the community",
+    "subtitle": "Topics, help requests, leaderboard, this week's active members, and public demos that need no sign-in.",
+    "loading": "Loading…",
+    "retry": "Retry",
+    "topics": {
+      "title": "Topics",
+      "desc": "Browse what is being discussed by tag",
+      "empty": "No topic tags yet",
+      "failed": "Failed to load topics",
+      "postCount": "{{count}} posts"
+    },
+    "help": {
+      "title": "Help requests",
+      "desc": "Posts with no replies yet, waiting for the community",
+      "empty": "No unanswered help requests right now",
+      "failed": "Failed to load help requests",
+      "open": "Open"
+    },
+    "leaderboard": {
+      "title": "Leaderboard",
+      "desc": "Public posts ranked by likes",
+      "empty": "No ranking data yet",
+      "failed": "Failed to load the leaderboard",
+      "likes": "{{count}} likes"
+    },
+    "active": {
+      "title": "Active this week",
+      "desc": "Authors who posted in the last 7 days, by post count (posts only)",
+      "empty": "No authors posted in the last 7 days",
+      "failed": "Failed to load active authors",
+      "posts": "{{count}} posts"
+    },
+    "demo": {
+      "title": "Public demos",
+      "desc": "No sign-in: one real recorded review, and five playable failure exhibits",
+      "showcaseEmpty": "No showcase post is configured on this deployment; the theatre is always open.",
+      "theatreTitle": "Chaos Theatre",
+      "theatreDesc": "Five playable exhibits: case index, before-after code diff, apply fix and replay.",
+      "openTheatre": "Open the theatre"
+    },
+    "loadFailed": "Failed to load"
   }
 }

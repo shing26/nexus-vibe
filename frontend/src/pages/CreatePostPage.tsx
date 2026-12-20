@@ -8,6 +8,7 @@ import { useAuthStore } from "../stores/authStore";
 import { useToastStore } from "../stores/toastStore";
 import { useChannels, type Channel } from "../api/useChannels";
 import { withWorkedExample } from "../components/promptMetadata";
+import PrecheckBar from "../components/PrecheckBar";
 import { channelLabel } from "../lib/channels";
 import {
   Terminal, Sparkles, Tag, Code2, Save, Send, Bug, Palette, Cpu,
@@ -535,6 +536,10 @@ export default function CreatePostPage() {
             </div>
           )}
         </div>
+
+        {/* REVIEW PRE-CHECK — local heuristic, no network; the real score comes
+            from the review pipeline after publishing. */}
+        <PrecheckBar title={title} content={content} postType={postType} />
 
         {/* ADMIN NOTICE */}
         {isAdmin && (
