@@ -1,0 +1,21 @@
+== backend health / channels counts ==
+channels 7 ['announcements', 'prompts', 'showcase', 'agents', 'vibe-coding', 'debug', 'resources']
+== posts feed (hot) ==
+posts 5 [('1', 'Building a RAG pipeline with LangChain and Claude 3', 0, 0), ('4', 'Prompt patterns for reliable structured output from LLMs', 0, 0), ('2', 'Fine-tuning Llama 3 on domain-specific code: lessons learned', 1, 50), ('101', 'Tailwind UI Prompt Architect', 1, 70), ('100', 'React Component Generator', 1, 90)]
+== post 100 detail ==
+100 React Component Generator aiReviewed= 1 score= 90 hasFence= True
+== review 100 latest ==
+reviewer code-review-agent score 90 severity low evidence [('interface ComponentProps {', 1, 1), ('features: string[];', 3, 3)]
+== discover endpoints ==
+tags/usage 6
+unanswered 4
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+KeyError: 'data'
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+KeyError: 'data'
+== showcase ==
+{"code":200,"message":"Operation completed successfully.","data":{"postId":"100","title":"React Component Generator","aiReviewScore":90}}
+== chaos scenarios ==
+scenarios 5 ['fix-challenge', 'repaired-json', 'empty-placeholder', 'prompt-injection', 'model-down']

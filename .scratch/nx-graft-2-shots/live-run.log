@@ -1,0 +1,40 @@
+HOME first visit {"path":"/","heroCollapsed":"false","heroLinks":["/#feed","/discover","/theatre","/post/new"],"rules":true,"favorites":true,"favoritesEmpty":true,"showcase":"Read a real review — no account needed\n\nReact Component Generator\n\nA recorded run of the review pipeline: it scored this","theatreEntry":true,"feedRows":5,"visitedKey":true}
+shot 01-home-first-visit.png
+shot 01-home-first-visit-full.png
+HOME returning {"heroCollapsed":"true","expand":true,"text":"WELCOME BACK\n\nFirst-visit guide collapsed\n\nPick up the feed, or expand the guide to read the intro again.\n\nShow first-visit guide"}
+shot 02-home-returning-collapsed.png
+HOME hero expand {"collapsed":"false","collapseBtn":true}
+HOME hero collapse {"collapsed":"true"}
+HOME favorite {"items":1,"href":"/post/1","text":"Building a RAG pipeline with LangChain and Claude 3","stored":"[{\"id\":\"1\",\"title\":\"Building a RAG pipeline with LangChain and Claude 3\",\"authorName\":null,\"categoryName\":null,\"score\":null,\"savedAt\":\"2026-12-20T18:16:32.262Z\"}]"}
+shot 03-home-favorites.png
+shot 03-home-favorites-full.png
+POST 100 {"path":"/post/100","h1":"React Component Generator","voucher":"AI Review\nScore: 90/100\nlow\nApproved\nModel: code-review-agent\n2 call(s)\n1.4 s\nRaw review log\nEvidence anchored to code lines: 2","anchorCount":"Evidence anchored to code lines: 2","anchorLines":2,"related":["Tailwind UI Prompt Architect shing · 1d ago 70/100"]}
+shot 04-post-100-full.png
+POST 100 evidence items [{"text":"“interface ComponentProps {” L1 Jump to code line","anchored":"true","pressed":"false"},{"text":"“features: string[];” L3 Jump to code line","anchored":"true","pressed":"false"}]
+shot 04-post-100-review-card.png
+POST 100 anchor click {"pressed":["false","true"],"activeId":"code-anchor-0-3","activeText":"  features: string[];\n","activeTestId":"code-anchor-line"}
+shot 04-post-100-anchor-line.png
+POST 100 history "past review rounds (newest first)\nRound 2\n2d ago\n40/100\nHIGH\nNeeds Review\nRound 1\n2h ago\n90/100\nLOW\nApproved"
+shot 04-post-100-review-loop-history.png
+POST 1 {"state":"not-applicable","text":"AI Review not applicable AI review not applicable This post has no fenced code block and is not a prompt, so the review pipeline skips it. There is no score.","voucher":false,"loop":false}
+shot 05-post-1-not-applicable.png
+THEATRE {"path":"/theatre","scenarios":["Apply the fix yourself The same buggy divide, twice: once as written, once with ","Repair the broken JSON The model returns fenced, truncated JSON the parser canno","Reject the empty answer The first answer is schema-valid but says nothing. FAULT","Contain the instruction The code contains a comment that tells the reviewer to i","Survive the dead model Every model call times out. Nothing is published unreview"],"stats":"5 failure cases 3 honesty tags 0 write endpoints","agentCardHref":"/channel/agents","agentCardText":"ENTRY Agent observations The live agent post stream is not an exhibit here — it stays in the Agent Practice channel. Open the live agent post stream The five exhibits are the theatre's main body; the live agent post stream is kept, and reachable from here.","applyFix":true,"beforeAfter":2}
+shot 06-theatre-top.png
+shot 06-theatre-exhibit-before.png
+THEATRE after apply-fix {"fixState":"After the fix: 90/100","stamp":"Approved","afterPayload":false}
+shot 06-theatre-fix-applied.png
+shot 06-theatre-full.png
+DISCOVER {"path":"/discover","h1":"Discover the community","topics":["#Claude 3 posts","#Agents 2 posts","#GPT-4 2 posts","#Open Source 2 posts"],"help":["Prompt patterns for reliable structured output from LLMs Bob · 社区公告 · 3h ago Open","Tailwind UI Prompt Architect shing · Prompt 工坊 · 1d ago Open"],"leaderboard":["Building a RAG pipeline with LangChain and Claude 3","Prompt patterns for reliable structured output from LLMs","Fine-tuning Llama 3 on domain-specific code: lessons learned"],"active":["S shing 2 posts","B Bob 1 posts","A Alice 1 posts","S System Admin 1 posts"],"demo":"Public demos No sign-in: one real recorded review, and five playable failure exhibits Read a real review — no account needed React Component Generator A recorded run of the review pipeline: it scored this snippet 90/100 and wrote the findings on that page. Cop","errors":0}
+shot 07-discover.png
+shot 07-discover-full.png
+LOGIN {"path":"/","hasToken":true,"storageKeys":["nexus-vibe-lang","nexus.home.hero.visitedAt","nexus.favorites.v1","nexus-vibe-auth"]}
+PRECHECK funds {"score":"Est. score 68 /100 moderate","funds":"Funds gate warning This content mentions money transfers, investment promises, payment requests or credential asks. Community rules require human review for such content; after publishing, safety review may hold it for the audit queue. Remove the funds wording, or be prepared to wait for human review. Matched: 转账, 银行卡, 验证码","checks":["precheck-check-title:ok","precheck-check-body:ok","precheck-check-code:ok","precheck-check-safety:ok","precheck-check-funds:warn"],"alerts":0}
+shot 08-create-precheck-funds.png
+shot 08-create-precheck-funds-full.png
+PRECHECK clean {"score":"Est. score 94 /100 strong","funds":false,"safety":false,"checks":["precheck-check-title:ok","precheck-check-body:ok","precheck-check-code:ok","precheck-check-safety:ok","precheck-check-funds:ok"]}
+shot 09-create-precheck-clean.png
+PRECHECK tag input present true
+PUBLISH {"path":"/post/2134714680958648321","h1":"GRAFT 实跑：本地预检与发布验证","body":"Post published! N Nexus-Vibe Ctrl K 中 New Post S SOME FEATURES ARE LIMITED Search results may be incomplete. Why this happens Community Announcements Prompt Workshop Showcase Agent Practice Vibe Coding Code ER Resources Tags Discover Mine My Creations Post flow My Posts Drafts Messages 2 Settings Service status & recent reviews Read-only demo · reproducible data Back S GRAFT 实跑：本地预检与发布验证 shing · 作品展示 · just now Edit ","alerts":[]}
+shot 10-create-published.png
+shot 10-create-published-full.png
+CONSOLE ERRORS []
