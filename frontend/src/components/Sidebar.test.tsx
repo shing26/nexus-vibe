@@ -90,6 +90,34 @@ describe('Sidebar unread badge', () => {
     expect(screen.getByRole('link', { name: 'Messages' })).toBeInTheDocument();
   });
 
+  it('keeps the community group to the nine sample entries and leaves Discover off the rail', () => {
+    mockApi(0);
+    useAuthStore.setState({ token: null, refreshToken: null, user: null, isAuthenticated: false });
+
+    renderSidebar();
+
+    const community = screen.getByTestId('community-nav');
+    const entries = Array.from(community.children).filter(
+      (el) => el.tagName === 'A' || el.tagName === 'DETAILS',
+    );
+    // Seven channels + the tag directory + service status / recent reviews = nine.
+    expect(entries).toHaveLength(9);
+    expect(entries.slice(0, 8).map((el) => el.getAttribute('href'))).toEqual([
+      '/channel/announcements',
+      '/channel/prompts',
+      '/channel/showcase',
+      '/channel/agents',
+      '/channel/vibe-coding',
+      '/channel/debug',
+      '/channel/resources',
+      '/tags',
+    ]);
+    expect(entries[8].querySelector('summary')).toHaveTextContent(
+      'Service status & recent reviews',
+    );
+    expect(screen.queryByRole('link', { name: /discover/i })).not.toBeInTheDocument();
+  });
+
   it('does not request an unread count for a signed-out visitor', async () => {
     mockApi(3);
     useAuthStore.setState({ token: null, refreshToken: null, user: null, isAuthenticated: false });

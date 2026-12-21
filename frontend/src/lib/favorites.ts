@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 
 /**
- * Local, device-only bookmarks. The backend has no favorite table and this
- * ticket is not allowed to add one, so favorites are stored in localStorage
- * and the UI says so plainly — no fake sync, no server copy.
+ * Device-local bookmarks ("收藏").
+ *
+ * <p>The backend has no favorite table and this round is not allowed to change
+ * the API, so the saved state lives in this browser's localStorage only. The UI
+ * never claims it syncs: the toast says "saved on this device", and nothing goes
+ * to the server. A second tab learns about a change through the `storage` event;
+ * the same tab through the custom {@link FAVORITES_EVENT}.</p>
  */
 export interface FavoritePost {
   id: string;
@@ -14,7 +18,7 @@ export interface FavoritePost {
   savedAt: string;
 }
 
-export const FAVORITES_STORAGE_KEY = 'nexus.favorites.v1';
+export const FAVORITES_STORAGE_KEY = 'nexus-vibe-favorites';
 export const FAVORITES_EVENT = 'nexus:favorites-changed';
 
 let memoryFallback: FavoritePost[] = [];
@@ -47,8 +51,7 @@ export function getFavorites(): FavoritePost[] {
     if (typeof localStorage === 'undefined') return memoryFallback;
     const raw = localStorage.getItem(FAVORITES_STORAGE_KEY);
     if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return sanitize(parsed);
+    return sanitize(JSON.parse(raw));
   } catch {
     return memoryFallback;
   }
@@ -61,8 +64,7 @@ function persist(next: FavoritePost[]): void {
       localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(next));
     }
   } catch {
-    // Storage can be unavailable (private mode / quota); the in-memory copy
-    // still serves this tab for the rest of the session.
+    // Private mode or a full quota: the in-memory copy still serves this tab.
   }
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new Event(FAVORITES_EVENT));
@@ -86,7 +88,7 @@ export function removeFavorite(id: string): void {
   persist(next);
 }
 
-/** Returns the new saved state for the given post. */
+/** Toggles the row's saved state and returns the state after the click. */
 export function toggleFavorite(post: FavoritePost): boolean {
   if (isFavorite(post.id)) {
     removeFavorite(post.id);

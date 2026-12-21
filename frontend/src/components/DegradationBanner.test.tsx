@@ -109,4 +109,42 @@ describe('DegradationBanner', () => {
     await waitFor(() => expect(get).toHaveBeenCalled());
     expect(container).toBeEmptyDOMElement();
   });
+
+  it('shows the review queue count and the unaffected-published reassurance when review is degraded', async () => {
+    respond([
+      {
+        key: 'ai-review',
+        impact: 'New posts may take longer to appear while automated review is unavailable.',
+      },
+    ]);
+
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <DegradationBanner queueCount={4} />
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByText('4 queued')).toBeInTheDocument();
+    expect(screen.getByText(/published posts are unaffected/i)).toBeInTheDocument();
+    expect(screen.getByTestId('degradation-queue')).toHaveTextContent('4 queued');
+    expect(screen.getByRole('status')).toHaveTextContent(/never pass silently/i);
+  });
+
+  it('dismisses the review banner with only the ai-review key recorded', async () => {
+    const user = userEvent.setup();
+    respond([
+      {
+        key: 'ai-review',
+        impact: 'New posts may take longer to appear while automated review is unavailable.',
+      },
+    ]);
+
+    renderBanner();
+
+    await user.click(await screen.findByRole('button', { name: /dismiss status notice/i }));
+
+    expect(JSON.parse(sessionStorage.getItem('nexus.degraded-capabilities.dismissed') ?? '[]')).toEqual([
+      'ai-review',
+    ]);
+  });
 });

@@ -39,24 +39,28 @@ export default function MainLayout() {
        plus a row of air; lg:pb-0 restores the desktop layout exactly. */
     <div className="min-h-screen flex flex-col pb-16 lg:pb-0">
       <Navbar onOpenDrawer={() => setDrawerOpen(true)} />
-      {/* Site-wide, so it sits in the one shell every public route renders under. The
-          component renders nothing on a healthy deployment. */}
-      <DegradationBanner />
+      {/* Non-home routes show the status banner in the shell. The home page renders it
+          itself, inside the content column, so it spans the feed + right rail the way
+          the design sample lays it out. The component renders nothing on a healthy
+          deployment, wrapper included, so there is no empty placeholder strip. */}
+      {pathname !== '/' && (
+        <DegradationBanner className="mx-auto w-full max-w-[1400px] px-4 pt-3 sm:px-6 lg:px-8" />
+      )}
       <div className="relative flex flex-1">
         {/* The rail is a column, not a card that stops at the viewport height:
             this strip carries the surface and the right border across the whole
             content area, while the aside stays sticky and only carries content. */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 left-0 hidden w-12 border-r border-vibe-border bg-vibe-surface lg:block xl:w-60"
+          className="pointer-events-none absolute inset-y-0 left-0 hidden w-12 border-r border-vibe-border bg-vibe-surface lg:block xl:w-48"
         />
         {/* ≥lg: the fixed left rail. `sticky` keeps it in view while content scrolls.
             At 1024–1279px it is a 48px icon rail, so it must not clip the tooltips
-            that leave it horizontally; from 1280px it becomes the 240px sidebar and
+            that leave it horizontally; from 1280px it becomes the 192px sidebar and
             scrolls its own tall list. */}
         <aside
           aria-label="Channel navigation"
-          className="sticky top-12 hidden h-[calc(100vh-3rem)] w-12 shrink-0 overflow-visible px-1 pb-8 lg:flex lg:flex-col xl:w-60 xl:overflow-y-auto xl:px-3"
+          className="sticky top-12 hidden h-[calc(100vh-3rem)] w-12 shrink-0 overflow-visible px-1 pb-8 lg:flex lg:flex-col xl:w-48 xl:overflow-y-auto xl:px-3"
         >
           <Sidebar />
           <p className="mt-auto hidden border-t border-vibe-border px-2 pt-2 text-[9px] leading-tight text-vibe-faint xl:block">
