@@ -46,39 +46,46 @@ export default function RelatedPosts({ postId, categoryName }: RelatedPostsProps
     .slice(0, 4);
   if (items.length === 0) return null;
 
+  const scoreTone = (value: number) =>
+    value >= 80
+      ? 'text-vibe-success'
+      : value >= 60
+        ? 'text-vibe-warning'
+        : 'text-vibe-danger';
+
   return (
-    <section data-testid="related-posts" className="mb-8 border-t border-vibe-border pt-5">
-      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+    <section data-testid="related-posts" className="mt-2 border-t border-vibe-border pt-4">
+      <div className="mb-1 flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-sm font-semibold text-vibe-text">{t('related.title')}</h2>
-        <span className="text-xs text-vibe-muted">{t('related.subtitle')}</span>
+        <span className="text-[11px] text-vibe-muted">{t('related.subtitle')}</span>
       </div>
-      <ul className="divide-y divide-vibe-border rounded-lg border border-vibe-border bg-vibe-surface">
+      <ul>
         {items.map((item) => {
           const score =
             item.aiReviewed === AI_REVIEW.REVIEWED && item.aiReviewScore > 0
               ? normalizeReviewScore(item.aiReviewScore)
               : null;
           return (
-            <li key={item.id}>
+            <li key={item.id} className="border-b border-vibe-border/70 last:border-b-0">
               <Link
                 to={'/post/' + item.id}
                 data-testid="related-post"
-                className="group flex items-start gap-3 px-3 py-2.5 transition-colors hover:bg-vibe-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-vibe-accent"
+                className="group flex items-start gap-3 py-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-vibe-accent"
               >
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm text-vibe-text group-hover:text-vibe-accent">
+                  <span className="block truncate text-sm text-vibe-accent group-hover:underline">
                     {item.title}
                   </span>
-                  <span className="mt-0.5 block font-mono text-xs text-vibe-faint">
+                  <span className="mt-0.5 block font-mono text-[11px] text-vibe-faint">
                     {item.authorName} · {timeAgo(item.createTime)}
                   </span>
                 </span>
                 {score != null && (
-                  <span className="shrink-0 font-mono text-xs tabular-nums text-vibe-success">
+                  <span className={'shrink-0 font-mono text-xs font-medium tabular-nums ' + scoreTone(score)}>
                     {score}/100
                   </span>
                 )}
-                <ArrowRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-vibe-faint group-hover:text-vibe-text" aria-hidden="true" />
+                <ArrowRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-vibe-faint opacity-0 transition-opacity group-hover:opacity-100" aria-hidden="true" />
               </Link>
             </li>
           );

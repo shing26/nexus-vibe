@@ -1,4 +1,4 @@
-import { AlertCircle, Anchor, Bot, Braces, Code2, ChevronDown, ExternalLink, Fingerprint, Gauge, Loader2, RotateCw, ShieldAlert, ShieldCheck, Wand2, Wrench } from 'lucide-react';
+import { AlertCircle, Anchor, Bot, Code2, ChevronDown, ExternalLink, Fingerprint, Loader2, RotateCw, ShieldAlert, ShieldCheck, Wand2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { FC } from 'react';
 import { Link } from 'react-router-dom';
@@ -25,6 +25,13 @@ interface AiReviewTerminalProps {
   activeEvidenceIndex?: number | null;
   /** Called when the reader clicks an evidence item to jump to its code line. */
   onEvidenceSelect?: (index: number) => void;
+  /** Start with the findings region open (the post detail page's right rail does). */
+  defaultExpanded?: boolean;
+  /** Extra footer content rendered inside the same card (the detail page's history strip). */
+  children?: React.ReactNode;
+  /** Dense rail treatment for the post detail's 300px column: clamped findings,
+   *  inline provenance, compact step strip and score/meter side by side. */
+  compact?: boolean;
 }
 
 /**
@@ -87,17 +94,26 @@ function VerdictPill({ isApproved }: { isApproved: boolean | number }) {
   );
 }
 
-function Findings({ values }: { values?: string | string[] | null }) {
+function Findings({ values, compact = false }: { values?: string | string[] | null; compact?: boolean }) {
   const { t } = useTranslation('post');
   const items = toList(values);
   if (items.length === 0) {
     return <p className="text-vibe-muted">{t('review.noFindings')}</p>;
   }
   return (
-    <ul className="space-y-1">
+    <ul className={compact ? 'space-y-1' : 'space-y-1.5'}>
       {items.map((item, index) => (
-        <li key={index} className="leading-relaxed text-vibe-text">
-          {item}
+        <li key={index} className="flex gap-2 text-xs leading-relaxed text-vibe-text">
+          <span
+            aria-hidden="true"
+            className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-vibe-warning"
+          />
+          <span
+            className={'min-w-0 break-words ' + (compact ? 'line-clamp-3' : '')}
+            title={compact ? item : undefined}
+          >
+            {item}
+          </span>
         </li>
       ))}
     </ul>
@@ -111,7 +127,7 @@ function Findings({ values }: { values?: string | string[] | null }) {
  */
 function ReviewCard({ children }: { children: React.ReactNode }) {
   return (
-    <section className="my-6 rounded-lg border border-vibe-border bg-vibe-surface">
+    <section className="overflow-hidden rounded-lg border border-vibe-border bg-vibe-card">
       {children}
     </section>
   );
@@ -158,11 +174,13 @@ function ReviewProvenance({
   evidenceAnchors,
   activeEvidenceIndex,
   onEvidenceSelect,
+  compact = false,
 }: {
   detail?: AiReviewDetail | null;
   evidenceAnchors?: ReadonlyArray<EvidenceAnchor | null>;
   activeEvidenceIndex?: number | null;
   onEvidenceSelect?: (index: number) => void;
+  compact?: boolean;
 }) {
   const { t, i18n } = useTranslation('post');
   const zh = (i18n.language || '').toLowerCase().startsWith('zh');
@@ -181,7 +199,7 @@ function ReviewProvenance({
     .filter(({ item }) => item.quote?.trim());
 
   const row = (label: string, value: string | null, mono = false) => (
-    <div className="flex items-baseline gap-2">
+    <div className={compact ? 'inline-flex items-baseline gap-1' : 'flex items-baseline gap-2'}>
       <dt className="shrink-0 text-vibe-muted">{label}</dt>
       <dd className={mono ? 'min-w-0 break-all font-mono text-vibe-text' : 'min-w-0 break-words text-vibe-text'}>
         {value ?? notRecorded}
@@ -192,24 +210,24 @@ function ReviewProvenance({
   return (
     <section
       data-testid="review-provenance"
-      className="rounded-md border border-vibe-border bg-vibe-card p-3"
+      className={'border-t border-vibe-border ' + (compact ? 'pt-2' : 'pt-3')}
     >
-      <h4 className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-vibe-muted">
-        <Fingerprint className="h-3.5 w-3.5" />
+      <h4 className={'flex items-center gap-1.5 text-xs font-semibold text-vibe-text ' + (compact ? 'mb-1' : 'mb-1.5')}>
+        <Fingerprint className="h-3.5 w-3.5 text-vibe-muted" />
         {text('review.provenance.title', '评审依据', 'Review basis')}
       </h4>
-      <dl className="space-y-1 text-xs">
+      <dl className={compact ? 'flex flex-wrap gap-x-3 gap-y-0.5 text-[11px]' : 'space-y-1 text-[11px]'}>
         {row(text('review.provenance.model', '模型', 'Model'), model, true)}
         {row(text('review.provenance.promptVersion', '提示词版本', 'Prompt version'), promptVersion, true)}
         {row(text('review.provenance.attempts', '尝试次数', 'Attempts'), attempts)}
         {row(text('review.provenance.evidenceRejected', '被拒证据数', 'Rejected evidence'), evidenceRejected)}
       </dl>
-      <div className="mt-2 space-y-1">
-        <span className="block text-xs font-semibold text-vibe-muted">
+      <div className={compact ? 'mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5' : 'mt-2 space-y-1'}>
+        <span className={'text-[11px] font-semibold text-vibe-muted ' + (compact ? '' : 'block')}>
           {text('review.provenance.evidence', '证据', 'Evidence')}
         </span>
         {evidence.length === 0 ? (
-          <p className="text-xs text-vibe-muted">{notRecorded}</p>
+          <p className="text-[11px] text-vibe-muted">{notRecorded}</p>
         ) : (
           <ul className="space-y-1">
             {evidence.map(({ item, originalIndex }, index) => {
@@ -247,7 +265,7 @@ function ReviewProvenance({
                 <li
                   key={index}
                   className={
-                    'rounded border px-2 py-1 text-xs ' +
+                    'rounded border px-2 py-1 text-[11px] ' +
                     (active
                       ? 'border-vibe-accent/60 bg-vibe-accent/10'
                       : 'border-vibe-border bg-vibe-surface')
@@ -273,6 +291,13 @@ function ReviewProvenance({
           </ul>
         )}
       </div>
+      <p className={'text-[11px] leading-snug text-vibe-faint ' + (compact ? 'mt-1' : 'mt-2')}>
+        {text(
+          'review.provenance.disclaimer',
+          '分数为评审参考，不构成模型准确率声明。',
+          'Scores are a review reference, not a model-accuracy claim.',
+        )}
+      </p>
     </section>
   );
 }
@@ -284,7 +309,7 @@ function RawOutputPanel({ detail }: { detail?: AiReviewDetail | null }) {
     return (
       <section
         data-testid="review-raw-output"
-        className="rounded-md border border-vibe-border bg-vibe-card p-3"
+        className="rounded-md border border-vibe-border bg-vibe-surface p-3"
       >
         <p className="text-xs text-vibe-muted">{t('review.tabs.rawNotRecorded')}</p>
       </section>
@@ -307,7 +332,7 @@ function RepairRecordPanel({ detail }: { detail?: AiReviewDetail | null }) {
     return (
       <section
         data-testid="review-repair-record"
-        className="rounded-md border border-vibe-border bg-vibe-card p-3"
+        className="rounded-md border border-vibe-border bg-vibe-surface p-3"
       >
         <p className="text-xs text-vibe-muted">{t('review.tabs.repairNotRecorded')}</p>
       </section>
@@ -372,7 +397,7 @@ function LoadingTerminal() {
           <div className="h-1.5 flex-1 animate-pulse motion-reduce:animate-none rounded-full bg-vibe-card" />
         </div>
         {[0, 1, 2].map((section) => (
-          <div key={section} className="rounded-md border border-vibe-border bg-vibe-card p-3">
+          <div key={section} className="rounded-md border border-vibe-border bg-vibe-surface p-3">
             <div className="mb-2 h-3 w-32 animate-pulse motion-reduce:animate-none rounded bg-vibe-card" />
             <div className="h-3 animate-pulse motion-reduce:animate-none rounded bg-vibe-surface" />
           </div>
@@ -391,10 +416,13 @@ export const AiReviewTerminal: FC<AiReviewTerminalProps> = ({
   evidenceAnchors,
   activeEvidenceIndex,
   onEvidenceSelect,
+  defaultExpanded = false,
+  children,
+  compact = false,
 }) => {
   const { t } = useTranslation('post');
   const reduceMotion = useReducedMotion();
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(defaultExpanded);
   const [activeTab, setActiveTab] = useState<'replay' | 'raw' | 'repair'>('replay');
   // The replay is the reveal of a run that already finished, so it plays once —
   // on the first expand of this mount — and never on the page-load path, where
@@ -464,16 +492,16 @@ export const AiReviewTerminal: FC<AiReviewTerminalProps> = ({
     return (
       <ReviewCard>
         <div data-testid="review-static" data-state={state}>
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-vibe-border px-4 py-3">
-            <div className="flex min-w-0 items-center gap-1.5 text-sm font-medium text-vibe-text">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 pb-2 pt-3">
+            <div className="flex min-w-0 items-center gap-1.5 text-sm font-semibold text-vibe-text">
               <Bot className="h-4 w-4 shrink-0 text-vibe-accent" />
               <span>{t('review.title')}</span>
             </div>
-            <span className="rounded-full border border-vibe-border bg-vibe-card px-2 py-0.5 text-xs font-medium text-vibe-muted">
+            <span className="rounded-full border border-vibe-border bg-vibe-surface px-2 py-0.5 text-[11px] font-medium text-vibe-muted">
               {t(notApplicable ? 'review.notApplicablePill' : 'review.notReviewedPill')}
             </span>
           </div>
-          <div className="px-4 py-3">
+          <div className="px-4 pb-4">
             <p className="text-sm font-medium text-vibe-text">
               {t(notApplicable ? 'review.notApplicableTitle' : 'review.notReviewedTitle')}
             </p>
@@ -563,26 +591,45 @@ export const AiReviewTerminal: FC<AiReviewTerminalProps> = ({
   ];
 
   const duration = formatDuration(detail?.durationMs);
+  const findingsCount = sections.reduce((total, section) => total + toList(section.value).length, 0);
+  const approvedVerdict =
+    detail?.isApproved === true ||
+    detail?.isApproved === 1 ||
+    String(detail?.isApproved).toLowerCase() === 'true';
+  const replayed = hasExpandedOnce;
+  const displayedScore = finalScore == null ? null : replayed ? countedScore : finalScore;
+  const scorePercent =
+    displayedScore == null ? 0 : Math.max(0, Math.min(100, displayedScore));
+  const scoreTone =
+    finalScore == null
+      ? 'text-vibe-muted'
+      : finalScore >= 80
+        ? 'text-vibe-success'
+        : finalScore >= 60
+          ? 'text-vibe-warning'
+          : 'text-vibe-danger';
+  const barTone =
+    finalScore == null
+      ? 'bg-vibe-muted'
+      : finalScore >= 80
+        ? 'bg-vibe-success'
+        : finalScore >= 60
+          ? 'bg-vibe-warning'
+          : 'bg-vibe-danger';
 
   return (
     <ReviewCard>
       {/* The voucher — always visible, collapsed or not. It names the verdict and
           the machinery that produced it (model, calls, duration) and links to the
-          raw log row; the findings below stay one click away. Reversed from the
-          v2 spec's "collapsed by default" because the recording is the product's
-          claim, not a detail behind a chevron. */}
+          raw log row; the findings below stay one click away unless the caller
+          opened the card by default (the detail page's right rail does). */}
       <div data-testid="review-voucher">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-vibe-border px-4 py-3">
-          <div className="flex min-w-0 items-center gap-1.5 text-sm font-medium text-vibe-text">
+        <div className="flex items-center justify-between gap-2 px-4 pt-3">
+          <div className="flex min-w-0 items-center gap-1.5 text-sm font-semibold text-vibe-text">
             <Bot className="h-4 w-4 shrink-0 text-vibe-accent" />
             <span>{t('review.title')}</span>
           </div>
-          <span className="flex flex-wrap items-center gap-2">
-            <span className="flex items-center gap-1 text-xs font-medium tabular-nums text-vibe-accent">
-              <Gauge className="h-3.5 w-3.5" />
-              {t('review.scoreLabel', { score: finalScore ?? '--' })}
-            </span>
-            <SeverityBadge severity={detail?.severity || 'unknown'} />
+          <span className="flex items-center gap-1.5">
             <VerdictPill isApproved={detail?.isApproved ?? 0} />
             <button
               type="button"
@@ -594,8 +641,86 @@ export const AiReviewTerminal: FC<AiReviewTerminalProps> = ({
               <ChevronDown className={'h-4 w-4 transition-transform motion-reduce:transition-none ' + (expanded ? 'rotate-180' : '')} />
             </button>
           </span>
+          <span className="sr-only">{t('review.scoreLabel', { score: finalScore ?? '--' })}</span>
         </div>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 text-xs text-vibe-muted">
+
+        {compact ? (
+          <div className="flex items-center gap-3 px-4 pb-3 pt-1">
+            <div className="flex shrink-0 items-end gap-1">
+              <span
+                data-testid="review-score-value"
+                className={'text-[32px] font-bold leading-none tabular-nums ' + scoreTone}
+              >
+                {displayedScore ?? '--'}
+              </span>
+              <span className="pb-0.5 text-xs text-vibe-muted">{t('review.scoreSuffix')}</span>
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2">
+                <div
+                  role="meter"
+                  aria-label={t('review.meterAria')}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={displayedScore ?? 0}
+                  className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-vibe-border"
+                >
+                  <div
+                    className={'h-full rounded-full transition-[width] duration-700 ease-out motion-reduce:transition-none ' + barTone}
+                    style={{ width: `${scorePercent}%` }}
+                  />
+                </div>
+                <SeverityBadge severity={detail?.severity || 'unknown'} />
+              </div>
+              <p className="mt-1 text-[11px] leading-snug text-vibe-muted">
+                {t('review.findingsSummary', { n: findingsCount })}
+                {!approvedVerdict && (
+                  <span> · {t('review.recheckAfterFix')}</span>
+                )}
+              </p>
+            </div>
+          </div>
+        ) : (
+        <div className="px-4 pb-3 pt-1">
+          <div className="flex items-end gap-1.5">
+            <span
+              data-testid="review-score-value"
+              className={'text-[32px] font-bold leading-none tabular-nums ' + scoreTone}
+            >
+              {displayedScore ?? '--'}
+            </span>
+            <span className="pb-0.5 text-xs text-vibe-muted">{t('review.scoreSuffix')}</span>
+            <span className="ml-auto flex flex-wrap items-center justify-end gap-1.5 pb-0.5">
+              <SeverityBadge severity={detail?.severity || 'unknown'} />
+            </span>
+          </div>
+          <div className="mt-2 flex items-center gap-2">
+            <div
+              role="meter"
+              aria-label={t('review.meterAria')}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={displayedScore ?? 0}
+              className="h-1.5 flex-1 overflow-hidden rounded-full bg-vibe-border"
+            >
+              <div
+                className={'h-full rounded-full transition-[width] duration-700 ease-out motion-reduce:transition-none ' + barTone}
+                // A stored score of 0 is real (0/100, meter empty) and must not
+                // become NaN% the way 0/0 would.
+                style={{ width: `${scorePercent}%` }}
+              />
+            </div>
+          </div>
+          <p className="mt-1.5 text-[11px] text-vibe-muted">
+            {t('review.findingsSummary', { n: findingsCount })}
+            {!approvedVerdict && (
+              <span> · {t('review.recheckAfterFix')}</span>
+            )}
+          </p>
+        </div>
+        )}
+
+        <div className={'flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-vibe-border px-4 text-[11px] text-vibe-muted ' + (compact ? 'py-1.5' : 'py-2')}>
           {detail?.reviewer && (
             <span className="min-w-0 truncate" title={detail.reviewer}>
               {t('review.model')}: <span className="font-mono text-vibe-text">{detail.reviewer}</span>
@@ -630,20 +755,19 @@ export const AiReviewTerminal: FC<AiReviewTerminalProps> = ({
       {/* Collapsible region — mounted but hidden when collapsed, so the data a
           reader (or a test) wants is in the DOM either way and the reveal is
           purely a presentation choice. */}
-      <div className={expanded ? 'space-y-3 p-4' : 'hidden space-y-3 p-4'}>
+      <div className={(expanded ? '' : 'hidden ') + 'border-t border-vibe-border px-4 pb-4'}>
         <div
           role="tablist"
           aria-label={t('review.tabs.aria')}
-          className="flex flex-wrap gap-1 rounded-md border border-vibe-border bg-vibe-card p-1"
+          className="flex flex-wrap items-center gap-1 border-b border-vibe-border"
         >
           {(
             [
-              { key: 'replay', labelKey: 'review.tabs.replay', icon: Code2 },
-              { key: 'raw', labelKey: 'review.tabs.rawOutput', icon: Braces },
-              { key: 'repair', labelKey: 'review.tabs.repair', icon: Wrench },
+              { key: 'replay', labelKey: 'review.tabs.replay' },
+              { key: 'raw', labelKey: 'review.tabs.rawOutput' },
+              { key: 'repair', labelKey: 'review.tabs.repair' },
             ] as const
           ).map((tab) => {
-            const Icon = tab.icon;
             const selected = activeTab === tab.key;
             return (
               <button
@@ -655,13 +779,13 @@ export const AiReviewTerminal: FC<AiReviewTerminalProps> = ({
                 aria-controls={'review-panel-' + tab.key}
                 onClick={() => setActiveTab(tab.key)}
                 className={
-                  'inline-flex items-center gap-1.5 rounded px-2.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vibe-accent ' +
+                  '-mb-px border-b-2 px-2.5 text-xs font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vibe-accent ' +
+                  (compact ? 'py-1.5 ' : 'py-2 ') +
                   (selected
-                    ? 'bg-vibe-accent/10 text-vibe-accent'
-                    : 'text-vibe-muted hover:bg-vibe-bg hover:text-vibe-text')
+                    ? 'border-vibe-accent text-vibe-accent'
+                    : 'border-transparent text-vibe-muted hover:text-vibe-text')
                 }
               >
-                <Icon className="h-3.5 w-3.5" aria-hidden="true" />
                 {t(tab.labelKey)}
               </button>
             );
@@ -673,41 +797,23 @@ export const AiReviewTerminal: FC<AiReviewTerminalProps> = ({
           role="tabpanel"
           id="review-panel-replay"
           aria-labelledby="review-tab-replay"
-          className="space-y-3"
+          className={(compact ? 'space-y-2 pt-2' : 'space-y-3 pt-3')}
         >
-        <span className="block truncate text-xs text-vibe-faint">
-          {t('review.replayCaption', {
-            time: detail?.reviewedAt ? formatRunTime(detail.reviewedAt) : t('review.timeNotRecorded'),
-          })}
-        </span>
+        {!compact && (
+          <span className="block truncate text-[11px] text-vibe-faint">
+            {t('review.replayCaption', {
+              time: detail?.reviewedAt ? formatRunTime(detail.reviewedAt) : t('review.timeNotRecorded'),
+            })}
+          </span>
+        )}
 
-        <ReviewStepStrip mode="replay" completed={replayCompleted} />
+        <ReviewStepStrip
+          mode="replay"
+          completed={replayed ? replayCompleted : REVIEW_STEPS.length}
+          compact={compact}
+        />
 
-        <div className="flex items-center gap-3">
-          <div className="flex h-12 w-16 shrink-0 items-baseline justify-center rounded-md border border-vibe-border bg-vibe-card">
-            <span className="text-xl font-semibold tabular-nums text-vibe-accent">
-              {finalScore == null ? '--' : countedScore}
-            </span>
-            <span className="text-xs text-vibe-muted">{t('review.scoreSuffix')}</span>
-          </div>
-          <div
-            role="meter"
-            aria-label={t('review.meterAria')}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={countedScore}
-            className="h-1.5 flex-1 overflow-hidden rounded-full bg-vibe-border"
-          >
-            <div
-              className="h-full rounded-full bg-vibe-accent transition-[width] duration-700 ease-out motion-reduce:transition-none"
-              // Guard the divisor: a stored score of 0 is real (0/100, meter empty) and must not
-              // become NaN% the way 0/0 would.
-              style={{ width: `${!finalScore ? 0 : Math.max(0, Math.min(100, (countedScore / finalScore) * 100))}%` }}
-            />
-          </div>
-        </div>
-
-        <div className="space-y-2">
+        <div className={compact ? 'space-y-1.5' : 'space-y-3'}>
           {sections.map((section) => {
             const Icon = section.icon;
             // Which step names this section, found by key rather than by position: the strip's
@@ -717,20 +823,20 @@ export const AiReviewTerminal: FC<AiReviewTerminalProps> = ({
             // A section comes in with the step that names it, dim before that. The content is in
             // the DOM from the start - this is a reveal for the eye, not a fetch - so assistive
             // technology and tests read the finished review either way.
-            const revealed = reduceMotion || replayCompleted > stepIndex;
+            const revealed = !replayed || reduceMotion || replayCompleted > stepIndex;
             return (
               <section
                 key={section.key}
                 className={
-                  'rounded-md border p-3 transition-opacity duration-500 motion-reduce:transition-none ' +
-                  (revealed ? 'border-vibe-border bg-vibe-card opacity-100' : 'border-vibe-border/60 bg-vibe-card/60 opacity-40')
+                  'transition-opacity duration-500 motion-reduce:transition-none ' +
+                  (revealed ? 'opacity-100' : 'opacity-40')
                 }
               >
-                <h4 className={'mb-1.5 flex items-center gap-1.5 text-xs font-semibold ' + section.color}>
+                <h4 className={'flex items-center gap-1.5 text-[11px] font-semibold ' + section.color + (compact ? ' mb-0.5' : ' mb-1.5')}>
                   <Icon className="h-3.5 w-3.5" />
                   {t('review.sections.' + section.titleKey)}
                 </h4>
-                <Findings values={section.value} />
+                <Findings values={section.value} compact={compact} />
               </section>
             );
           })}
@@ -741,6 +847,7 @@ export const AiReviewTerminal: FC<AiReviewTerminalProps> = ({
           evidenceAnchors={evidenceAnchors}
           activeEvidenceIndex={activeEvidenceIndex}
           onEvidenceSelect={onEvidenceSelect}
+          compact={compact}
         />
         </div>
         )}
@@ -750,7 +857,7 @@ export const AiReviewTerminal: FC<AiReviewTerminalProps> = ({
             role="tabpanel"
             id="review-panel-raw"
             aria-labelledby="review-tab-raw"
-            className="space-y-3"
+            className="space-y-3 pt-3"
           >
             <RawOutputPanel detail={detail} />
           </div>
@@ -761,12 +868,13 @@ export const AiReviewTerminal: FC<AiReviewTerminalProps> = ({
             role="tabpanel"
             id="review-panel-repair"
             aria-labelledby="review-tab-repair"
-            className="space-y-3"
+            className="space-y-3 pt-3"
           >
             <RepairRecordPanel detail={detail} />
           </div>
         )}
       </div>
+      {children}
     </ReviewCard>
   );
 };
