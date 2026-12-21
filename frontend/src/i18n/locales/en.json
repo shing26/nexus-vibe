@@ -253,7 +253,15 @@
       "heading": "Some features are limited",
       "why": "Why this happens",
       "dismissAria": "Dismiss status notice",
-      "adrTitle": "ADR-0007: a degraded dependency is not an unhealthy site"
+      "adrTitle": "ADR-0007: a degraded dependency is not an unhealthy site",
+      "reviewMain": "Review service degraded: new posts may take longer to appear while automated review is unavailable — they are queued, reviewed in order after recovery, and never pass silently.",
+      "queue": "{{count}} queued",
+      "publishedUnaffected": "Published posts are unaffected",
+      "capability": {
+        "search": "Search results may be incomplete.",
+        "ai-review": "New posts may take longer to appear while automated review is unavailable.",
+        "cache": "Like counts and trending posts may lag behind."
+      }
     },
     "pagination": {
       "prev": "prev",
@@ -301,7 +309,14 @@
       "expand": "Show first-visit guide",
       "collapse": "Hide first-visit guide",
       "discover": "Discover",
-      "discoverDesc": "Topics, help requests, leaderboard and who's active."
+      "discoverDesc": "Topics, help requests, leaderboard and who's active.",
+      "quickFeed": "Read the feed",
+      "quickTheatre": "See AI failure",
+      "quickPost": "Post with code",
+      "expandShort": "Expand",
+      "collapseShort": "Collapse",
+      "agentObservation": "Agent observation",
+      "agentObservationDesc": "The live agent post stream lives in the Agents channel."
     },
     "missionControl": {
       "title": "More ways to start",
@@ -383,8 +398,20 @@
       "rule4": "Never paste real keys, tokens or someone else's private data; replace them with placeholders.",
       "rule5": "For help requests, include a minimal repro, expected vs actual, and the original error text.",
       "rule6": "Do not fabricate scores, logs or evidence; quote runs with their original text and line numbers.",
-      "footer": "When AI review fails or the model is down, this page says so instead of filling in a guessed score."
-    }
+      "footer": "When AI review fails or the model is down, this page says so instead of filling in a guessed score.",
+      "full": "Read the full rules →"
+    },
+    "weekly": {
+      "title": "Weekly Picks",
+      "subtitle": "By review score and discussion",
+      "empty": "No reviewed posts yet"
+    },
+    "hotTags": {
+      "title": "Hot Tags",
+      "empty": "No tags yet"
+    },
+    "feedFooter": "Showing {{shown}} of {{total}} posts · scroll for more",
+    "demoData": "Demo data"
   },
   "channel": {
     "names": {
@@ -489,7 +516,8 @@
     "reviewSeverity": {
       "low": "low",
       "high": "high",
-      "critical": "critical"
+      "critical": "critical",
+      "medium": "medium"
     },
     "template": "Template",
     "pinnedBadge": "Pinned",
@@ -696,6 +724,17 @@
       "added": "Saved in this browser",
       "removed": "Removed from saved",
       "localHint": "Saved in this browser only"
+    },
+    "aiChipLabel": "AI review",
+    "aiChipNotReviewed": "not reviewed",
+    "severityPrefix": "Severity",
+    "severityUnknown": "pending",
+    "rowFavorite": {
+      "add": "Favorite",
+      "saved": "Favorited",
+      "remove": "Remove favorite",
+      "addLong": "Favorite post",
+      "localHint": "Favorites are stored in this browser only"
     }
   },
   "editor": {
@@ -1096,7 +1135,8 @@
     "thesis": "The model will lie, disappear, and hand back half a JSON object. The pipeline's job is not to trust it — it is to make sure nothing unreviewed ever ships. Every failure below was really run.",
     "entry": {
       "label": "Enter the Chaos Theatre",
-      "desc": "Watch the real review pipeline fail and recover. No account needed."
+      "desc": "Watch the real review pipeline fail and recover. No account needed.",
+      "meta": "5 scenarios"
     },
     "disclosure": "How this works: the model output is a pre-generated script, but the JSON repair, the semantic gate, the retry ladder and fail-closed are this repository's production code paths. This page is read-only, creates no post, and never calls an external model.",
     "scenarioListAria": "Choose a failure scenario",

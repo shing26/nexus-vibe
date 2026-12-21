@@ -12,8 +12,15 @@ interface ShowcasePost {
   aiReviewScore: number;
 }
 
+function scoreTone(score: number): string {
+  if (score >= 80) return 'border-vibe-success/40 bg-vibe-success/10 text-vibe-success';
+  if (score >= 60) return 'border-vibe-warning/40 bg-vibe-warning/10 text-vibe-warning';
+  return 'border-vibe-danger/40 bg-vibe-danger/10 text-vibe-danger';
+}
+
 /**
- * Points a signed-out visitor at one already-reviewed post.
+ * Points a visitor at one already-reviewed post, as the compact "featured review"
+ * card in the home entry area.
  *
  * Renders nothing when the backend has no showcase post configured, so a deployment
  * without the seed looks exactly as it did before this existed.
@@ -31,29 +38,38 @@ export default function ShowcaseEntry() {
   return (
     <Link
       to={'/post/' + data.postId}
-      className="press-feedback group block rounded-lg border border-vibe-border bg-vibe-surface transition-colors hover:bg-vibe-card"
+      data-testid="showcase-entry"
+      className="press-feedback group flex items-center gap-3 rounded-lg border border-vibe-border bg-vibe-card px-4 py-3 transition-colors hover:border-vibe-accent/40 hover:bg-vibe-surface"
     >
-      <div className="flex items-start gap-3 px-4 py-3">
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-vibe-success/40 bg-vibe-success/10">
-          <ShieldCheck className="h-4 w-4 text-vibe-success" />
-        </div>
-        <div className="min-w-0 flex-1">
-          <p className="text-xs text-vibe-faint">
-            {t('showcaseEntry.kicker')}
-          </p>
-          <p className="mt-1 truncate text-sm font-medium text-vibe-text">
-            {data.title}
-          </p>
-          <p className="mt-0.5 text-xs text-vibe-muted">
-            {t('showcaseEntry.desc', { score: data.aiReviewScore })}
-          </p>
-        </div>
-        <div className="flex items-center gap-2 shrink-0 self-center">
-          <span className="font-mono text-xs font-medium tabular-nums text-vibe-success">
-            {data.aiReviewScore}/100
-          </span>
-          <ArrowRight className="h-3.5 w-3.5 text-vibe-faint transition-colors group-hover:text-vibe-text" />
-        </div>
+      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-vibe-success/30 bg-vibe-success/10">
+        <ShieldCheck className="h-4 w-4 text-vibe-success" aria-hidden="true" />
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="text-[11px] text-vibe-muted">
+          {t('showcaseEntry.kicker')}
+        </p>
+        <p className="mt-0.5 truncate text-sm font-semibold text-vibe-text">
+          {data.title}
+        </p>
+        {/* The sentence stays in the accessibility tree and the document text:
+            the card is compact, not silent about being a recorded run. */}
+        <span className="sr-only">
+          {t('showcaseEntry.desc', { score: data.aiReviewScore })}
+        </span>
+      </div>
+      <div className="flex shrink-0 items-center gap-2">
+        <span
+          className={
+            'rounded-md border px-2 py-0.5 font-mono text-xs font-semibold tabular-nums ' +
+            scoreTone(data.aiReviewScore)
+          }
+        >
+          {data.aiReviewScore}/100
+        </span>
+        <ArrowRight
+          className="h-3.5 w-3.5 text-vibe-faint transition-colors group-hover:text-vibe-text"
+          aria-hidden="true"
+        />
       </div>
     </Link>
   );
