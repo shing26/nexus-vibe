@@ -25,7 +25,17 @@ export interface DegradedCapability {
 export function useDegradedCapabilities() {
   return useQuery<DegradedCapability[]>({
     queryKey: ['status', 'capabilities'],
-    queryFn: async () => (await apiClient.get<ApiResponse<DegradedCapability[]>>('/status/capabilities')).data.data ?? [],
+    queryFn: async () => {
+      const body = (await apiClient.get<ApiResponse<DegradedCapability[]>>('/status/capabilities')).data.data;
+      // The banner's contract is "nothing to report" unless the endpoint really
+      // returned a list of capabilities. A proxy error page or a test double that
+      // answers with an unrelated shape must not crash every consumer of this hook.
+      if (!Array.isArray(body)) return [];
+      return body.filter(
+        (capability): capability is DegradedCapability =>
+          !!capability && typeof capability === 'object' && typeof capability.key === 'string',
+      );
+    },
     staleTime: 1000 * 30,
     refetchInterval: 1000 * 60,
     retry: 1,

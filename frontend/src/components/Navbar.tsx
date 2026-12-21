@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { FileText, LogIn, LogOut, Mail, Menu, Moon, PenSquare, Search, Settings, Sun, User, UserPlus } from 'lucide-react';
+import { ChevronDown, FileText, LogIn, LogOut, Mail, Menu, Moon, Plus, Search, Settings, Sun, User, UserPlus } from 'lucide-react';
 import { useAuthStore } from '../stores/authStore';
 import { useThemeStore } from '../stores/themeStore';
 import { useUnreadCount, formatUnreadCount } from '../hooks/useUnreadCount';
@@ -141,9 +141,10 @@ export default function Navbar({ onOpenDrawer }: NavbarProps) {
           {isAuthenticated && (
             <Link
               to="/post/new"
+              data-testid="publish-button"
               className="press-feedback hidden items-center gap-1.5 rounded-md bg-vibe-accent px-3 py-1.5 text-xs font-medium text-vibe-on-accent transition-colors hover:bg-vibe-accent/90 sm:inline-flex"
             >
-              <PenSquare className="h-3.5 w-3.5" />
+              <Plus className="h-3.5 w-3.5" />
               {t('common:user.newPost')}
             </Link>
           )}
@@ -173,9 +174,22 @@ export default function Navbar({ onOpenDrawer }: NavbarProps) {
                 aria-label={t('common:user.menu')}
                 aria-haspopup="menu"
                 aria-expanded={menuOpen}
-                className="press-feedback flex h-8 w-8 items-center justify-center rounded-full bg-vibe-text text-xs font-semibold text-vibe-bg"
+                className="press-feedback flex h-8 items-center gap-1.5 rounded-full pr-1 sm:pr-2"
               >
-                {(user?.nickname || user?.username || '?').charAt(0).toUpperCase()}
+                <span
+                  aria-hidden="true"
+                  data-testid="navbar-avatar"
+                  className="flex h-7 w-7 items-center justify-center rounded-full bg-vibe-accent text-xs font-semibold text-vibe-on-accent"
+                >
+                  {(user?.nickname || user?.username || '?').charAt(0).toUpperCase()}
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="hidden max-w-[96px] truncate text-xs font-medium text-vibe-text sm:inline"
+                >
+                  {user?.nickname || user?.username}
+                </span>
+                <ChevronDown aria-hidden="true" className="hidden h-3.5 w-3.5 text-vibe-muted sm:block" />
               </button>
               {menuOpen && (
                 <div

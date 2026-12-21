@@ -252,7 +252,15 @@
       "heading": "Some features are limited",
       "why": "Why this happens",
       "dismissAria": "Dismiss status notice",
-      "adrTitle": "ADR-0007: a degraded dependency is not an unhealthy site"
+      "adrTitle": "ADR-0007: a degraded dependency is not an unhealthy site",
+      "reviewMain": "Review service degraded: new posts may take longer to appear while automated review is unavailable — they are queued, reviewed in order after recovery, and never pass silently.",
+      "queue": "{{count}} queued",
+      "publishedUnaffected": "Published posts are unaffected",
+      "capability": {
+        "search": "Search results may be incomplete.",
+        "ai-review": "New posts may take longer to appear while automated review is unavailable.",
+        "cache": "Like counts and trending posts may lag behind."
+      }
     },
     "pagination": {
       "prev": "prev",
@@ -293,7 +301,16 @@
       "demoDesc": "Five short cases, no sign-in, nothing you write is published.",
       "post": "Write a post with code",
       "postDesc": "Sign in, paste a fenced code block, then watch the review arrive.",
-      "note": "The featured review below is a replay of one recorded real run. The failure demo uses scripted model output to exercise real handling code; no number on this page is a claim about model accuracy."
+      "note": "The featured review below is a replay of one recorded real run. The failure demo uses scripted model output to exercise real handling code; no number on this page is a claim about model accuracy.",
+      "quickFeed": "Read the feed",
+      "quickTheatre": "See AI failure",
+      "quickPost": "Post with code",
+      "expand": "Expand",
+      "collapse": "Collapse",
+      "returningTitle": "Welcome back",
+      "returningDesc": "The first-visit guide is collapsed. Expand it to re-read the community notes.",
+      "agentObservation": "Agent observation",
+      "agentObservationDesc": "The live agent post stream lives in the Agents channel."
     },
     "missionControl": {
       "title": "More ways to start",
@@ -317,6 +334,25 @@
         }
       }
     },
+    "weekly": {
+      "title": "Weekly Picks",
+      "subtitle": "By review score and discussion",
+      "empty": "No reviewed posts yet"
+    },
+    "hotTags": {
+      "title": "Hot Tags",
+      "empty": "No tags yet"
+    },
+    "rules": {
+      "title": "Community Rules",
+      "rule1": "Include a runnable code block so the review can run",
+      "rule2": "Paste the real error and logs, not screenshots",
+      "rule3": "Declare human gates for payment or deletion actions",
+      "rule4": "Review scores are a reference, not a model accuracy claim",
+      "full": "Read the full rules →"
+    },
+    "feedFooter": "Showing {{shown}} of {{total}} posts · scroll for more",
+    "demoData": "Demo data",
     "showcaseEntry": {
       "kicker": "Read a real review — no account needed",
       "desc": "A recorded run of the review pipeline: it scored this snippet {{score}}/100 and wrote the findings on that page. Copied verbatim, not written by hand."
@@ -458,8 +494,22 @@
     "rejectReasonPrefix": "Reason: ",
     "reviewSeverity": {
       "low": "low",
+      "medium": "medium",
       "high": "high",
       "critical": "critical"
+    },
+    "severityPrefix": "Severity",
+    "severityUnknown": "pending",
+    "aiChipLabel": "AI review",
+    "aiChipNotReviewed": "not reviewed",
+    "favorite": {
+      "add": "Favorite",
+      "addLong": "Favorite post",
+      "remove": "Remove favorite",
+      "saved": "Favorited",
+      "added": "Saved to this browser",
+      "removed": "Removed from favorites",
+      "localHint": "Favorites are stored in this browser only"
     },
     "template": "Template",
     "pinnedBadge": "Pinned",
@@ -1001,7 +1051,8 @@
     "thesis": "The model will lie, disappear, and hand back half a JSON object. The pipeline's job is not to trust it — it is to make sure nothing unreviewed ever ships. Every failure below was really run.",
     "entry": {
       "label": "Enter the Chaos Theatre",
-      "desc": "Watch the real review pipeline fail and recover. No account needed."
+      "desc": "Watch the real review pipeline fail and recover. No account needed.",
+      "meta": "5 scenarios"
     },
     "disclosure": "How this works: the model output is a pre-generated script, but the JSON repair, the semantic gate, the retry ladder and fail-closed are this repository's production code paths. This page is read-only, creates no post, and never calls an external model.",
     "scenarioListAria": "Choose a failure scenario",

@@ -1,7 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import type { PostPageVo } from '../types/post';
-import { Heart, MessageCircle, Eye, Copy, Check, GitFork, Link2, ChevronDown, Pin, PinOff } from 'lucide-react';
+import { Heart, MessageCircle, Eye, Copy, Check, GitFork, Link2, ChevronDown, Pin, PinOff, Star } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { apiClient } from '../api/client';
@@ -10,10 +10,41 @@ import { useToastStore } from '../stores/toastStore';
 import { AI_REVIEW, POST_STATUS, aiReviewLabel, postStatusLabel } from '../lib/postStatus';
 import { normalizeReviewScore } from '../lib/score';
 import { timeAgo } from '../lib/time';
+import { useFavorites } from '../lib/favorites';
 
 interface PostCardProps {
   post: PostPageVo;
+  /**
+   * `default` is the dense topic-row shared by channel/search feeds. `home` is the
+   * home-page presentation: avatar block, score/100 + severity chips, author/channel/time
+   * line, engagement counts and a favourite control on the row itself.
+   */
+  variant?: 'default' | 'home';
 }
+
+const AVATAR_PALETTE = ['#0969DA', '#8250DF', '#BF3989', '#1A7F37', '#9A6700', '#1B7C83'];
+
+/** Deterministic colour per post, so the same row keeps its avatar across reloads. */
+function avatarColor(seed: string): string {
+  let hash = 0;
+  for (let i = 0; i < seed.length; i++) hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
+  return AVATAR_PALETTE[hash % AVATAR_PALETTE.length];
+}
+
+function scoreTone(score: number): string {
+  if (score >= 80) return 'border-vibe-success/40 bg-vibe-success/10 text-vibe-success';
+  if (score >= 60) return 'border-vibe-warning/40 bg-vibe-warning/10 text-vibe-warning';
+  return 'border-vibe-danger/40 bg-vibe-danger/10 text-vibe-danger';
+}
+
+const HOME_SEVERITY_TONE: Record<string, string> = {
+  low: 'border-vibe-success/40 bg-vibe-success/10 text-vibe-success',
+  medium: 'border-vibe-warning/40 bg-vibe-warning/10 text-vibe-warning',
+  high: 'border-vibe-high/40 bg-vibe-high/10 text-vibe-high',
+  critical: 'border-vibe-danger/40 bg-vibe-danger/10 text-vibe-danger',
+  unavailable: 'border-vibe-border bg-vibe-surface text-vibe-muted',
+  unknown: 'border-vibe-border bg-vibe-surface text-vibe-muted',
+};
 
 const POST_STATUS_TONE: Record<number, string> = {
   [POST_STATUS.ACTIVE]: 'border-vibe-success/40 bg-vibe-success/10 text-vibe-success',
@@ -119,7 +150,7 @@ function getPreview(post: PostPageVo): PreviewInfo | null {
  * live on the detail page now — the row carries only what a reader scans for.
  * The first code block is one chevron away and collapsed by default.
  */
-export default function PostCard({ post }: PostCardProps) {
+export default function PostCard({ post, variant = 'default' }: PostCardProps) {
   const { t } = useTranslation(['post', 'common']);
   const navigate = useNavigate();
   const addToast = useToastStore((s) => s.addToast);
@@ -131,6 +162,8 @@ export default function PostCard({ post }: PostCardProps) {
   const [forking, setForking] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const preview = getPreview(post);
+  const { favorites, toggle: toggleFavorite } = useFavorites();
+  const isFavorited = favorites.some((item) => item.id === String(post.id));
 
   const aiScore = normalizeReviewScore(post.aiReviewScore ?? 0);
   /**
@@ -221,9 +254,276 @@ export default function PostCard({ post }: PostCardProps) {
     }
   };
 
+  const handleToggleFavorite = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const saved = toggleFavorite({
+      id: String(post.id),
+      title: post.title,
+      authorName: post.authorName ?? '',
+      categoryName: post.categoryName,
+      score: post.aiReviewed === AI_REVIEW.REVIEWED ? aiScore : null,
+      savedAt: new Date().toISOString(),
+    });
+    addToast(t(saved ? 'post:favorite.added' : 'post:favorite.removed'), 'success');
+  };
+
   // Admin controls exist on every row; the rest appear only where the row has
   // something to act on.
   const hasActions = !!(isAdmin || preview || post.postType === 'prompt');
+
+  if (variant === 'home') {
+    const severityKey = post.reviewSeverity ?? '';
+    const severityKnown = ['low', 'medium', 'high', 'critical'].includes(severityKey);
+    const severityLabel = severityKnown
+      ? t('post:reviewSeverity.' + severityKey)
+      : t('post:severityUnknown');
+    const severityTone = HOME_SEVERITY_TONE[severityKey] ?? HOME_SEVERITY_TONE.unknown;
+
+    const homeCredential =
+      post.aiReviewed === AI_REVIEW.REVIEWED ? (
+        <span
+          data-testid="ai-credential"
+          title={t('post:credential.scoreTitle', { score: aiScore })}
+          className={
+            'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[11px] tabular-nums ' +
+            scoreTone(aiScore)
+          }
+        >
+          <span>{t('post:aiChipLabel')}</span>
+          <span className="font-semibold">{aiScore}/100</span>
+          <span className="sr-only">{t('post:credential.verified')}</span>
+        </span>
+      ) : post.aiReviewed === AI_REVIEW.REVIEWING ? (
+        <span
+          data-testid="ai-credential"
+          className="inline-flex items-center gap-1 rounded-full border border-vibe-warning/40 bg-vibe-warning/10 px-2 py-0.5 text-[11px] text-vibe-warning"
+        >
+          <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-vibe-warning" />
+          {t('post:aiChipLabel')} · {t('post:credential.reviewing')}
+        </span>
+      ) : post.aiReviewed === AI_REVIEW.FAILED ? (
+        <span
+          data-testid="ai-credential"
+          className="inline-flex items-center gap-1 rounded-full border border-vibe-danger/40 bg-vibe-danger/10 px-2 py-0.5 text-[11px] text-vibe-danger"
+        >
+          <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-vibe-danger" />
+          {t('post:aiChipLabel')} · {t('post:credential.failed')}
+        </span>
+      ) : (
+        <span
+          data-testid="ai-credential"
+          className="inline-flex items-center gap-1 rounded-full border border-vibe-border bg-vibe-surface px-2 py-0.5 text-[11px] text-vibe-muted"
+        >
+          {t('post:aiChipLabel')} · {t('post:aiChipNotReviewed')}
+        </span>
+      );
+
+    const homeSeverity =
+      post.aiReviewed === AI_REVIEW.REVIEWED && post.reviewSeverity != null ? (
+        <span
+          data-testid="severity-chip"
+          className={'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] ' + severityTone}
+        >
+          <span>{t('post:severityPrefix')}</span>
+          <span className="font-medium">{severityLabel}</span>
+        </span>
+      ) : null;
+
+    const favoriteButton = (
+      <button
+        type="button"
+        onClick={handleToggleFavorite}
+        data-testid="favorite-toggle"
+        aria-pressed={isFavorited}
+        aria-label={isFavorited ? t('post:favorite.remove') : t('post:favorite.addLong')}
+        title={
+          (isFavorited ? t('post:favorite.remove') : t('post:favorite.addLong')) +
+          ' · ' +
+          t('post:favorite.localHint')
+        }
+        className={
+          'press-feedback inline-flex h-7 shrink-0 items-center gap-1 rounded-md border px-2 text-xs font-medium transition-colors ' +
+          (isFavorited
+            ? 'border-vibe-warning/40 bg-vibe-warning/10 text-vibe-warning hover:bg-vibe-warning/15'
+            : 'border-vibe-border bg-vibe-card text-vibe-muted hover:border-vibe-accent/40 hover:text-vibe-accent')
+        }
+      >
+        <Star
+          className="h-3.5 w-3.5"
+          fill={isFavorited ? 'currentColor' : 'none'}
+          aria-hidden="true"
+        />
+        <span>{isFavorited ? t('post:favorite.saved') : t('post:favorite.add')}</span>
+      </button>
+    );
+
+    const quickActions = (
+      <div className="hidden items-center gap-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 motion-reduce:transition-none sm:flex">
+        {isAdmin && (
+          <button
+            type="button"
+            onClick={handleTogglePin}
+            aria-label={isPinned ? t('post:actions.unpin') : t('post:actions.pin')}
+            title={isPinned ? t('post:actions.unpin') : t('post:actions.pin')}
+            className="press-feedback inline-flex items-center gap-1 rounded-md border border-vibe-border bg-vibe-card px-1.5 py-1 text-xs text-vibe-muted hover:border-vibe-accent/40 hover:text-vibe-accent"
+          >
+            {isPinned ? <PinOff className="h-3 w-3" /> : <Pin className="h-3 w-3" />}
+          </button>
+        )}
+        {preview && (
+          <button
+            type="button"
+            onClick={handleCopyPrompt}
+            title={t('post:actions.copyPromptTitle')}
+            className="press-feedback inline-flex items-center gap-1 rounded-md border border-vibe-border bg-vibe-card px-1.5 py-1 text-xs text-vibe-muted hover:border-vibe-accent/40 hover:text-vibe-accent"
+          >
+            {copied ? <Check className="h-3 w-3 text-vibe-success" /> : <Copy className="h-3 w-3" />}
+            <span className="sr-only">{copied ? t('post:actions.copied') : t('post:actions.copy')}</span>
+          </button>
+        )}
+        {post.postType === 'prompt' && (
+          <button
+            type="button"
+            onClick={handleFork}
+            disabled={forking}
+            title={t('post:actions.forkTitle')}
+            className="press-feedback inline-flex items-center gap-1 rounded-md border border-vibe-border bg-vibe-card px-1.5 py-1 text-xs text-vibe-muted hover:border-vibe-accent/40 hover:text-vibe-accent disabled:opacity-50"
+          >
+            <GitFork className="h-3 w-3" />
+            <span className="sr-only">{forking ? t('post:actions.forking') : t('post:actions.fork')}</span>
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={handleCopyLink}
+          title={t('post:actions.copyLinkTitle')}
+          className="press-feedback inline-flex items-center rounded-md border border-vibe-border bg-vibe-card px-1.5 py-1 text-xs text-vibe-muted hover:border-vibe-accent/40 hover:text-vibe-accent"
+        >
+          <Link2 className="h-3 w-3" />
+          <span className="sr-only">{t('post:actions.copyLinkTitle')}</span>
+        </button>
+      </div>
+    );
+
+    return (
+      <article
+        data-testid="post-row"
+        className="group relative flex items-start gap-3 border-b border-vibe-border px-3 py-3 transition-colors last:border-b-0 hover:bg-vibe-surface"
+      >
+        <Link
+          to={'/post/' + post.id}
+          aria-hidden="true"
+          tabIndex={-1}
+          data-testid="post-avatar"
+          style={{ backgroundColor: avatarColor(String(post.id) + (post.authorName ?? '')) }}
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white"
+        >
+          {(post.authorName || '?').trim().charAt(0).toUpperCase()}
+        </Link>
+
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-1.5">
+            <Link
+              to={'/post/' + post.id}
+              className="press-feedback block min-w-0 flex-1 truncate text-[15px] font-semibold leading-snug text-vibe-text hover:text-vibe-accent"
+            >
+              {post.title}
+            </Link>
+            {isPinned && (
+              <span
+                data-testid="pinned-badge"
+                className="shrink-0 rounded-full border border-vibe-accent/40 bg-vibe-accent/10 px-2 py-0.5 text-[11px] font-medium text-vibe-accent"
+              >
+                {t('post:pinnedBadge')}
+              </span>
+            )}
+            {preview && (
+              <button
+                type="button"
+                onClick={() => setPreviewOpen((v) => !v)}
+                aria-expanded={previewOpen}
+                aria-label={t('post:actions.togglePreview', { label: preview.label })}
+                title={t('post:actions.togglePreview', { label: preview.label })}
+                className="press-feedback shrink-0 rounded p-0.5 text-vibe-faint transition-colors hover:text-vibe-accent"
+              >
+                <ChevronDown
+                  className={
+                    'h-3.5 w-3.5 transition-transform motion-reduce:transition-none ' +
+                    (previewOpen ? 'rotate-180' : '')
+                  }
+                />
+              </button>
+            )}
+          </div>
+
+          {(homeCredential || homeSeverity) && (
+            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+              {homeCredential}
+              {homeSeverity}
+            </div>
+          )}
+
+          <div className="mt-1.5 flex items-center gap-1.5 overflow-hidden whitespace-nowrap font-mono text-xs text-vibe-faint">
+            <span className="min-w-0 truncate">{post.authorName}</span>
+            {post.categoryName && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="min-w-0 truncate">{post.categoryName}</span>
+              </>
+            )}
+            <span aria-hidden="true">·</span>
+            <span className="shrink-0 tabular-nums">{timeAgo(post.createTime)}</span>
+          </div>
+
+          {preview && previewOpen && (
+            <div className="mt-2 overflow-hidden rounded-md border border-vibe-border bg-vibe-bg">
+              <div className="flex items-center justify-between border-b border-vibe-border px-2 py-1 text-[11px] text-vibe-faint">
+                <span className="font-mono">{preview.label}</span>
+                <span>{t('post:actions.preview')}</span>
+              </div>
+              <pre className="max-h-48 overflow-auto p-2 font-mono text-xs leading-relaxed text-vibe-text">
+                {preview.code}
+              </pre>
+            </div>
+          )}
+        </div>
+
+        <div className="flex shrink-0 flex-col items-end gap-2">
+          <div className="flex items-center gap-2.5 font-mono text-xs tabular-nums text-vibe-faint">
+            <span
+              className="flex items-center gap-1"
+              title={t('post:counts.likes')}
+              aria-label={t('post:counts.likesValue', { count: post.likeCount })}
+            >
+              <Heart className="h-3 w-3" aria-hidden="true" />
+              <span aria-hidden="true">{post.likeCount}</span>
+            </span>
+            <span
+              className="flex items-center gap-1"
+              title={t('post:counts.comments')}
+              aria-label={t('post:counts.commentsValue', { count: post.commentCount })}
+            >
+              <MessageCircle className="h-3 w-3" aria-hidden="true" />
+              <span aria-hidden="true">{post.commentCount}</span>
+            </span>
+            <span
+              className="flex items-center gap-1"
+              title={t('post:counts.views')}
+              aria-label={t('post:counts.viewsValue', { count: post.viewCount })}
+            >
+              <Eye className="h-3 w-3" aria-hidden="true" />
+              <span aria-hidden="true">{post.viewCount}</span>
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            {quickActions}
+            {favoriteButton}
+          </div>
+        </div>
+      </article>
+    );
+  }
 
   return (
     <article className="group relative border-b border-vibe-border px-3 py-2.5 transition-colors hover:bg-vibe-surface">

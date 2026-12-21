@@ -14,13 +14,16 @@ interface SidebarProps {
 }
 
 /**
- * The single navigation surface for channels: the community group (seven channels plus
- * the tag directory) and, for a signed-in reader, the personal group. Signed-out
- * visitors see only the community group. The active channel gets the accent color and a left rail.
+ * The single navigation surface for channels: the community group (seven channels,
+ * the tag directory and the expandable service-status / recent-reviews panel) and,
+ * for a signed-in reader, the personal group (creations, post flow, posts, drafts,
+ * messages, settings, and the maintenance tools for admins). Signed-out visitors
+ * see only the community group. The active row gets a white card, the accent rail
+ * and the accent icon color.
  *
  * <p>Three width regimes by CSS, not by JS: the drawer below `lg` keeps full labels;
  * `lg`–`xl` (1024–1279px) collapses to a 48px icon rail with a hover/focus tooltip;
- * `xl` and up restores the 240px sidebar. Labels stay in the accessibility tree at
+ * `xl` and up restores the 192px sidebar. Labels stay in the accessibility tree at
  * every width (`sr-only` rather than `hidden`), so an icon-only rail is still
  * navigable by a screen reader.</p>
  */
@@ -32,15 +35,15 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
   const unreadCount = useUnreadCount();
 
   const itemClass = (active: boolean) =>
-    'press-feedback group relative flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm transition-colors ' +
+    'press-feedback group relative flex items-center gap-2 rounded-md border px-2 py-1.5 text-[13px] transition-colors ' +
     'lg:justify-center lg:gap-0 lg:px-0 xl:justify-start xl:gap-2.5 xl:px-2 ' +
     (active
-      ? 'bg-vibe-bg font-medium text-vibe-text'
-      : 'text-vibe-muted hover:bg-vibe-card hover:text-vibe-text');
+      ? 'border-vibe-border bg-vibe-bg font-medium text-vibe-text shadow-sm'
+      : 'border-transparent text-vibe-muted hover:bg-vibe-card hover:text-vibe-text');
 
   const railClass = (active: boolean) =>
     'before:absolute before:left-0 before:top-1.5 before:bottom-1.5 before:w-0.5 before:rounded-full ' +
-    (active ? 'before:bg-vibe-text' : 'before:bg-transparent');
+    (active ? 'before:bg-vibe-accent' : 'before:bg-transparent');
 
   const labelClass =
     'min-w-0 flex-1 truncate lg:sr-only xl:not-sr-only xl:min-w-0 xl:flex-1 xl:truncate';
@@ -85,7 +88,7 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
         aria-label={accessibleLabel}
         className={itemClass(active) + ' ' + railClass(active)}
       >
-        <Icon className="h-4 w-4 shrink-0" />
+        <Icon className={'h-4 w-4 shrink-0' + (active ? ' text-vibe-accent' : '')} />
         <span className={labelClass}>{label}</span>
         {hasUnread && (
           <span
@@ -112,6 +115,29 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
       })}
       {row('/tags', Tag, t('common:nav.tags'), location.pathname === '/tags')}
 
+      {/* Live probes are an operator aid, not a reader task: one collapsed row
+          keeps them reachable while the channel list stays quiet by default.
+          It lives in the community group, right after the tag directory. */}
+      <details className="mt-1">
+        <summary
+          title={t('common:nav.statusDetails')}
+          aria-label={t('common:nav.statusDetails')}
+          className={itemClass(false) + ' group cursor-pointer [&::-webkit-details-marker]:hidden'}
+        >
+          <Activity className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className={labelClass + ' xl:text-xs'}>{t('common:nav.statusDetails')}</span>
+          <span
+            aria-hidden="true"
+            className="ml-auto hidden h-1.5 w-1.5 shrink-0 rounded-full bg-vibe-warning xl:block"
+          />
+          {railTip(t('common:nav.statusDetails'))}
+        </summary>
+        <div className="border-t border-vibe-border pt-1">
+          <SystemPulse />
+          <SidebarReviews />
+        </div>
+      </details>
+
       {user && (
         <>
           <p className={sectionClass + ' pt-4'}>{t('common:nav.mine')}</p>
@@ -121,45 +147,27 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
           {row('/drafts', FileText, t('common:nav.drafts'), location.pathname === '/drafts')}
           {row('/user/messages', Mail, t('common:nav.messages'), location.pathname.startsWith('/user/messages'), undefined, unreadCount)}
           {row('/user/settings', Settings, t('common:nav.settings'), location.pathname.startsWith('/user/settings'))}
+
+          {isAdmin && (
+            <details className="mt-1">
+              <summary
+                title={t('common:nav.maintenance')}
+                aria-label={t('common:nav.maintenance')}
+                className={itemClass(false) + ' group cursor-pointer [&::-webkit-details-marker]:hidden'}
+              >
+                <Wrench className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span className={labelClass}>{t('common:nav.maintenance')}</span>
+                {railTip(t('common:nav.maintenance'))}
+              </summary>
+              <div className="mt-1 flex flex-col gap-1 border-t border-vibe-border pt-1">
+                {row('/admin/audit', ShieldCheck, t('common:nav.auditQueue'), location.pathname === '/admin/audit')}
+                {row('/admin/dashboard', LayoutDashboard, t('common:nav.dashboard'), location.pathname === '/admin/dashboard')}
+                {row('/agent-logs', Activity, t('common:nav.agentLogs'), location.pathname.startsWith('/agent-logs'))}
+              </div>
+            </details>
+          )}
         </>
       )}
-
-      {isAdmin && (
-        <details className="mx-2 mt-2">
-          <summary
-            title={t('common:nav.maintenance')}
-            aria-label={t('common:nav.maintenance')}
-            className={itemClass(false) + ' group cursor-pointer'}
-          >
-            <Wrench className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span className={labelClass}>{t('common:nav.maintenance')}</span>
-            {railTip(t('common:nav.maintenance'))}
-          </summary>
-          <div className="mt-1 flex flex-col gap-1 border-t border-vibe-border pt-1">
-            {row('/admin/audit', ShieldCheck, t('common:nav.auditQueue'), location.pathname === '/admin/audit')}
-            {row('/admin/dashboard', LayoutDashboard, t('common:nav.dashboard'), location.pathname === '/admin/dashboard')}
-            {row('/agent-logs', Activity, t('common:nav.agentLogs'), location.pathname.startsWith('/agent-logs'))}
-          </div>
-        </details>
-      )}
-
-      {/* Live probes are an operator aid, not a reader task: one collapsed row
-          keeps them reachable while the channel list stays quiet by default. */}
-      <details className="mx-2 mt-2">
-        <summary
-          title={t('common:nav.statusDetails')}
-          aria-label={t('common:nav.statusDetails')}
-          className={itemClass(false) + ' group cursor-pointer'}
-        >
-          <Activity className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span className={labelClass}>{t('common:nav.statusDetails')}</span>
-          {railTip(t('common:nav.statusDetails'))}
-        </summary>
-        <div className="border-t border-vibe-border pt-1">
-          <SystemPulse />
-          <SidebarReviews />
-        </div>
-      </details>
     </nav>
   );
 }

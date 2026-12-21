@@ -877,18 +877,36 @@ export default function TheatrePage() {
   );
 }
 
-export function TheatreEntry({ label, desc }: { label: string; desc: string }) {
+export function TheatreEntry({
+  label,
+  desc,
+  meta,
+}: {
+  label: string;
+  desc: string;
+  meta?: string;
+}) {
   return (
     <Link
       to="/theatre"
       data-testid="theatre-entry"
-      className="press-feedback group flex items-center justify-between gap-3 rounded-lg border border-vibe-border bg-vibe-surface px-4 py-3 transition-colors hover:bg-vibe-card"
+      className="press-feedback group flex items-center justify-between gap-3 rounded-lg border border-vibe-border bg-vibe-card px-4 py-3 transition-colors hover:border-vibe-accent/40 hover:bg-vibe-surface"
     >
       <span className="min-w-0">
-        <span className="block text-sm font-medium text-vibe-text">{label}</span>
-        <span className="mt-0.5 block text-xs text-vibe-muted">{desc}</span>
+        <span className="block text-sm font-semibold text-vibe-text">{label}</span>
+        <span className="mt-0.5 block truncate text-xs text-vibe-muted">{desc}</span>
       </span>
-      <ArrowRight className="h-4 w-4 shrink-0 text-vibe-faint transition-colors group-hover:text-vibe-text" />
+      <span className="flex shrink-0 items-center gap-2">
+        {meta && (
+          <span
+            data-testid="theatre-entry-meta"
+            className="rounded-full border border-vibe-border bg-vibe-surface px-2 py-0.5 text-[11px] text-vibe-muted"
+          >
+            {meta}
+          </span>
+        )}
+        <ArrowRight className="h-4 w-4 shrink-0 text-vibe-faint transition-colors group-hover:text-vibe-text" />
+      </span>
     </Link>
   );
 }
