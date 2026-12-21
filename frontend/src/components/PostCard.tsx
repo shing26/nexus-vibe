@@ -1,7 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import type { PostPageVo } from '../types/post';
-import { Heart, MessageCircle, Eye, Copy, Check, GitFork, Link2, ChevronDown, Pin, PinOff } from 'lucide-react';
+import { Heart, MessageCircle, Eye, Copy, Check, GitFork, Link2, ChevronDown, Pin, PinOff, Bookmark, BookmarkCheck } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { apiClient } from '../api/client';
@@ -10,6 +10,7 @@ import { useToastStore } from '../stores/toastStore';
 import { AI_REVIEW, POST_STATUS, aiReviewLabel, postStatusLabel } from '../lib/postStatus';
 import { normalizeReviewScore } from '../lib/score';
 import { timeAgo } from '../lib/time';
+import { useFavorites } from '../lib/favorites';
 
 interface PostCardProps {
   post: PostPageVo;
@@ -131,6 +132,8 @@ export default function PostCard({ post }: PostCardProps) {
   const [forking, setForking] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const preview = getPreview(post);
+  const { favorites, toggle: toggleFavorite } = useFavorites();
+  const saved = favorites.some((item) => item.id === String(post.id));
 
   const aiScore = normalizeReviewScore(post.aiReviewScore ?? 0);
   /**
@@ -149,6 +152,7 @@ export default function PostCard({ post }: PostCardProps) {
       >
         <Check className="h-3 w-3" aria-hidden="true" />
         <span>{aiScore}</span>
+        <span aria-hidden="true">/100</span>
         <span>{t('post:credential.verified')}</span>
       </span>
     ) : post.aiReviewed === AI_REVIEW.REVIEWING ? (
@@ -162,6 +166,23 @@ export default function PostCard({ post }: PostCardProps) {
         {t('post:credential.failed')}
       </span>
     ) : null;
+
+  const handleToggleFavorite = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const nowSaved = toggleFavorite({
+      id: String(post.id),
+      title: post.title,
+      authorName: post.authorName,
+      categoryName: post.categoryName,
+      score: post.aiReviewed === AI_REVIEW.REVIEWED && aiScore > 0 ? aiScore : null,
+      savedAt: new Date().toISOString(),
+    });
+    addToast(
+      nowSaved ? t('post:favorite.added') : t('post:favorite.removed'),
+      'success',
+    );
+  };
 
   const handleCopyLink = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -351,6 +372,24 @@ export default function PostCard({ post }: PostCardProps) {
             )}
           </div>
         )}
+        <button
+          type="button"
+          data-testid="favorite-toggle"
+          onClick={handleToggleFavorite}
+          aria-pressed={saved}
+          aria-label={saved ? t('post:favorite.remove') : t('post:favorite.add')}
+          title={saved ? t('post:favorite.remove') : t('post:favorite.add')}
+          className={
+            'press-feedback hidden shrink-0 self-start rounded p-1 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vibe-accent sm:inline-flex ' +
+            (saved ? 'text-vibe-accent' : 'text-vibe-faint hover:text-vibe-accent')
+          }
+        >
+          {saved ? (
+            <BookmarkCheck className="h-3.5 w-3.5" aria-hidden="true" />
+          ) : (
+            <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />
+          )}
+        </button>
         <button
           type="button"
           onClick={handleCopyLink}
