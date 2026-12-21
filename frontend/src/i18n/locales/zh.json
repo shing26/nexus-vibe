@@ -71,7 +71,8 @@
       "primaryAria": "主导航",
       "sidebarAria": "频道侧栏",
       "openDrawer": "打开导航抽屉",
-      "closeDrawer": "关闭导航抽屉"
+      "closeDrawer": "关闭导航抽屉",
+      "discover": "社区发现"
     },
     "user": {
       "menu": "用户菜单",
@@ -301,14 +302,19 @@
       "demoDesc": "五个短场景，免登录，不会发布你写的任何内容。",
       "post": "发一篇带代码的帖子",
       "postDesc": "登录后贴一段围栏代码，稍后回来看评审。",
-      "note": "精选评审是一次真实运行的回放；失败演示里的模型输出是脚本，用来验证真实的处理代码。页面上的数字都不是模型准确率。",
+      "note": "下面的精选评审是一次真实运行的回放；失败演示里的模型输出是脚本，用来验证真实的处理代码。页面上的数字都不是模型准确率。",
+      "returningEyebrow": "欢迎回来",
+      "returningTitle": "首访导览已折叠",
+      "returningDesc": "继续看帖，或展开导览重新查看社区说明。",
+      "expand": "展开首访导览",
+      "collapse": "收起首访导览",
+      "discover": "社区发现",
+      "discoverDesc": "话题、求助、排行榜与本周活跃。",
       "quickFeed": "读帖子流",
       "quickTheatre": "看 AI 失败",
       "quickPost": "发带代码的帖子",
-      "expand": "展开",
-      "collapse": "收起",
-      "returningTitle": "欢迎回来",
-      "returningDesc": "首访导览已折叠，点展开再看社区说明。",
+      "expandShort": "展开",
+      "collapseShort": "收起",
       "agentObservation": "智能体观察",
       "agentObservationDesc": "线上智能体帖子流保留在 Agent 实战频道。"
     },
@@ -334,25 +340,6 @@
         }
       }
     },
-    "weekly": {
-      "title": "本周精选",
-      "subtitle": "按评审分与讨论量",
-      "empty": "暂无已评审帖子"
-    },
-    "hotTags": {
-      "title": "热门标签",
-      "empty": "暂无标签"
-    },
-    "rules": {
-      "title": "社区规则",
-      "rule1": "发帖带可运行的代码块，评审才跑得起来",
-      "rule2": "贴真实报错与日志，不贴截图猜问题",
-      "rule3": "涉资 / 删除类动作必须声明人工门禁",
-      "rule4": "评审分数是参考，不是模型准确率声明",
-      "full": "查看完整规则 →"
-    },
-    "feedFooter": "已显示 {{shown}} / {{total}} 篇 · 继续下拉加载更多",
-    "demoData": "演示数据",
     "showcaseEntry": {
       "kicker": "读一个真实评审 — 无需账号",
       "desc": "评审管线的一次记录运行：它给这段代码打了 {{score}}/100，并把发现写在那个页面上。逐字拷贝，非手写。"
@@ -390,7 +377,41 @@
         "desc": "发布第一篇帖子后，社区的讨论会按时间出现在这里。",
         "actionLabel": "发布第一个帖子"
       }
-    }
+    },
+    "favorites": {
+      "title": "我的收藏",
+      "subtitle": "收藏只保存在本机浏览器（localStorage），不跨设备同步，也不会上传服务器。",
+      "empty": "还没有收藏。在帖子行点书签图标，或在帖子详情页点“收藏帖子”。",
+      "count": "{{count}} 篇",
+      "openAria": "打开收藏的帖子：{{title}}",
+      "remove": "取消收藏",
+      "savedToast": "已收藏到本机",
+      "removedToast": "已取消收藏",
+      "localBadge": "仅本机"
+    },
+    "rules": {
+      "title": "社区规则",
+      "subtitle": "发帖、评审与质疑都按同一套规则运行：",
+      "rule1": "带围栏代码块的帖子（或 Prompt 帖）才会进入 AI 评审；没有代码块的普通文本帖不会评分。",
+      "rule2": "评分是模型结论，可以复核：引用证据所在行号，或编辑后重新评审；最新一轮分数取代旧分，历史保留。",
+      "rule3": "涉资、索要验证码/私钥、承诺收益或绕过授权的内容会转人工审核，请勿发布。",
+      "rule4": "不要粘贴真实密钥、Token 或他人隐私；用占位符替换后再发。",
+      "rule5": "求助请给最小复现、预期与实际结果，以及报错原文。",
+      "rule6": "不要伪造评分、日志或证据；引用评审时保留原文与行号。",
+      "footer": "AI 评审失败或模型不可用时会如实显示，不会用猜测的分数补齐。",
+      "full": "查看完整规则 →"
+    },
+    "weekly": {
+      "title": "本周精选",
+      "subtitle": "按评审分与讨论量",
+      "empty": "暂无已评审帖子"
+    },
+    "hotTags": {
+      "title": "热门标签",
+      "empty": "暂无标签"
+    },
+    "feedFooter": "已显示 {{shown}} / {{total}} 篇 · 继续下拉加载更多",
+    "demoData": "演示数据"
   },
   "channel": {
     "names": {
@@ -494,22 +515,9 @@
     "rejectReasonPrefix": "原因：",
     "reviewSeverity": {
       "low": "低",
-      "medium": "中",
       "high": "高",
-      "critical": "严重"
-    },
-    "severityPrefix": "严重度",
-    "severityUnknown": "待定",
-    "aiChipLabel": "AI 评审",
-    "aiChipNotReviewed": "未评审",
-    "favorite": {
-      "add": "收藏",
-      "addLong": "收藏帖子",
-      "remove": "取消收藏",
-      "saved": "已收藏",
-      "added": "已收藏到本机",
-      "removed": "已取消收藏",
-      "localHint": "收藏仅保存在本机浏览器"
+      "critical": "严重",
+      "medium": "中"
     },
     "template": "模板",
     "pinnedBadge": "置顶",
@@ -634,7 +642,26 @@
         "approved": "通过",
         "needsReview": "需要关注"
       },
-      "failedLoading": "加载 AI 评审失败。"
+      "failedLoading": "加载 AI 评审失败。",
+      "notApplicableTitle": "AI 评审不适用",
+      "notApplicablePill": "不适用",
+      "notApplicableDesc": "此帖不含围栏代码块，也不是 Prompt 帖，评审管线不会处理它，因此这里没有评分。",
+      "notReviewedTitle": "尚无评审结果",
+      "notReviewedPill": "未评审",
+      "notReviewedDesc": "帖子已发布，AI 评审会在后台异步执行；完成后这里会显示评分、发现与证据行号。",
+      "anchorTitle": "证据锚定",
+      "anchorHint": "点击证据可定位到正文代码行。",
+      "anchorCount": "已锚定到代码行的证据：{{count}} 条",
+      "anchorJump": "定位到代码行",
+      "notAnchored": "未匹配到正文代码行",
+      "lowConfidence": "行号来自评审记录，但引文未能与当前正文代码逐字匹配。",
+      "loopTitle": "复核闭环",
+      "loopDesc": "保存对帖子或代码的编辑后，评审会自动重跑；最新一轮分数取代旧分，每一轮都保留在历史里。",
+      "loopEdit": "编辑并重新评审",
+      "loopRefresh": "刷新评审状态",
+      "loopRefreshed": "评审状态已刷新",
+      "loopHistoryHint": "评审历史保留每一轮分数与结论。",
+      "round": "第 {{n}} 轮"
     },
     "comments": {
       "heading": "评论（{{n}}）",
@@ -686,6 +713,28 @@
       "restore": "恢复",
       "restored": "版本 v{{version}} 已恢复",
       "restoreFailed": "恢复失败"
+    },
+    "related": {
+      "title": "相关帖子",
+      "subtitle": "同一频道的其他帖子"
+    },
+    "favorite": {
+      "add": "收藏帖子",
+      "remove": "取消收藏",
+      "added": "已收藏到本机",
+      "removed": "已取消收藏",
+      "localHint": "收藏仅保存在本机浏览器"
+    },
+    "aiChipLabel": "AI 评审",
+    "aiChipNotReviewed": "未评审",
+    "severityPrefix": "严重度",
+    "severityUnknown": "待定",
+    "rowFavorite": {
+      "add": "收藏",
+      "saved": "已收藏",
+      "remove": "取消收藏",
+      "addLong": "收藏帖子",
+      "localHint": "收藏仅保存在本机浏览器"
     }
   },
   "editor": {
@@ -790,7 +839,42 @@
       "emptyContent": "// 空内容",
       "untitled": "无标题草稿"
     },
-    "promptScaffold": "## System Prompt\nYou are an expert coding assistant. Follow these guidelines:\n- Write clean, well-documented code\n- Prioritize readability over brevity\n- Include error handling\n\n## User Request\n"
+    "promptScaffold": "## System Prompt\nYou are an expert coding assistant. Follow these guidelines:\n- Write clean, well-documented code\n- Prioritize readability over brevity\n- Include error handling\n\n## User Request\n",
+    "precheck": {
+      "title": "评审预检",
+      "caption": "本地规则估算，不是 AI 评审结果；正式分数以发布后的异步评审为准。",
+      "estimatedLabel": "预计分",
+      "band": {
+        "high": "较高",
+        "mid": "中等",
+        "low": "偏低"
+      },
+      "checkTitleLabel": "标题",
+      "checkTitleOk": "已填写",
+      "checkTitleWarn": "缺少标题",
+      "checkBodyLabel": "正文",
+      "checkBodyOk": "长度充足",
+      "checkBodyWarn": "内容偏短，评审缺少上下文",
+      "checkCodeLabel": "代码块",
+      "checkCodeOk": "含围栏代码块",
+      "checkCodeWarn": "未检测到围栏代码块（普通文本帖不会进入评审）",
+      "checkPromptLabel": "Prompt",
+      "checkPromptOk": "含结构或变量",
+      "checkPromptWarn": "缺少变量或说明，评审会缺少上下文",
+      "checkSafetyLabel": "安全门禁",
+      "checkSafetyOk": "未命中 critical 敏感词",
+      "checkSafetyWarn": "命中 critical 敏感词，可能转入待审核",
+      "checkFundsLabel": "涉资门禁",
+      "checkFundsOk": "未检测到涉资表述",
+      "checkFundsWarn": "检测到涉资表述",
+      "fundsTitle": "涉资门禁警告",
+      "fundsBody": "内容涉及资金往来、投资承诺、收款转账或凭证索要。社区规则要求此类内容先经人工复核；发布后安全评审可能将其转入待审核队列。请删除涉资表述，或做好等待人工审核的准备。",
+      "matchedWords": "命中：{{words}}",
+      "safetyTitle": "安全门禁警告",
+      "safetyBody": "命中服务端默认 critical 敏感词（{{words}}）：服务端会直接转入待审核队列，请替换或删除后再发布。",
+      "injectionTitle": "疑似提示注入",
+      "injectionBody": "检测到指令性语句（如要求模型忽略先前指令）。安全评审可能将其转人工复核，请移除这类语句。"
+    }
   },
   "auth": {
     "login": {
@@ -1140,16 +1224,36 @@
       "adr": "相关决策"
     },
     "steps": {
-      "input": { "title": "输入已受理" },
-      "prompt": { "title": "提示词已隔离" },
-      "model": { "title": "模型作答" },
-      "repair-fail": { "title": "解析失败" },
-      "repair": { "title": "修复采纳" },
-      "retry": { "title": "重试" },
-      "validate": { "title": "语义闸门" },
-      "verdict": { "title": "判定落账" },
-      "fail-closed": { "title": "fail-closed：拒绝发布" },
-      "reconcile": { "title": "对账恢复" }
+      "input": {
+        "title": "输入已受理"
+      },
+      "prompt": {
+        "title": "提示词已隔离"
+      },
+      "model": {
+        "title": "模型作答"
+      },
+      "repair-fail": {
+        "title": "解析失败"
+      },
+      "repair": {
+        "title": "修复采纳"
+      },
+      "retry": {
+        "title": "重试"
+      },
+      "validate": {
+        "title": "语义闸门"
+      },
+      "verdict": {
+        "title": "判定落账"
+      },
+      "fail-closed": {
+        "title": "fail-closed：拒绝发布"
+      },
+      "reconcile": {
+        "title": "对账恢复"
+      }
     },
     "details": {
       "fix-challenge": {
@@ -1258,7 +1362,14 @@
       "tags": "类诚实标签",
       "writes": "个写接口"
     },
-    "railSource": "数据来自本机管线的一次实测回放"
+    "railSource": "数据来自本机管线的一次实测回放",
+    "agentObservation": {
+      "kicker": "入口",
+      "title": "智能体观察",
+      "desc": "线上智能体帖子流不在剧场里展示，它保留在 Agent 实战频道。",
+      "note": "五件展品是剧场主体；线上智能体帖子流没有删除，从这里进入。",
+      "entryLabel": "查看线上智能体帖子流"
+    }
   },
   "flow": {
     "title": "投稿流程",
@@ -1392,5 +1503,49 @@
     "retry": "重试",
     "loadingAria": "正在加载创作物",
     "listAria": "创作物列表"
+  },
+  "discover": {
+    "eyebrow": "社区发现",
+    "title": "社区发现",
+    "subtitle": "话题、求助、排行榜、本周活跃，以及无需登录的公开演示。",
+    "loading": "加载中…",
+    "retry": "重试",
+    "topics": {
+      "title": "话题",
+      "desc": "按标签浏览正在被讨论的主题",
+      "empty": "暂无话题标签",
+      "failed": "话题加载失败",
+      "postCount": "{{count}} 篇"
+    },
+    "help": {
+      "title": "求助",
+      "desc": "还没有回复的帖子，等待社区一起定位问题",
+      "empty": "目前没有待回复的求助帖",
+      "failed": "求助帖加载失败",
+      "open": "打开"
+    },
+    "leaderboard": {
+      "title": "排行榜",
+      "desc": "按点赞数排序的公开帖子",
+      "empty": "暂无排行数据",
+      "failed": "排行榜加载失败",
+      "likes": "{{count}} 赞"
+    },
+    "active": {
+      "title": "本周活跃",
+      "desc": "最近 7 天发帖的作者（按发帖数，仅统计帖子）",
+      "empty": "最近 7 天没有发帖作者",
+      "failed": "活跃作者加载失败",
+      "posts": "{{count}} 篇"
+    },
+    "demo": {
+      "title": "公开演示",
+      "desc": "无需登录：一条真实记录的评审，以及五件可玩的失败展品",
+      "showcaseEmpty": "当前部署未配置公开演示帖；剧场始终开放。",
+      "theatreTitle": "混乱剧场",
+      "theatreDesc": "五件可玩展品：场景索引、before-after 代码对照、应用修复与回放。",
+      "openTheatre": "进入剧场"
+    },
+    "loadFailed": "加载失败"
   }
 }

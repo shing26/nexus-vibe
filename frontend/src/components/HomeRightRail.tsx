@@ -5,7 +5,7 @@ import { apiClient } from '../api/client';
 import type { PostPageVo } from '../types/post';
 import { AI_REVIEW } from '../lib/postStatus';
 import { normalizeReviewScore } from '../lib/score';
-import { COMMUNITY_RULES_URL } from '../links';
+import CommunityRulesCard from './CommunityRulesCard';
 
 interface TagUsage {
   tagId: number;
@@ -80,25 +80,18 @@ export default function HomeRightRail({ enabled = true }: { enabled?: boolean })
     .sort((a, b) => Number(b.postCount ?? 0) - Number(a.postCount ?? 0))
     .slice(0, 6);
 
-  const rules = [
-    t('rules.rule1'),
-    t('rules.rule2'),
-    t('rules.rule3'),
-    t('rules.rule4'),
-  ];
-
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <section
         data-testid="weekly-picks"
-        className="rounded-lg border border-vibe-border bg-vibe-card p-4"
+        className="rounded-lg border border-vibe-border bg-vibe-card p-3"
       >
         <h2 className="text-sm font-semibold text-vibe-text">{t('weekly.title')}</h2>
         <p className="mt-0.5 text-[11px] text-vibe-muted">{t('weekly.subtitle')}</p>
         {weekly.length === 0 ? (
           <p className="mt-2 text-xs text-vibe-muted">{t('weekly.empty')}</p>
         ) : (
-          <ol className="mt-2.5 space-y-2">
+          <ol className="mt-2 space-y-1.5">
             {weekly.map((post, index) => {
               const score = normalizeReviewScore(post.aiReviewScore ?? 0);
               return (
@@ -125,18 +118,18 @@ export default function HomeRightRail({ enabled = true }: { enabled?: boolean })
 
       <section
         data-testid="hot-tags"
-        className="rounded-lg border border-vibe-border bg-vibe-card p-4"
+        className="rounded-lg border border-vibe-border bg-vibe-card p-3"
       >
         <h2 className="text-sm font-semibold text-vibe-text">{t('hotTags.title')}</h2>
         {tags.length === 0 ? (
           <p className="mt-2 text-xs text-vibe-muted">{t('hotTags.empty')}</p>
         ) : (
-          <div className="mt-2.5 grid grid-cols-2 gap-1.5">
+          <div className="mt-2 grid grid-cols-2 gap-1">
             {tags.map((tag) => (
               <Link
                 key={tag.tagId}
                 to={'/search?tagId=' + tag.tagId}
-                className="flex min-w-0 items-center justify-between gap-1 rounded-md border border-vibe-accent/20 bg-vibe-accent/5 px-2 py-1 text-[11px] text-vibe-accent transition-colors hover:border-vibe-accent/40 hover:bg-vibe-accent/10"
+                className="flex min-w-0 items-center justify-between gap-1 rounded-md border border-vibe-accent/20 bg-vibe-accent/5 px-1.5 py-0.5 text-[11px] text-vibe-accent transition-colors hover:border-vibe-accent/40 hover:bg-vibe-accent/10"
               >
                 <span className="min-w-0 truncate">#{tag.name}</span>
                 <span className="shrink-0 font-mono tabular-nums text-vibe-muted">{tag.postCount}</span>
@@ -146,25 +139,7 @@ export default function HomeRightRail({ enabled = true }: { enabled?: boolean })
         )}
       </section>
 
-      <section
-        data-testid="community-rules"
-        className="rounded-lg border border-vibe-border bg-vibe-card p-4"
-      >
-        <h2 className="text-sm font-semibold text-vibe-text">{t('rules.title')}</h2>
-        <ul className="mt-2 list-disc space-y-1 pl-4 text-xs leading-relaxed text-vibe-muted">
-          {rules.map((rule) => (
-            <li key={rule}>{rule}</li>
-          ))}
-        </ul>
-        <a
-          href={COMMUNITY_RULES_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="mt-2.5 inline-flex items-center gap-1 text-xs font-medium text-vibe-accent hover:underline"
-        >
-          {t('rules.full')}
-        </a>
-      </section>
+      <CommunityRulesCard />
     </div>
   );
 }

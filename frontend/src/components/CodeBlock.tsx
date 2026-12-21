@@ -154,31 +154,59 @@ export default function CodeBlock({
   language,
   code,
   highlightLines,
+  anchorLines,
+  activeAnchorLine,
+  anchorIdPrefix,
 }: {
   language: string;
   code: string;
   highlightLines?: number[];
+  /** Review-evidence lines (1-based). Drawn with the accent rail, distinct from
+   *  the warning rail that `highlightLines` uses in the Chaos Theatre. */
+  anchorLines?: number[];
+  /** The evidence line currently selected; rendered with a stronger fill. */
+  activeAnchorLine?: number | null;
+  /** Prefix for the per-line element id, e.g. `code-anchor-0` → `code-anchor-0-3`. */
+  anchorIdPrefix?: string;
 }) {
   const dark = useThemeStore((s) => s.dark);
   const normalized = LANGUAGE_ALIASES[language.toLowerCase()] ?? language.toLowerCase();
   const marked = highlightLines ?? [];
+  const anchored = anchorLines ?? [];
+  const hasAnchors = anchored.length > 0;
+  const hasLines = marked.length > 0 || hasAnchors;
+  const lineId = (lineNumber: number) =>
+    anchorIdPrefix ? `${anchorIdPrefix}-${lineNumber}` : undefined;
   if (!SUPPORTED_LANGUAGES.has(normalized)) {
     return (
       <pre className="overflow-x-auto bg-vibe-bg p-4 text-xs text-vibe-text">
-        {marked.length
-          ? code.split('\n').map((line, index) => (
-              <span
-                key={index}
-                data-testid={marked.includes(index + 1) ? 'code-highlight-line' : undefined}
-                className={
-                  marked.includes(index + 1)
-                    ? 'block border-l-2 border-vibe-warning bg-vibe-warning/10 pl-2'
-                    : 'block'
-                }
-              >
-                {line || ' '}
-              </span>
-            ))
+        {hasLines
+          ? code.split('\n').map((line, index) => {
+              const lineNumber = index + 1;
+              const isMarked = marked.includes(lineNumber);
+              const isAnchored = anchored.includes(lineNumber);
+              const isActive = isAnchored && activeAnchorLine === lineNumber;
+              const classes = isMarked
+                ? 'block border-l-2 border-vibe-warning bg-vibe-warning/10 pl-2'
+                : isActive
+                  ? 'block border-l-2 border-vibe-accent bg-vibe-accent/20 pl-2'
+                  : isAnchored
+                    ? 'block border-l-2 border-vibe-accent bg-vibe-accent/10 pl-2'
+                    : 'block';
+              return (
+                <span
+                  key={index}
+                  id={isAnchored ? lineId(lineNumber) : undefined}
+                  data-testid={
+                    isMarked ? 'code-highlight-line' : isAnchored ? 'code-anchor-line' : undefined
+                  }
+                  data-anchor-active={isActive ? 'true' : undefined}
+                  className={classes}
+                >
+                  {line || ' '}
+                </span>
+              );
+            })
           : code}
       </pre>
     );
@@ -189,27 +217,46 @@ export default function CodeBlock({
       style={dark ? oneDark : githubLight}
       language={normalized}
       PreTag="div"
-      wrapLines={marked.length > 0}
+      wrapLines={hasLines}
       // `lineProps` only receives a real line number when the generator is asked
       // for line numbers; the column itself is hidden, we only want the number.
-      showLineNumbers={marked.length > 0}
+      showLineNumbers={hasLines}
       lineNumberContainerStyle={{ display: 'none' }}
       lineNumberStyle={{ display: 'none' }}
       lineProps={
-        marked.length > 0
-          ? (lineNumber: number) => ({
-              style: {
-                display: 'block',
-                ...(marked.includes(lineNumber)
-                  ? {
-                      borderLeft: '2px solid var(--color-vibe-warning, #d9a13b)',
-                      backgroundColor: 'rgba(217, 161, 59, 0.12)',
-                      paddingLeft: '0.5rem',
-                    }
-                  : {}),
-              },
-              'data-testid': marked.includes(lineNumber) ? 'code-highlight-line' : undefined,
-            })
+        hasLines
+          ? (lineNumber: number) => {
+              const isMarked = marked.includes(lineNumber);
+              const isAnchored = anchored.includes(lineNumber);
+              const isActive = isAnchored && activeAnchorLine === lineNumber;
+              return {
+                id: isAnchored ? lineId(lineNumber) : undefined,
+                style: {
+                  display: 'block',
+                  ...(isMarked
+                    ? {
+                        borderLeft: '2px solid var(--color-vibe-warning, #d9a13b)',
+                        backgroundColor: 'rgba(217, 161, 59, 0.12)',
+                        paddingLeft: '0.5rem',
+                      }
+                    : isAnchored
+                      ? {
+                          borderLeft: `2px solid ${isActive ? 'var(--color-vibe-accent, #5aa9ff)' : 'rgba(90, 169, 255, 0.75)'}`,
+                          backgroundColor: isActive
+                            ? 'rgba(90, 169, 255, 0.22)'
+                            : 'rgba(90, 169, 255, 0.12)',
+                          paddingLeft: '0.5rem',
+                        }
+                      : {}),
+                },
+                'data-testid': isMarked
+                  ? 'code-highlight-line'
+                  : isAnchored
+                    ? 'code-anchor-line'
+                    : undefined,
+                'data-anchor-active': isActive ? 'true' : undefined,
+              };
+            }
           : undefined
       }
       // R6: the block lives inside a TerminalWindow whose rounded corners come from

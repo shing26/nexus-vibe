@@ -7,44 +7,57 @@ import {
   isFavorite,
   removeFavorite,
   toggleFavorite,
+  type FavoritePost,
 } from './favorites';
 
-describe('device-local favorites', () => {
+const post: FavoritePost = {
+  id: '42',
+  title: 'A saved post',
+  authorName: 'shing',
+  categoryName: 'Agent 实战',
+  score: 85,
+  savedAt: '2026-12-20T10:00:00.000Z',
+};
+
+describe('favorites (localStorage only)', () => {
   beforeEach(() => {
+    localStorage.clear();
     clearFavorites();
-    localStorage.removeItem(FAVORITES_STORAGE_KEY);
   });
 
-  it('adds, reports, and removes a favorite while persisting to localStorage', () => {
-    const post = {
-      id: '42',
-      title: 'A saved post',
-      authorName: 'alice',
-      categoryName: 'Agent 实战',
-      score: 80,
-      savedAt: '2026-12-21T00:00:00.000Z',
-    };
+  it('starts empty and persists a favorite under the local key', () => {
+    expect(getFavorites()).toEqual([]);
+    addFavorite(post);
+    expect(isFavorite('42')).toBe(true);
+    const raw = localStorage.getItem(FAVORITES_STORAGE_KEY);
+    expect(raw).toContain('A saved post');
+    expect(getFavorites()).toEqual([post]);
+  });
 
-    expect(isFavorite('42')).toBe(false);
+  it('does not duplicate the same post id', () => {
+    addFavorite(post);
+    addFavorite({ ...post, title: 'A newer title' });
+    expect(getFavorites()).toHaveLength(1);
+    expect(getFavorites()[0].title).toBe('A saved post');
+  });
+
+  it('toggles saved state and removes on the second toggle', () => {
     expect(toggleFavorite(post)).toBe(true);
     expect(isFavorite('42')).toBe(true);
-    expect(getFavorites()).toHaveLength(1);
-    expect(JSON.parse(localStorage.getItem(FAVORITES_STORAGE_KEY) ?? '[]')[0].id).toBe('42');
-
     expect(toggleFavorite(post)).toBe(false);
     expect(isFavorite('42')).toBe(false);
     expect(getFavorites()).toEqual([]);
   });
 
-  it('deduplicates rows and ignores malformed stored entries', () => {
-    addFavorite({ id: '1', title: 'One', authorName: 'a', savedAt: '2026-12-21T00:00:00.000Z' });
-    addFavorite({ id: '1', title: 'One again', authorName: 'a', savedAt: '2026-12-21T00:00:00.000Z' });
-    expect(getFavorites()).toHaveLength(1);
+  it('removeFavorite leaves other entries untouched', () => {
+    addFavorite(post);
+    addFavorite({ ...post, id: '43', title: 'Another' });
+    removeFavorite('42');
+    expect(getFavorites().map((item) => item.id)).toEqual(['43']);
+  });
 
-    localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify([{ id: 'x' }, null, 'bad']));
-    expect(getFavorites()).toEqual([]);
-
-    removeFavorite('1');
-    expect(getFavorites()).toEqual([]);
+  it('drops malformed entries instead of crashing the page', () => {
+    localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify([{ id: 1, title: 'bad' }, post, { id: '42', title: 'dup' }]));
+    expect(getFavorites()).toEqual([post]);
   });
 });

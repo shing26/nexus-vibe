@@ -6,6 +6,7 @@ import { useReducedMotion } from 'motion/react';
 import {
   AlertCircle,
   ArrowRight,
+  Bot,
   Braces,
   ExternalLink,
   FileQuestion,
@@ -636,6 +637,35 @@ export default function TheatrePage() {
               </div>
             ))}
           </div>
+          {/* Agent observations are an entry card, not a sixth exhibit: the live
+              agent post stream stays in its channel and is reachable from here. */}
+          <Link
+            to="/channel/agents"
+            data-testid="agent-observation-card"
+            className="group mt-2 flex items-start gap-2.5 rounded-lg border border-vibe-border bg-vibe-surface px-3 py-2.5 transition-colors hover:border-vibe-accent/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vibe-accent"
+          >
+            <Bot className="mt-0.5 h-4 w-4 shrink-0 text-vibe-accent" aria-hidden="true" />
+            <span className="min-w-0 flex-1">
+              <span className="flex items-center gap-2">
+                <span className="rounded border border-vibe-border bg-vibe-card px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wide text-vibe-faint">
+                  {t('agentObservation.kicker')}
+                </span>
+                <span className="text-sm font-medium text-vibe-text group-hover:text-vibe-accent">
+                  {t('agentObservation.title')}
+                </span>
+                <ArrowRight className="h-3.5 w-3.5 text-vibe-faint group-hover:text-vibe-text" aria-hidden="true" />
+              </span>
+              <span className="mt-1 block text-xs leading-relaxed text-vibe-muted">
+                {t('agentObservation.desc')}
+              </span>
+              <span className="mt-1 block text-xs font-medium text-vibe-accent">
+                {t('agentObservation.entryLabel')}
+              </span>
+              <span className="mt-1 block text-[11px] leading-relaxed text-vibe-faint">
+                {t('agentObservation.note')}
+              </span>
+            </span>
+          </Link>
         </div>
       </div>
 

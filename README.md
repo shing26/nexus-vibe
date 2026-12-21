@@ -12,7 +12,7 @@
   <img src="https://img.shields.io/badge/Java-18-orange?logo=openjdk&logoColor=white&style=flat-square" alt="Java 18">
   <img src="https://img.shields.io/badge/Spring%20Boot-3.3.5-6DB33F?logo=springboot&logoColor=white&style=flat-square" alt="Spring Boot 3.3.5">
   <img src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white&style=flat-square" alt="React 19">
-  <img src="https://img.shields.io/badge/tests-658%20Java%20%2B%20287%20frontend-brightgreen?style=flat-square" alt="658 Java tests + 287 frontend tests">
+  <img src="https://img.shields.io/badge/tests-658%20Java%20%2B%20323%20frontend-brightgreen?style=flat-square" alt="658 Java tests + 323 frontend tests">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="License: MIT"></a>
   <img src="https://img.shields.io/github/stars/shing26/nexus-vibe?style=flat-square&label=stars" alt="GitHub stars">
   <img src="https://img.shields.io/github/last-commit/shing26/nexus-vibe?style=flat-square" alt="Last commit">
@@ -569,13 +569,22 @@ the restore rehearsal is [docs/runbook/restore.md](docs/runbook/restore.md).
 
 ## 🧪 Testing gates
 
-Measured 2026-12-17 on this machine: backend **658 tests / 107
+Measured 2026-12-21 on this machine: backend **658 tests / 107
 classes**, 0 failures, 0 errors, 0 skipped - counted from one `mvn -B test` summary line,
 never `target/surefire-reports/`, which accumulates runs and lies. Among the backend
 cases: the author of a fail-closed-held post reads their own pending-review detail while
 another user and an anonymous request still get 404 (2026-11-21), and the prompt-drift
-corpus renders the direct path's fixtures (2026-11-28). Frontend **287 tests /
-53 files**: the home layout (degraded queue banner with its feed-derived count, the collapsed start-here strip and its expanded guide, the home post rows with avatar, /100 score and severity chips, the device-local favourite toggle, weekly picks ordered by score + discussion, hot tags and community rules, and the light theme default), plus the severity chip on topic rows (a reviewed row shows the reviewer's severity
+corpus renders the direct path's fixtures (2026-11-28). Frontend **323 tests /
+61 files**: the NX-GRAFT-2 surface increments (the returning-visitor hero collapse and
+expand, the local-only favorites store and card, the community rules card, the permanent
+review card states for eligible/ineligible posts, evidence anchors on code lines and
+their jump/active highlight, the review loop and refresh action, same-channel related
+posts, the publish pre-check estimate with funds/safety warnings, the discover page
+sections, and the theatre agent-observation entry card), the home layout (degraded queue
+banner with its feed-derived count, the first-visit start-here guide and the collapsed
+returning-visitor strip, the home post rows with avatar, /100 score and severity chips,
+the device-local favourite toggle, weekly picks ordered by score + discussion, hot tags
+and community rules, and the light theme default), plus the severity chip on topic rows (a reviewed row shows the reviewer's severity
 verdict in the verdict's own tone, an unknown value renders nothing, rows whose review
 has not completed show no chip), the my-creations library (kind derivation from real post fields, count chips matching cards, tab filtering, device-local drafts), the observability-forum surface (the sidebar system pulse from the real capability API — degraded, all-normal and broken-API states; the AI credential chip on topic rows; the home ranking note; the profile's narrative stats sentence), the Chaos Theatre page (the scripted-output disclosure, the five scenario
 buttons, per-step REAL/INJECTED/POLICY honesty badges, the score-dial/stamp payoff, the
@@ -628,7 +637,7 @@ no test pairing `isOk()` with a non-200 code; a fifth scan requires every fronte
 mvn test                      # 658: unit + H2 integration + the source-scanning contract checks + the JaCoCo floor
 cd frontend && npm run build  # tsc strict, zero @ts-ignore
 cd frontend && npm run lint   # oxlint
-cd frontend && npm run test   # 287
+cd frontend && npm run test   # 323
 cd docker/observability/alert-bridge && python -m unittest -v test_alert_bridge   # 28
 python -m unittest discover -s scripts -p "test_ai_eval.py"                        # 38
 ```

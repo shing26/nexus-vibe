@@ -164,21 +164,23 @@ describe('HomePage layout', () => {
     expect(await within(banner).findByTestId('degradation-queue')).toHaveTextContent('1 queued');
     expect(banner).toHaveTextContent(/published posts are unaffected/i);
 
-    // START HERE starts as the collapsed strip; all three quick entries are present.
+    // First visit opens the full guide with the four entries and the agent stream.
     const startHere = screen.getByTestId('start-here');
+    expect(startHere).toHaveAttribute('data-collapsed', 'false');
+    expect(within(startHere).getByRole('link', { name: /Read the community feed/i })).toBeInTheDocument();
+    expect(within(startHere).getByRole('link', { name: /Discover/i })).toHaveAttribute('href', '/discover');
+    expect(within(startHere).getByRole('link', { name: /See what happens when AI fails/i })).toBeInTheDocument();
+    expect(within(startHere).getByRole('link', { name: /Write a post with code/i })).toBeInTheDocument();
+    expect(within(startHere).getByTestId('agent-observation-entry')).toHaveAttribute('href', '/channel/agents');
+
+    // Collapsing gives the compact strip with the three quick entries.
+    fireEvent.click(within(startHere).getByRole('button', { name: 'Collapse' }));
     expect(startHere).toHaveAttribute('data-collapsed', 'true');
     expect(within(startHere).getByRole('link', { name: /Read the feed/i })).toHaveAttribute('href', '#feed');
     expect(within(startHere).getByRole('link', { name: /See AI failure/i })).toHaveAttribute('href', '/theatre');
     expect(within(startHere).getByRole('link', { name: /Post with code/i })).toHaveAttribute('href', '/post/new');
-
     fireEvent.click(within(startHere).getByRole('button', { name: 'Expand' }));
     expect(startHere).toHaveAttribute('data-collapsed', 'false');
-    expect(within(startHere).getByRole('link', { name: /Read the community feed/i })).toBeInTheDocument();
-    expect(within(startHere).getByRole('link', { name: /See what happens when AI fails/i })).toBeInTheDocument();
-    expect(within(startHere).getByRole('link', { name: /Write a post with code/i })).toBeInTheDocument();
-    expect(within(startHere).getByTestId('agent-observation-entry')).toHaveAttribute('href', '/channel/agents');
-    fireEvent.click(within(startHere).getByRole('button', { name: 'Collapse' }));
-    expect(startHere).toHaveAttribute('data-collapsed', 'true');
 
     // Featured review card and Chaos Theatre card sit under the strip.
     expect(await screen.findByTestId('showcase-entry')).toHaveTextContent('30/100');
@@ -224,8 +226,8 @@ describe('HomePage layout', () => {
     expect(within(hotTags).getByRole('link', { name: /#Claude/ })).toHaveAttribute('href', '/search?tagId=2');
     expect(within(hotTags).getByRole('link', { name: /#Claude/ })).toHaveTextContent('7');
 
-    const rules = screen.getByTestId('community-rules');
-    expect(within(rules).getAllByRole('listitem')).toHaveLength(4);
+    const rules = screen.getByTestId('community-rules-card');
+    expect(within(rules).getAllByRole('listitem')).toHaveLength(6);
     expect(within(rules).getByRole('link', { name: /Read the full rules/i })).toHaveAttribute(
       'href',
       COMMUNITY_RULES_URL,
@@ -236,13 +238,14 @@ describe('HomePage layout', () => {
     mockApi([]);
     const first = renderHome();
     await waitFor(() => expect(screen.getAllByTestId('post-row')).toHaveLength(4));
-    expect(screen.getByTestId('start-here')).toHaveAttribute('data-collapsed', 'true');
+    expect(screen.getByTestId('start-here')).toHaveAttribute('data-collapsed', 'false');
     expect(localStorage.getItem('nexus.home.hero.visitedAt')).toBeTruthy();
     first.unmount();
 
     renderHome();
-    expect(await screen.findByText('Welcome back')).toBeInTheDocument();
+    expect(await screen.findByText(/welcome back/i)).toBeInTheDocument();
     expect(screen.getByTestId('start-here')).toHaveAttribute('data-collapsed', 'true');
+    expect(screen.getByTestId('hero-expand')).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('renders no banner placeholder when the review service is healthy', async () => {

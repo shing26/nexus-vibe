@@ -182,6 +182,7 @@ export default function PostCard({ post, variant = 'default' }: PostCardProps) {
       >
         <Check className="h-3 w-3" aria-hidden="true" />
         <span>{aiScore}</span>
+        <span aria-hidden="true">/100</span>
         <span>{t('post:credential.verified')}</span>
       </span>
     ) : post.aiReviewed === AI_REVIEW.REVIEWING ? (
@@ -336,11 +337,11 @@ export default function PostCard({ post, variant = 'default' }: PostCardProps) {
         onClick={handleToggleFavorite}
         data-testid="favorite-toggle"
         aria-pressed={isFavorited}
-        aria-label={isFavorited ? t('post:favorite.remove') : t('post:favorite.addLong')}
+        aria-label={isFavorited ? t('post:rowFavorite.remove') : t('post:rowFavorite.addLong')}
         title={
-          (isFavorited ? t('post:favorite.remove') : t('post:favorite.addLong')) +
+          (isFavorited ? t('post:rowFavorite.remove') : t('post:rowFavorite.addLong')) +
           ' · ' +
-          t('post:favorite.localHint')
+          t('post:rowFavorite.localHint')
         }
         className={
           'press-feedback inline-flex h-7 shrink-0 items-center gap-1 rounded-md border px-2 text-xs font-medium transition-colors ' +
@@ -354,7 +355,7 @@ export default function PostCard({ post, variant = 'default' }: PostCardProps) {
           fill={isFavorited ? 'currentColor' : 'none'}
           aria-hidden="true"
         />
-        <span>{isFavorited ? t('post:favorite.saved') : t('post:favorite.add')}</span>
+        <span>{isFavorited ? t('post:rowFavorite.saved') : t('post:rowFavorite.add')}</span>
       </button>
     );
 
@@ -651,6 +652,33 @@ export default function PostCard({ post, variant = 'default' }: PostCardProps) {
             )}
           </div>
         )}
+        {/* The same device-local favorite action stays available on every feed
+            surface (channel, search, profile). The home variant renders its
+            larger labelled button in the dedicated right-hand stack above. */}
+        <button
+          type="button"
+          data-testid="favorite-toggle"
+          onClick={handleToggleFavorite}
+          aria-pressed={isFavorited}
+          aria-label={isFavorited ? t('post:rowFavorite.remove') : t('post:rowFavorite.addLong')}
+          title={
+            (isFavorited ? t('post:rowFavorite.remove') : t('post:rowFavorite.addLong')) +
+            ' · ' +
+            t('post:rowFavorite.localHint')
+          }
+          className={
+            'press-feedback hidden shrink-0 rounded-md border p-1 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vibe-accent sm:inline-flex ' +
+            (isFavorited
+              ? 'border-vibe-warning/40 bg-vibe-warning/10 text-vibe-warning'
+              : 'border-vibe-border bg-vibe-card text-vibe-faint hover:text-vibe-accent')
+          }
+        >
+          <Star
+            className="h-3.5 w-3.5"
+            fill={isFavorited ? 'currentColor' : 'none'}
+            aria-hidden="true"
+          />
+        </button>
         <button
           type="button"
           onClick={handleCopyLink}

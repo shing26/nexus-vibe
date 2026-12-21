@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
@@ -10,15 +10,16 @@ import QueryError from '../components/QueryError';
 import ShowcaseEntry from '../components/ShowcaseEntry';
 import DegradationBanner from '../components/DegradationBanner';
 import HomeRightRail from '../components/HomeRightRail';
+import FavoritesCard from '../components/FavoritesCard';
 import { TheatreEntry } from './TheatrePage';
 import Pagination from '../components/Pagination';
 import Skeleton from '../components/Skeleton';
 import {
-  ArrowRight,
   BookOpen,
   Bug,
   ChevronDown,
   ChevronRight,
+  Compass,
   GitFork,
   Palette,
   PenSquare,
@@ -50,10 +51,11 @@ export default function HomePage() {
   const [activeTab, setActiveTab] = useState<Tab>('hot');
   const [page, setPage] = useState(1);
 
-  // Returning visitors meet the collapsed strip again on every visit; the expanded
-  // state is a deliberate in-session choice, never persisted across visits.
+  // Returning visitors meet the collapsed strip; a first visit opens the guide
+  // once (the graft contract pins both). Collapsing or expanding is an in-session
+  // choice, never persisted across visits.
   const [returning] = useState<boolean>(() => hasVisitedBefore());
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState<boolean>(() => !hasVisitedBefore());
   useEffect(() => {
     try {
       if (!localStorage.getItem(HERO_VISIT_KEY)) {
@@ -203,12 +205,14 @@ export default function HomePage() {
               and at least three post rows inside the 1280x800 first screen. */}
           <section
             data-testid="start-here"
-            data-collapsed={!expanded}
+            data-collapsed={expanded ? 'false' : 'true'}
             className="overflow-hidden rounded-lg border border-vibe-border bg-vibe-surface"
           >
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5">
+              {/* hero-expand / hero-collapse test ids are stable across both states. */}
               <button
                 type="button"
+                data-testid={expanded ? 'hero-collapse' : 'hero-expand'}
                 onClick={() => setExpanded((v) => !v)}
                 aria-expanded={expanded}
                 className="press-feedback inline-flex items-center gap-1.5 text-sm font-semibold text-vibe-text"
@@ -257,15 +261,15 @@ export default function HomePage() {
                 </nav>
               )}
               {returning && !expanded && (
-                <span className="text-[11px] text-vibe-faint">{t('home:startHere.returningTitle')}</span>
+                <span className="text-[11px] text-vibe-faint">{t('home:startHere.returningEyebrow')}</span>
               )}
               <button
                 type="button"
                 onClick={() => setExpanded((v) => !v)}
-                aria-label={expanded ? t('home:startHere.collapse') : t('home:startHere.expand')}
+                aria-label={expanded ? t('home:startHere.collapseShort') : t('home:startHere.expandShort')}
                 className="ml-auto rounded-md px-2 py-1 text-xs text-vibe-muted transition-colors hover:bg-vibe-card hover:text-vibe-text"
               >
-                {expanded ? t('home:startHere.collapse') : t('home:startHere.expand')}
+                {expanded ? t('home:startHere.collapseShort') : t('home:startHere.expandShort')}
               </button>
             </div>
 
@@ -277,17 +281,10 @@ export default function HomePage() {
 
             {expanded && (
               <div className="border-t border-vibe-border">
-                <div className="px-4 py-3">
-                  <h2 className="text-base font-semibold text-vibe-text">
-                    {t('home:startHere.title')}
-                  </h2>
-                  <p className="mt-1 max-w-2xl text-sm leading-relaxed text-vibe-muted">
-                    {t('home:startHere.desc')}
-                  </p>
-                </div>
-                <div className="grid grid-cols-1 gap-px border-t border-vibe-border bg-vibe-border sm:grid-cols-3">
+                <div className="grid grid-cols-2 gap-px bg-vibe-border sm:grid-cols-4">
                   {[
                     { href: '#feed', label: t('home:startHere.browse'), desc: t('home:startHere.browseDesc'), icon: BookOpen },
+                    { href: '/discover', label: t('home:startHere.discover'), desc: t('home:startHere.discoverDesc'), icon: Compass },
                     { href: '/theatre', label: t('home:startHere.demo'), desc: t('home:startHere.demoDesc'), icon: Terminal },
                     { href: '/post/new', label: t('home:startHere.post'), desc: t('home:startHere.postDesc'), icon: PenSquare },
                   ].map((item) => {
@@ -296,14 +293,13 @@ export default function HomePage() {
                       <>
                         <Icon className="mt-0.5 h-4 w-4 shrink-0 text-vibe-accent" aria-hidden="true" />
                         <span className="min-w-0">
-                          <span className="block text-sm font-medium text-vibe-text">{item.label}</span>
-                          <span className="mt-0.5 block text-xs leading-snug text-vibe-muted">{item.desc}</span>
+                          <span className="block truncate text-sm font-medium text-vibe-text">{item.label}</span>
+                          <span className="mt-0.5 block truncate text-[11px] leading-snug text-vibe-muted">{item.desc}</span>
                         </span>
-                        <ArrowRight className="ml-auto mt-0.5 h-3.5 w-3.5 shrink-0 text-vibe-faint" aria-hidden="true" />
                       </>
                     );
                     const cls =
-                      'flex min-h-[56px] items-start gap-2.5 bg-vibe-surface px-4 py-3 transition-colors hover:bg-vibe-card';
+                      'flex min-h-[48px] items-start gap-2 bg-vibe-surface px-3 py-2 transition-colors hover:bg-vibe-card';
                     return item.href.startsWith('#') ? (
                       <a key={item.href} href={item.href} className={cls}>
                         {content}
@@ -315,44 +311,24 @@ export default function HomePage() {
                     );
                   })}
                 </div>
-                <div>
-                  <p className="px-4 pt-2.5 text-xs text-vibe-faint">
-                    {t('home:missionControl.title')}
-                  </p>
-                  <div className="grid grid-cols-2 gap-px bg-vibe-border sm:grid-cols-4">
-                    {missions.map((m) => {
-                      const Icon = m.icon;
-                      return (
-                        <Link
-                          key={m.to}
-                          to={m.to}
-                          className="group/mission flex items-start gap-2 bg-vibe-surface p-3 transition-colors hover:bg-vibe-card"
-                        >
-                          <Icon className="mt-0.5 h-4 w-4 shrink-0 text-vibe-faint" aria-hidden="true" />
-                          <div className="min-w-0">
-                            <p className="text-sm font-medium text-vibe-text">{m.label}</p>
-                            <p className="mt-0.5 text-xs leading-snug text-vibe-muted">{m.sub}</p>
-                          </div>
-                        </Link>
-                      );
-                    })}
-                  </div>
-                </div>
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-vibe-border px-4 py-2">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-vibe-border px-4 py-1.5">
+                  {missions.map((m) => (
+                    <Link
+                      key={m.to}
+                      to={m.to}
+                      className="text-[11px] text-vibe-muted transition-colors hover:text-vibe-accent"
+                    >
+                      {m.label}
+                    </Link>
+                  ))}
                   <Link
                     to="/channel/agents"
                     data-testid="agent-observation-entry"
-                    className="text-xs font-medium text-vibe-accent hover:underline"
+                    className="text-[11px] font-medium text-vibe-accent hover:underline"
                   >
                     {t('home:startHere.agentObservation')}
                   </Link>
-                  <span className="text-xs text-vibe-faint">
-                    {t('home:startHere.agentObservationDesc')}
-                  </span>
                 </div>
-                <p className="border-t border-vibe-border px-4 py-2 text-[11px] leading-relaxed text-vibe-faint">
-                  {t('home:startHere.note')}
-                </p>
               </div>
             )}
           </section>
@@ -450,6 +426,9 @@ export default function HomePage() {
               />
             </>
           )}
+          <div className="mt-3">
+            <FavoritesCard />
+          </div>
         </div>
 
         <aside aria-label={t('home:srTitle')} className="sticky top-16 hidden xl:block">

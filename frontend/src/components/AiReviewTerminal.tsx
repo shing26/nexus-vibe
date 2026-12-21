@@ -1,4 +1,4 @@
-import { AlertCircle, Bot, Braces, Code2, ChevronDown, ExternalLink, Fingerprint, Gauge, Loader2, RotateCw, ShieldAlert, ShieldCheck, Wand2, Wrench } from 'lucide-react';
+import { AlertCircle, Anchor, Bot, Braces, Code2, ChevronDown, ExternalLink, Fingerprint, Gauge, Loader2, RotateCw, ShieldAlert, ShieldCheck, Wand2, Wrench } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { FC } from 'react';
 import { Link } from 'react-router-dom';
@@ -8,8 +8,9 @@ import { ReviewStepStrip } from './ui/ReviewStepStrip';
 import { REVIEW_STEPS } from './ui/reviewSteps';
 import { normalizeReviewScore } from '../lib/score';
 import type { AiReviewDetail, AiReviewEvidence } from '../types/post';
+import type { EvidenceAnchor } from '../lib/codeAnchors';
 
-export type AiReviewTerminalState = 'pending' | 'loading' | 'error' | 'unavailable' | 'data' | 'failed';
+export type AiReviewTerminalState = 'pending' | 'loading' | 'error' | 'unavailable' | 'data' | 'failed' | 'not-reviewed' | 'not-applicable';
 
 interface AiReviewTerminalProps {
   state: AiReviewTerminalState;
@@ -18,6 +19,12 @@ interface AiReviewTerminalProps {
   onRetry?: () => void;
   /** Review-log rows recorded for this post, when the caller has them. */
   reviewCount?: number;
+  /** Per-evidence anchors resolved against the post's fenced code blocks. */
+  evidenceAnchors?: ReadonlyArray<EvidenceAnchor | null>;
+  /** Index into `detail.evidence` of the evidence the reader selected. */
+  activeEvidenceIndex?: number | null;
+  /** Called when the reader clicks an evidence item to jump to its code line. */
+  onEvidenceSelect?: (index: number) => void;
 }
 
 /**
@@ -146,7 +153,17 @@ function evidenceLines(item: AiReviewEvidence): string | null {
  * model, a version or an attempt count. The parent renders this inside the
  * existing detail region, so reading it is an expand, not a new panel.
  */
-function ReviewProvenance({ detail }: { detail?: AiReviewDetail | null }) {
+function ReviewProvenance({
+  detail,
+  evidenceAnchors,
+  activeEvidenceIndex,
+  onEvidenceSelect,
+}: {
+  detail?: AiReviewDetail | null;
+  evidenceAnchors?: ReadonlyArray<EvidenceAnchor | null>;
+  activeEvidenceIndex?: number | null;
+  onEvidenceSelect?: (index: number) => void;
+}) {
   const { t, i18n } = useTranslation('post');
   const zh = (i18n.language || '').toLowerCase().startsWith('zh');
   // The dictionaries are outside the NV-3 allowed path set; resolve both
@@ -159,7 +176,9 @@ function ReviewProvenance({ detail }: { detail?: AiReviewDetail | null }) {
   const attempts = detail?.attempts == null ? null : String(detail.attempts);
   const evidenceRejected =
     detail?.evidenceRejected == null ? null : String(detail.evidenceRejected);
-  const evidence = (detail?.evidence ?? []).filter((item) => item.quote?.trim());
+  const evidence = (detail?.evidence ?? [])
+    .map((item, originalIndex) => ({ item, originalIndex }))
+    .filter(({ item }) => item.quote?.trim());
 
   const row = (label: string, value: string | null, mono = false) => (
     <div className="flex items-baseline gap-2">
@@ -193,18 +212,60 @@ function ReviewProvenance({ detail }: { detail?: AiReviewDetail | null }) {
           <p className="text-xs text-vibe-muted">{notRecorded}</p>
         ) : (
           <ul className="space-y-1">
-            {evidence.map((item, index) => {
+            {evidence.map(({ item, originalIndex }, index) => {
               const lines = evidenceLines(item);
+              const anchor = evidenceAnchors?.[originalIndex] ?? null;
+              const anchored = !!anchor;
+              const hasAnchorInfo = evidenceAnchors !== undefined;
+              const active = activeEvidenceIndex === originalIndex;
+              const body = (
+                <>
+                  <span className="flex items-start justify-between gap-2">
+                    <blockquote className="min-w-0 break-words text-left text-vibe-text">
+                      &ldquo;{item.quote}&rdquo;
+                    </blockquote>
+                    {lines && (
+                      <span className="shrink-0 font-mono text-vibe-faint">{lines}</span>
+                    )}
+                  </span>
+                  {hasAnchorInfo && (
+                    <span
+                      className={
+                        'mt-1 flex items-center gap-1 text-[11px] ' +
+                        (anchored ? 'text-vibe-accent' : 'text-vibe-faint')
+                      }
+                    >
+                      <Anchor className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      {anchored
+                        ? t('review.anchorJump')
+                        : t('review.notAnchored')}
+                    </span>
+                  )}
+                </>
+              );
               return (
                 <li
                   key={index}
-                  className="rounded border border-vibe-border bg-vibe-surface px-2 py-1 text-xs"
+                  className={
+                    'rounded border px-2 py-1 text-xs ' +
+                    (active
+                      ? 'border-vibe-accent/60 bg-vibe-accent/10'
+                      : 'border-vibe-border bg-vibe-surface')
+                  }
                 >
-                  <blockquote className="break-words text-vibe-text">
-                    &ldquo;{item.quote}&rdquo;
-                  </blockquote>
-                  {lines && (
-                    <span className="font-mono text-vibe-faint">{lines}</span>
+                  {onEvidenceSelect ? (
+                    <button
+                      type="button"
+                      data-testid="evidence-item"
+                      data-anchored={anchored ? 'true' : 'false'}
+                      aria-pressed={active}
+                      onClick={() => onEvidenceSelect(originalIndex)}
+                      className="block w-full rounded text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vibe-accent"
+                    >
+                      {body}
+                    </button>
+                  ) : (
+                    body
                   )}
                 </li>
               );
@@ -327,6 +388,9 @@ export const AiReviewTerminal: FC<AiReviewTerminalProps> = ({
   errorMessage,
   onRetry,
   reviewCount,
+  evidenceAnchors,
+  activeEvidenceIndex,
+  onEvidenceSelect,
 }) => {
   const { t } = useTranslation('post');
   const reduceMotion = useReducedMotion();
@@ -392,6 +456,33 @@ export const AiReviewTerminal: FC<AiReviewTerminalProps> = ({
         <AlertCircle className="h-3.5 w-3.5" />
         {t('review.unavailable')}
       </div>
+    );
+  }
+
+  if (state === 'not-reviewed' || state === 'not-applicable') {
+    const notApplicable = state === 'not-applicable';
+    return (
+      <ReviewCard>
+        <div data-testid="review-static" data-state={state}>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-vibe-border px-4 py-3">
+            <div className="flex min-w-0 items-center gap-1.5 text-sm font-medium text-vibe-text">
+              <Bot className="h-4 w-4 shrink-0 text-vibe-accent" />
+              <span>{t('review.title')}</span>
+            </div>
+            <span className="rounded-full border border-vibe-border bg-vibe-card px-2 py-0.5 text-xs font-medium text-vibe-muted">
+              {t(notApplicable ? 'review.notApplicablePill' : 'review.notReviewedPill')}
+            </span>
+          </div>
+          <div className="px-4 py-3">
+            <p className="text-sm font-medium text-vibe-text">
+              {t(notApplicable ? 'review.notApplicableTitle' : 'review.notReviewedTitle')}
+            </p>
+            <p className="mt-1 text-xs leading-relaxed text-vibe-muted">
+              {t(notApplicable ? 'review.notApplicableDesc' : 'review.notReviewedDesc')}
+            </p>
+          </div>
+        </div>
+      </ReviewCard>
     );
   }
 
@@ -523,6 +614,16 @@ export const AiReviewTerminal: FC<AiReviewTerminalProps> = ({
               <ExternalLink className="h-3 w-3" />
             </Link>
           )}
+          {evidenceAnchors && evidenceAnchors.some(Boolean) && (
+            <span
+              data-testid="evidence-anchor-count"
+              title={t('review.anchorHint')}
+              className="inline-flex items-center gap-1 tabular-nums text-vibe-accent"
+            >
+              <Anchor className="h-3 w-3" aria-hidden="true" />
+              {t('review.anchorCount', { count: evidenceAnchors.filter(Boolean).length })}
+            </span>
+          )}
         </div>
       </div>
 
@@ -635,7 +736,12 @@ export const AiReviewTerminal: FC<AiReviewTerminalProps> = ({
           })}
         </div>
 
-        <ReviewProvenance detail={detail} />
+        <ReviewProvenance
+          detail={detail}
+          evidenceAnchors={evidenceAnchors}
+          activeEvidenceIndex={activeEvidenceIndex}
+          onEvidenceSelect={onEvidenceSelect}
+        />
         </div>
         )}
 

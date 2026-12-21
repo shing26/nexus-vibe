@@ -4,7 +4,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { Heart, Share2, MessageCircle, Eye, Copy, Check, ChevronDown, ChevronUp, GitFork, History, Pencil, Trash2, Loader2 } from 'lucide-react';
+import { Heart, Share2, MessageCircle, Eye, Copy, Check, ChevronDown, ChevronUp, GitFork, History, Pencil, Trash2, Loader2, Bookmark, BookmarkCheck, RefreshCw } from 'lucide-react';
+import { useReducedMotion } from 'motion/react';
 import { apiClient } from '../api/client';
 import type { ApiResponse } from '../api/client';
 import { serverErrorMessage } from '../api/serverErrorMessage';
@@ -24,6 +25,14 @@ import QueryError from '../components/QueryError';
 import PromptVersionPanel from '../components/PromptVersionPanel';
 import PromptWorkedExample from '../components/PromptWorkedExample';
 import CommentSentimentFilter from '../components/CommentSentimentFilter';
+import RelatedPosts from '../components/RelatedPosts';
+import {
+  anchorElementId,
+  anchorsByBlock,
+  parseFencedCodeBlocks,
+  resolveEvidenceAnchors,
+} from '../lib/codeAnchors';
+import { useFavorites } from '../lib/favorites';
 
 import type { AiReviewDetail, Comment, PostPageVo } from '../types/post';
 import { buildCommentThreads } from '../lib/commentThreads';
@@ -99,6 +108,8 @@ export default function PostDetailPage() {
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
   const addToast = useToastStore((s) => s.addToast);
+  const reduceMotion = useReducedMotion();
+  const { favorites, toggle: toggleFavorite } = useFavorites();
 
   const [commentText, setCommentText] = useState('');
   const [replyTarget, setReplyTarget] = useState<ReplyTarget | null>(null);
@@ -107,8 +118,9 @@ export default function PostDetailPage() {
   const [likeCount, setLikeCount] = useState(0);
   const likeInFlight = useRef(false);
   const [showHistory, setShowHistory] = useState(false);
+  const [activeEvidence, setActiveEvidence] = useState<number | null>(null);
 
-  const { data: post, isLoading } = useQuery({
+  const { data: post, isLoading, refetch: refetchPost } = useQuery({
     queryKey: ['post', id],
     queryFn: async () => {
       const res = await apiClient.get('/posts/' + id);
@@ -205,6 +217,18 @@ export default function PostDetailPage() {
     },
     enabled: !!id && post?.aiReviewed === AI_REVIEW.REVIEWED,
   });
+
+  // Evidence anchoring: map each review quote onto the fenced code blocks in the
+  // current post body (block-relative lines, matching CodeBlock's 1-based count).
+  const postContent = post?.content ?? '';
+  const codeBlocks = useMemo(() => parseFencedCodeBlocks(postContent), [postContent]);
+  const rawEvidence = aiReviewDetail?.evidence;
+  const evidenceAnchors = useMemo(
+    () => resolveEvidenceAnchors(postContent, rawEvidence),
+    [postContent, rawEvidence],
+  );
+  const blockAnchorLines = useMemo(() => anchorsByBlock(evidenceAnchors), [evidenceAnchors]);
+  const activeAnchor = activeEvidence != null ? evidenceAnchors[activeEvidence] ?? null : null;
 
   const commentMutation = useMutation({
     mutationFn: async (submission: CommentSubmission) => {
@@ -327,6 +351,45 @@ export default function PostDetailPage() {
   };
 
   const canManage = !!user && (user.role === 'ADMIN' || user.id === post?.userId);
+
+  const handleEvidenceSelect = (index: number) => {
+    setActiveEvidence(index);
+    const anchor = evidenceAnchors[index];
+    if (!anchor) return;
+    const el =
+      typeof document !== 'undefined'
+        ? document.getElementById(anchorElementId(anchor.blockIndex, anchor.startLine))
+        : null;
+    if (el && typeof el.scrollIntoView === 'function') {
+      el.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+    }
+  };
+
+  const handleReviewRefresh = () => {
+    void refetchPost();
+    if (post?.aiReviewed === AI_REVIEW.REVIEWED) {
+      void refetchAiReview();
+      void queryClient.invalidateQueries({ queryKey: ['agent-logs', 'post', id, 'history'] });
+    }
+    addToast(t('post:review.loopRefreshed'), 'success');
+  };
+
+  const handleFavoriteToggle = () => {
+    if (!post) return;
+    const aiScorePillNow =
+      post.aiReviewed === AI_REVIEW.REVIEWED && post.aiReviewScore > 0
+        ? normalizeReviewScore(post.aiReviewScore)
+        : null;
+    const saved = toggleFavorite({
+      id: String(post.id),
+      title: post.title,
+      authorName: post.authorName,
+      categoryName: post.categoryName,
+      score: aiScorePillNow,
+      savedAt: new Date().toISOString(),
+    });
+    addToast(saved ? t('post:favorite.added') : t('post:favorite.removed'), 'success');
+  };
 
   const handleDelete = async () => {
     if (!post) return;
@@ -598,10 +661,28 @@ export default function PostDetailPage() {
               const match = /language-(\w+)/.exec(className || '');
               const codeStr = String(children).replace(/\n$/, '');
               if (match) {
+                const normalizedCode = codeStr.replace(/\n+$/, '');
+                const block =
+                  codeBlocks.find(
+                    (candidate) =>
+                      candidate.language === match[1].toLowerCase() &&
+                      candidate.code.replace(/\n+$/, '') === normalizedCode,
+                  ) ??
+                  codeBlocks.find((candidate) => candidate.code.replace(/\n+$/, '') === normalizedCode);
                 return (
                   <div className="relative group my-4 -mx-4 sm:-mx-6">
                     <CopyButton code={codeStr} />
-                    <CodeBlock language={match[1]} code={codeStr} />
+                    <CodeBlock
+                      language={match[1]}
+                      code={codeStr}
+                      anchorLines={block ? blockAnchorLines.get(block.index) ?? [] : []}
+                      activeAnchorLine={
+                        block && activeAnchor?.blockIndex === block.index
+                          ? activeAnchor.startLine
+                          : null
+                      }
+                      anchorIdPrefix={block ? `code-anchor-${block.index}` : undefined}
+                    />
                   </div>
                 );
               }
@@ -643,6 +724,32 @@ export default function PostDetailPage() {
          >
             {copiedLink ? <Check className="h-3.5 w-3.5 text-vibe-success" /> : <Share2 className="h-3.5 w-3.5" />}
             {copiedLink ? t('post:actions.copied') : t('post:actions.share')}
+          </button>
+          <button
+            type="button"
+            data-testid="post-favorite-toggle"
+            onClick={handleFavoriteToggle}
+            aria-pressed={favorites.some((item) => item.id === String(post.id))}
+            title={
+              favorites.some((item) => item.id === String(post.id))
+                ? t('post:favorite.remove')
+                : t('post:favorite.add')
+            }
+            className={
+              'inline-flex items-center gap-1.5 transition-colors ' +
+              (favorites.some((item) => item.id === String(post.id))
+                ? 'text-vibe-accent'
+                : 'text-vibe-muted hover:text-vibe-accent')
+            }
+          >
+            {favorites.some((item) => item.id === String(post.id)) ? (
+              <BookmarkCheck className="h-3.5 w-3.5" aria-hidden="true" />
+            ) : (
+              <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+            {favorites.some((item) => item.id === String(post.id))
+              ? t('post:favorite.remove')
+              : t('post:favorite.add')}
           </button>
         </div>
         {aiPending && (
@@ -721,79 +828,128 @@ export default function PostDetailPage() {
         prompt={renderedPrompt}
       />
 
-      {/* AI REVIEW STATUS + TERMINAL */}
-      {aiPending && (
-        <div className="mb-8">
-          <div role="status" aria-live="polite" className="rounded-lg border border-vibe-border bg-vibe-surface p-4 text-sm">
-            <div className="flex items-center gap-2 text-vibe-accent">
-              <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
-              {t('post:aiPendingBox.title')}
-            </div>
-            {/* The strip cycles to show that something is happening, so it is hidden from
-                assistive technology on purpose: a live region that re-announces four step
-                labels every 1.4s is worse than the line it would talk over. The steps are
-                read for real once the review lands and the panel replays them. */}
-            <div aria-hidden="true" className="mt-2.5">
-              <ReviewStepStrip mode="running" />
-            </div>
-            <p className="mt-2 text-vibe-muted">{t('post:aiPendingBox.pollNote')}</p>
-          </div>
-        </div>
-      )}
-      {reviewEligible && post.aiReviewed === AI_REVIEW.REVIEWED && (
-        <div className="mb-8">
-          {aiReviewLoading ? (
-            <AiReviewTerminal state="loading" />
-          ) : aiReviewError ? (
-            <AiReviewTerminal state="error" onRetry={() => refetchAiReview()} />
-          ) : aiReviewDetail ? (
-            <AiReviewTerminal
-              state="data"
-              detail={aiReviewDetail}
-              reviewCount={reviewHistory?.length}
-            />
-          ) : (
-            <AiReviewTerminal state="unavailable" />
-          )}
-          <button
-            type="button"
-            onClick={() => setShowHistory((v) => !v)}
-            className="mt-2 inline-flex items-center gap-1.5 rounded-md border border-vibe-border bg-vibe-card px-3 py-1.5 text-xs text-vibe-muted transition-colors hover:border-vibe-accent/40 hover:text-vibe-accent"
-            aria-expanded={showHistory}
-          >
-            <History className="h-3.5 w-3.5" />
-            {showHistory ? t('post:review.history.hide') : t('post:review.history.show')}
-          </button>
-          {showHistory && (
-            <div className="mt-2 rounded-lg border border-vibe-border bg-vibe-surface text-xs">
-              <div className="border-b border-vibe-border px-3 py-2 text-vibe-muted">
-                {t('post:review.history.title')}
+      {/* AI REVIEW — a permanent card in every state. Eligible posts show the
+          real terminal; ineligible posts get an honest "not applicable" card
+          instead of a mystery gap (and still never request /agent-logs). */}
+      <section data-testid="review-section" className="mb-8">
+        {aiPending && (
+          <div data-testid="review-pending-box">
+            <div role="status" aria-live="polite" className="rounded-lg border border-vibe-border bg-vibe-surface p-4 text-sm">
+              <div className="flex items-center gap-2 text-vibe-accent">
+                <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
+                {t('post:aiPendingBox.title')}
               </div>
-              {(reviewHistory ?? []).length === 0 ? (
-                <p className="p-3 text-vibe-muted">{t('post:review.history.empty')}</p>
-              ) : (
-                <ul>
-                  {(reviewHistory ?? []).map((entry, i) => (
-                    <li key={i} className="flex flex-wrap items-center gap-2 border-b border-vibe-border px-3 py-2 last:border-0">
-                      <span className="tabular-nums text-vibe-muted">{entry.reviewedAt ? timeAgo(entry.reviewedAt) : '--'}</span>
-                      <span className="tabular-nums text-vibe-accent">{entry.score == null ? '--' : normalizeReviewScore(entry.score)}/100</span>
-                      <span className="uppercase text-vibe-muted">{entry.severity || 'unknown'}</span>
-                      <span className={entry.isApproved ? 'text-vibe-success' : 'text-vibe-warning'}>
-                        {entry.isApproved ? t('post:review.history.approved') : t('post:review.history.needsReview')}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
+              {/* The strip cycles to show that something is happening, so it is hidden from
+                  assistive technology on purpose: a live region that re-announces four step
+                  labels every 1.4s is worse than the line it would talk over. The steps are
+                  read for real once the review lands and the panel replays them. */}
+              <div aria-hidden="true" className="mt-2.5">
+                <ReviewStepStrip mode="running" />
+              </div>
+              <p className="mt-2 text-vibe-muted">{t('post:aiPendingBox.pollNote')}</p>
             </div>
-          )}
-        </div>
-      )}
-      {reviewEligible && post.aiReviewed === AI_REVIEW.FAILED && (
-        <div className="mb-8">
-          <AiReviewTerminal state="failed" />
-        </div>
-      )}
+          </div>
+        )}
+        {reviewEligible && post.aiReviewed === AI_REVIEW.REVIEWED && (
+          <div data-testid="review-reviewed">
+            {aiReviewLoading ? (
+              <AiReviewTerminal state="loading" />
+            ) : aiReviewError ? (
+              <AiReviewTerminal state="error" onRetry={() => refetchAiReview()} />
+            ) : aiReviewDetail ? (
+              <AiReviewTerminal
+                state="data"
+                detail={aiReviewDetail}
+                reviewCount={reviewHistory?.length}
+                evidenceAnchors={evidenceAnchors}
+                activeEvidenceIndex={activeEvidence}
+                onEvidenceSelect={handleEvidenceSelect}
+              />
+            ) : (
+              <AiReviewTerminal state="unavailable" />
+            )}
+            <button
+              type="button"
+              onClick={() => setShowHistory((v) => !v)}
+              className="mt-2 inline-flex items-center gap-1.5 rounded-md border border-vibe-border bg-vibe-card px-3 py-1.5 text-xs text-vibe-muted transition-colors hover:border-vibe-accent/40 hover:text-vibe-accent"
+              aria-expanded={showHistory}
+            >
+              <History className="h-3.5 w-3.5" />
+              {showHistory ? t('post:review.history.hide') : t('post:review.history.show')}
+            </button>
+            {showHistory && (
+              <div className="mt-2 rounded-lg border border-vibe-border bg-vibe-surface text-xs">
+                <div className="border-b border-vibe-border px-3 py-2 text-vibe-muted">
+                  {t('post:review.history.title')}
+                </div>
+                {(reviewHistory ?? []).length === 0 ? (
+                  <p className="p-3 text-vibe-muted">{t('post:review.history.empty')}</p>
+                ) : (
+                  <ul>
+                    {(reviewHistory ?? []).map((entry, i) => (
+                      <li key={i} className="flex flex-wrap items-center gap-2 border-b border-vibe-border px-3 py-2 last:border-0">
+                        <span className="tabular-nums text-vibe-muted">
+                          {t('post:review.round', { n: (reviewHistory ?? []).length - i })}
+                        </span>
+                        <span className="tabular-nums text-vibe-muted">{entry.reviewedAt ? timeAgo(entry.reviewedAt) : '--'}</span>
+                        <span className="tabular-nums text-vibe-accent">{entry.score == null ? '--' : normalizeReviewScore(entry.score)}/100</span>
+                        <span className="uppercase text-vibe-muted">{entry.severity || 'unknown'}</span>
+                        <span className={entry.isApproved ? 'text-vibe-success' : 'text-vibe-warning'}>
+                          {entry.isApproved ? t('post:review.history.approved') : t('post:review.history.needsReview')}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+        {reviewEligible && post.aiReviewed === AI_REVIEW.FAILED && (
+          <div data-testid="review-failed">
+            <AiReviewTerminal state="failed" />
+          </div>
+        )}
+        {reviewEligible && post.aiReviewed === AI_REVIEW.NOT_REVIEWED && (
+          <AiReviewTerminal state="not-reviewed" />
+        )}
+        {!reviewEligible && <AiReviewTerminal state="not-applicable" />}
+
+        {reviewEligible && (
+          <div
+            data-testid="review-loop"
+            className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-vibe-border bg-vibe-surface px-3 py-2 text-xs"
+          >
+            <span className="inline-flex items-center gap-1.5 font-medium text-vibe-text">
+              <RefreshCw className="h-3.5 w-3.5 text-vibe-accent" aria-hidden="true" />
+              {t('post:review.loopTitle')}
+            </span>
+            <span className="min-w-0 flex-1 basis-full text-vibe-muted sm:basis-auto">
+              {t('post:review.loopDesc')}
+            </span>
+            <button
+              type="button"
+              data-testid="review-refresh"
+              onClick={handleReviewRefresh}
+              className="inline-flex items-center gap-1 rounded-md border border-vibe-border bg-vibe-card px-2.5 py-1 text-xs text-vibe-text transition-colors hover:border-vibe-accent/40 hover:text-vibe-accent"
+            >
+              {t('post:review.loopRefresh')}
+            </button>
+            {canManage && (
+              <Link
+                to={'/post/' + post.id + '/edit'}
+                data-testid="review-edit-link"
+                className="inline-flex items-center gap-1 rounded-md border border-vibe-accent/40 bg-vibe-accent/10 px-2.5 py-1 text-xs font-medium text-vibe-accent transition-colors hover:bg-vibe-accent/20"
+              >
+                <Pencil className="h-3 w-3" aria-hidden="true" />
+                {t('post:review.loopEdit')}
+              </Link>
+            )}
+          </div>
+        )}
+      </section>
+
+      <RelatedPosts postId={String(post.id)} categoryName={post.categoryName} />
 
       {/* COMMENTS SECTION */}
       <section className="border-t border-vibe-border pb-12 pt-6">

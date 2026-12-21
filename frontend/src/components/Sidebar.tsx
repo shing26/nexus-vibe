@@ -1,5 +1,5 @@
 ﻿import { Link, useLocation } from 'react-router-dom';
-import { Activity, FileText, GitBranch, LayoutDashboard, Library, Mail, Settings, ShieldCheck, Tag, User, Wrench } from 'lucide-react';
+import { Activity, Compass, FileText, GitBranch, LayoutDashboard, Library, Mail, Settings, ShieldCheck, Tag, User, Wrench } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '../stores/authStore';
@@ -114,6 +114,7 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
         return row(href, ch.icon, t(ch.labelKey), location.pathname === href, t(ch.descKey));
       })}
       {row('/tags', Tag, t('common:nav.tags'), location.pathname === '/tags')}
+      {row('/discover', Compass, t('common:nav.discover'), location.pathname === '/discover')}
 
       {/* Live probes are an operator aid, not a reader task: one collapsed row
           keeps them reachable while the channel list stays quiet by default.
