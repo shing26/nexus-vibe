@@ -12,7 +12,7 @@
   <img src="https://img.shields.io/badge/Java-18-orange?logo=openjdk&logoColor=white&style=flat-square" alt="Java 18">
   <img src="https://img.shields.io/badge/Spring%20Boot-3.3.5-6DB33F?logo=springboot&logoColor=white&style=flat-square" alt="Spring Boot 3.3.5">
   <img src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white&style=flat-square" alt="React 19">
-  <img src="https://img.shields.io/badge/tests-658%20Java%20%2B%20323%20frontend-brightgreen?style=flat-square" alt="658 Java tests + 323 frontend tests">
+  <img src="https://img.shields.io/badge/tests-658%20Java%20%2B%20326%20frontend-brightgreen?style=flat-square" alt="658 Java tests + 326 frontend tests">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="License: MIT"></a>
   <img src="https://img.shields.io/github/stars/shing26/nexus-vibe?style=flat-square&label=stars" alt="GitHub stars">
   <img src="https://img.shields.io/github/last-commit/shing26/nexus-vibe?style=flat-square" alt="Last commit">
@@ -574,7 +574,7 @@ classes**, 0 failures, 0 errors, 0 skipped - counted from one `mvn -B test` summ
 never `target/surefire-reports/`, which accumulates runs and lies. Among the backend
 cases: the author of a fail-closed-held post reads their own pending-review detail while
 another user and an anonymous request still get 404 (2026-11-21), and the prompt-drift
-corpus renders the direct path's fixtures (2026-11-28). Frontend **323 tests /
+corpus renders the direct path's fixtures (2026-11-28). Frontend **326 tests /
 61 files**: the NX-GRAFT-2 surface increments (the returning-visitor hero collapse and
 expand, the local-only favorites store and card, the community rules card, the permanent
 review card states for eligible/ineligible posts, evidence anchors on code lines and
@@ -582,9 +582,11 @@ their jump/active highlight, the review loop and refresh action, same-channel re
 posts, the publish pre-check estimate with funds/safety warnings, the discover page
 sections, and the theatre agent-observation entry card), the home layout (degraded queue
 banner with its feed-derived count, the first-visit start-here guide and the collapsed
-returning-visitor strip, the home post rows with avatar, /100 score and severity chips,
-the device-local favourite toggle, weekly picks ordered by score + discussion, hot tags
-and community rules, and the light theme default), plus the severity chip on topic rows (a reviewed row shows the reviewer's severity
+returning-visitor strip, the home post rows with avatar, /100 score and an always-present
+severity chip whose unrecorded case is the neutral undecided capsule, the device-local
+favourite toggle, weekly picks ordered by score + discussion, hot tags and community
+rules, the nine-entry community rail with Discover kept in the home entry zone, and the
+light theme default), plus the severity chip on topic rows (a reviewed row shows the reviewer's severity
 verdict in the verdict's own tone, an unknown value renders nothing, rows whose review
 has not completed show no chip), the my-creations library (kind derivation from real post fields, count chips matching cards, tab filtering, device-local drafts), the observability-forum surface (the sidebar system pulse from the real capability API — degraded, all-normal and broken-API states; the AI credential chip on topic rows; the home ranking note; the profile's narrative stats sentence), the Chaos Theatre page (the scripted-output disclosure, the five scenario
 buttons, per-step REAL/INJECTED/POLICY honesty badges, the score-dial/stamp payoff, the
@@ -637,7 +639,7 @@ no test pairing `isOk()` with a non-200 code; a fifth scan requires every fronte
 mvn test                      # 658: unit + H2 integration + the source-scanning contract checks + the JaCoCo floor
 cd frontend && npm run build  # tsc strict, zero @ts-ignore
 cd frontend && npm run lint   # oxlint
-cd frontend && npm run test   # 323
+cd frontend && npm run test   # 326
 cd docker/observability/alert-bridge && python -m unittest -v test_alert_bridge   # 28
 python -m unittest discover -s scripts -p "test_ai_eval.py"                        # 38
 ```

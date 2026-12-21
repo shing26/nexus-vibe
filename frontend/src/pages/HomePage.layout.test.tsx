@@ -179,6 +179,7 @@ describe('HomePage layout', () => {
     expect(within(startHere).getByRole('link', { name: /Read the feed/i })).toHaveAttribute('href', '#feed');
     expect(within(startHere).getByRole('link', { name: /See AI failure/i })).toHaveAttribute('href', '/theatre');
     expect(within(startHere).getByRole('link', { name: /Post with code/i })).toHaveAttribute('href', '/post/new');
+    expect(within(startHere).getByRole('link', { name: /Discover/i })).toHaveAttribute('href', '/discover');
     fireEvent.click(within(startHere).getByRole('button', { name: 'Expand' }));
     expect(startHere).toHaveAttribute('data-collapsed', 'false');
 

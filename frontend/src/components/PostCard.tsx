@@ -320,16 +320,18 @@ export default function PostCard({ post, variant = 'default' }: PostCardProps) {
         </span>
       );
 
-    const homeSeverity =
-      post.aiReviewed === AI_REVIEW.REVIEWED && post.reviewSeverity != null ? (
-        <span
-          data-testid="severity-chip"
-          className={'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] ' + severityTone}
-        >
-          <span>{t('post:severityPrefix')}</span>
-          <span className="font-medium">{severityLabel}</span>
-        </span>
-      ) : null;
+    // The severity chip is permanent on a home row: a recorded verdict shows its
+    // real level, while an unreviewed row (or one with no recorded severity) shows
+    // the neutral "not decided" capsule instead of dropping the slot silently.
+    const homeSeverity = (
+      <span
+        data-testid="severity-chip"
+        className={'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] ' + severityTone}
+      >
+        <span>{t('post:severityPrefix')}</span>
+        <span className="font-medium">{severityLabel}</span>
+      </span>
+    );
 
     const favoriteButton = (
       <button

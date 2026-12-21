@@ -728,7 +728,7 @@
     "aiChipLabel": "AI 评审",
     "aiChipNotReviewed": "未评审",
     "severityPrefix": "严重度",
-    "severityUnknown": "待定",
+    "severityUnknown": "未定",
     "rowFavorite": {
       "add": "收藏",
       "saved": "已收藏",

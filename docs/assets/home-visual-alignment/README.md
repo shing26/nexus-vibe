@@ -1,4 +1,4 @@
-# Home visual alignment evidence (2026-12-21)
+# Home visual alignment evidence (2026-12-22, P1 fix round)
 
 Captured against the local live stack (`http://localhost:8080`) from this worktree's frontend
 (`shing26/nxvf-home`, merged with `origin/master` at `b7c3e5a`), Chromium via Playwright,
@@ -38,6 +38,16 @@ guide still leaves 3 post rows and the full right rail inside the same 1280×800
 
 ## Spec-by-spec evidence
 
+0. **P1 fix round (2026-12-22)** — only the two verifier-failed P1 items changed; all
+   screenshots and side-by-sides here were recaptured after them. (a) The left community rail
+   is back to the contract's **nine** entries — the master-merged 「社区发现」 row moved out
+   of the rail into the home entry zone (collapsed-strip quick link and the existing Discover
+   guide card), so `/discover` stays reachable without adding a tenth community row.
+   (b) Every home row now carries a severity chip: rows with a recorded verdict keep the real
+   tone and value, while the live feed's null-severity / unreviewed rows show the neutral
+   light capsule 「严重度 未定」 (`Severity` + `pending` in English) beside `AI 评审 5/100`
+   or `AI 评审 · 未评审`; no score or severity is invented.
+
 1. **Light theme, blue primary** — `document.documentElement.className` empty, body background
    `rgb(255, 255, 255)`; blue 发布 button and blue avatar visible in the logged-in side-by-side.
    `frontend/src/stores/themeStore.ts` defaults `dark: false`; the navbar toggle still switches to
@@ -48,13 +58,21 @@ guide still leaves 3 post rows and the full right rail inside the same 1280×800
 3. **Post feed as main body** — at 1280×800 the first screen shows the filter tabs
    (热门 / 最新 / AI 验证 / 急诊 / Prompt), the ranking note, and 3 post rows (the public hot feed
    has 3 rows on this stack). Each row: coloured avatar block, title, `AI 评审 5/100` (or
-   `AI 评审 · 未评审`) chip, severity chip where the review recorded one,
-   `作者 · 频道 · 时间`, like/comment/view counts and the favorite button.
-4. **Left navigation** — 社区: 社区公告 / Prompt 工坊 / 作品展示 / Agent 实战 / Vibe Coding /
-   代码急诊室 / 资源聚合 / 标签 / 社区发现 / 服务状态与最近评审 (amber dot); 我的 (signed in):
-   创作物库 / 投稿流程 / 我的帖子 / 草稿 / 消息 / 设置 / 维护工具. Guest state: no 我的 group,
-   no errors. Navbar shows 发布 + avatar when signed in. The `/discover` route merged from master
-   renders its page without errors.
+   `AI 评审 · 未评审`) chip, **an always-present severity chip**, `作者 · 频道 · 时间`,
+   like/comment/view counts and the favorite button. On the live feed all three rows have a
+   null `reviewSeverity`, so all three render the neutral light pill 「严重度 未定」
+   (`border-vibe-border bg-vibe-surface text-vibe-muted`): confirmed in the capture report row
+   text (`… 5/100 | 已校验 | 严重度 | 未定 …`, `… 未评审 | 严重度 | 未定 …`). A row with a
+   recorded severity renders its real value and tone (低/中/高/严重).
+4. **Left navigation** — 社区, **exactly the nine contract entries**: 社区公告 / Prompt 工坊 /
+   作品展示 / Agent 实战 / Vibe Coding / 代码急诊室 / 资源聚合 / 标签 / 服务状态与最近评审
+   (amber dot); 我的 (signed in): 创作物库 / 投稿流程 / 我的帖子 / 草稿 / 消息 / 设置 / 维护工具.
+   Guest state: no 我的 group, no errors. Navbar shows 发布 + avatar when signed in. The master
+   `/discover` entry moved out of the community rail: it is the 社区发现 quick link in the
+   「从这里开始」 collapsed strip (and the Discover card in the expanded guide), and `/discover`
+   still renders its page without errors. Sidebar regression test asserts the community group
+   has 8 links + the status details = 9 entries and no Discover row; the layout test asserts the
+   collapsed-strip 社区发现 link points at `/discover`.
 5. **Right column (three cards, all fully visible)** —
    - 本周精选: top 3 reviewed posts by `score*10 + min(200, (likes + 2*comments)*5)`, each with
      `/100` (live: 7/100, 7/100, 7/100 from the public feed).
@@ -70,10 +88,11 @@ guide still leaves 3 post rows and the full right rail inside the same 1280×800
    change the API, so the count scans the public feed for posts whose `status` is pending or whose
    `aiReviewed` marker is reviewing/failed; `0` is what the current public feed reports.
 7. **START HERE entry zone** — returning visitor gets the collapsed 「从这里开始」 strip (quick
-   links 读帖子流 / 看 AI 失败 / 发带代码的帖子 + 欢迎回来 + 展开) directly above the featured review
-   card and the 混沌剧场 card (`5 个场景`); first visit opens the compact guide (读帖子流 /
-   Discover → `/discover` / 看 AI 失败 / 发带代码的帖子, mission links and 智能体观察 →
-   `/channel/agents`). Both states keep tabs + 3 rows on the 1280×800 first screen (`data-collapsed`
+   links 读帖子流 / 看 AI 失败 / 发带代码的帖子 / 社区发现 → `/discover` + 欢迎回来 + 展开)
+   directly above the featured review card and the 混沌剧场 card (`5 个场景`); first visit opens
+   the compact guide (读帖子流 / Discover → `/discover` / 看 AI 失败 / 发带代码的帖子, mission
+   links and 智能体观察 → `/channel/agents`). The fourth collapsed link stays on one line and
+   the strip height is unchanged (71.9px). Both states keep tabs + 3 rows on the 1280×800 first screen (`data-collapsed`
    is `false` on first visit, `true` for returning visitors; `hero-expand` ↔ `hero-collapse`).
    The stored `nexus.home.hero.visitedAt` marks the return visit; collapse/expand is per-visit.
 8. **Scores `/100`, favorite in-row** — score chips, showcase card, weekly rail, favorites card and
@@ -94,7 +113,10 @@ in both directions (`收藏` → `已收藏` with `aria-pressed="true"` and the 
 ## Tests
 
 `npx vitest run --maxWorkers=2` (run with `--maxWorkers=2` because the default worker pool hits
-this machine's memory ceiling): **323 tests / 61 files**, all passing, including the merged
+this machine's memory ceiling): **326 tests / 61 files**, all passing, including the merged
 NX-GRAFT-2 graft tests (`HomePage.graft.test.tsx`, `PostCard.graft.test.tsx`,
-`PostDetailPage.graft.test.tsx`, `TheatrePage.graft.test.tsx`, etc.) and the home layout, row,
-and store tests added on this branch. `npm run lint` and `npm run build` are clean.
+`PostDetailPage.graft.test.tsx`, `TheatrePage.graft.test.tsx`, etc.), the home layout, row,
+and store tests, and the two P1 regression tests: `Sidebar.test.tsx` (community group is
+exactly nine entries and no Discover row) and `PostCard.home.test.tsx` (null severity →
+neutral 「严重度 未定」/ `Severity pending` chip, unreviewed row keeps chip + 未评审 credential,
+recorded severity keeps its real value). `npm run lint` and `npm run build` are clean.

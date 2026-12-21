@@ -190,6 +190,9 @@ export default function HomePage() {
     { href: '#feed', label: t('home:startHere.quickFeed'), icon: BookOpen },
     { href: '/theatre', label: t('home:startHere.quickTheatre'), icon: Terminal },
     { href: '/post/new', label: t('home:startHere.quickPost'), icon: PenSquare },
+    // Discover lives in the home entry zone, not the community rail, so the
+    // left community group keeps the nine rows of the visual sample.
+    { href: '/discover', label: t('home:startHere.discover'), icon: Compass },
   ];
 
   return (

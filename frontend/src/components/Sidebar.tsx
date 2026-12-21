@@ -1,5 +1,5 @@
 ﻿import { Link, useLocation } from 'react-router-dom';
-import { Activity, Compass, FileText, GitBranch, LayoutDashboard, Library, Mail, Settings, ShieldCheck, Tag, User, Wrench } from 'lucide-react';
+import { Activity, FileText, GitBranch, LayoutDashboard, Library, Mail, Settings, ShieldCheck, Tag, User, Wrench } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '../stores/authStore';
@@ -14,12 +14,14 @@ interface SidebarProps {
 }
 
 /**
- * The single navigation surface for channels: the community group (seven channels,
- * the tag directory and the expandable service-status / recent-reviews panel) and,
- * for a signed-in reader, the personal group (creations, post flow, posts, drafts,
- * messages, settings, and the maintenance tools for admins). Signed-out visitors
- * see only the community group. The active row gets a white card, the accent rail
- * and the accent icon color.
+ * The single navigation surface for channels: the community group (nine entries:
+ * seven channels, the tag directory and the expandable service-status /
+ * recent-reviews panel) and, for a signed-in reader, the personal group
+ * (creations, post flow, posts, drafts, messages, settings, and the maintenance
+ * tools for admins). Signed-out visitors see only the community group. The
+ * Discover surface lives in the home entry zone instead of this rail, so the
+ * community group keeps the nine rows the visual sample lists. The active row
+ * gets a white card, the accent rail and the accent icon color.
  *
  * <p>Three width regimes by CSS, not by JS: the drawer below `lg` keeps full labels;
  * `lg`–`xl` (1024–1279px) collapses to a 48px icon rail with a hover/focus tooltip;
@@ -106,38 +108,41 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
 
   return (
     <nav aria-label={t('common:nav.sidebarAria')} className="flex flex-col gap-1 py-2">
-      <p className={sectionClass}>{t('common:nav.community')}</p>
-      {CHANNELS.map((ch) => {
-        const href = '/channel/' + ch.slug;
-        // The channel's description is the hover text at full width; the rail
-        // tooltip shows the display name, which is what an icon-only row lacks.
-        return row(href, ch.icon, t(ch.labelKey), location.pathname === href, t(ch.descKey));
-      })}
-      {row('/tags', Tag, t('common:nav.tags'), location.pathname === '/tags')}
-      {row('/discover', Compass, t('common:nav.discover'), location.pathname === '/discover')}
+      {/* Exactly the nine community entries in the visual sample: seven channels,
+          the tag directory and the service-status / recent-reviews row. */}
+      <div data-testid="community-nav" className="flex flex-col gap-1">
+        <p className={sectionClass}>{t('common:nav.community')}</p>
+        {CHANNELS.map((ch) => {
+          const href = '/channel/' + ch.slug;
+          // The channel's description is the hover text at full width; the rail
+          // tooltip shows the display name, which is what an icon-only row lacks.
+          return row(href, ch.icon, t(ch.labelKey), location.pathname === href, t(ch.descKey));
+        })}
+        {row('/tags', Tag, t('common:nav.tags'), location.pathname === '/tags')}
 
-      {/* Live probes are an operator aid, not a reader task: one collapsed row
-          keeps them reachable while the channel list stays quiet by default.
-          It lives in the community group, right after the tag directory. */}
-      <details className="mt-1">
-        <summary
-          title={t('common:nav.statusDetails')}
-          aria-label={t('common:nav.statusDetails')}
-          className={itemClass(false) + ' group cursor-pointer [&::-webkit-details-marker]:hidden'}
-        >
-          <Activity className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span className={labelClass + ' xl:text-xs'}>{t('common:nav.statusDetails')}</span>
-          <span
-            aria-hidden="true"
-            className="ml-auto hidden h-1.5 w-1.5 shrink-0 rounded-full bg-vibe-warning xl:block"
-          />
-          {railTip(t('common:nav.statusDetails'))}
-        </summary>
-        <div className="border-t border-vibe-border pt-1">
-          <SystemPulse />
-          <SidebarReviews />
-        </div>
-      </details>
+        {/* Live probes are an operator aid, not a reader task: one collapsed row
+            keeps them reachable while the channel list stays quiet by default.
+            It lives in the community group, right after the tag directory. */}
+        <details className="mt-1">
+          <summary
+            title={t('common:nav.statusDetails')}
+            aria-label={t('common:nav.statusDetails')}
+            className={itemClass(false) + ' group cursor-pointer [&::-webkit-details-marker]:hidden'}
+          >
+            <Activity className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span className={labelClass + ' xl:text-xs'}>{t('common:nav.statusDetails')}</span>
+            <span
+              aria-hidden="true"
+              className="ml-auto hidden h-1.5 w-1.5 shrink-0 rounded-full bg-vibe-warning xl:block"
+            />
+            {railTip(t('common:nav.statusDetails'))}
+          </summary>
+          <div className="border-t border-vibe-border pt-1">
+            <SystemPulse />
+            <SidebarReviews />
+          </div>
+        </details>
+      </div>
 
       {user && (
         <>

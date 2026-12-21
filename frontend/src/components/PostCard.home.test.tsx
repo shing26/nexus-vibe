@@ -107,6 +107,37 @@ describe('PostCard home variant', () => {
     expect(screen.getByTitle('Copy prompt')).toBeInTheDocument();
   });
 
+  it('renders the neutral severity chip when a reviewed row has no recorded severity', () => {
+    render(withProviders(<PostCard post={{ ...post, reviewSeverity: null }} variant="home" />));
+
+    const severity = screen.getByTestId('severity-chip');
+    expect(severity).toHaveTextContent('Severity');
+    expect(severity).toHaveTextContent('pending');
+    expect(severity).toHaveClass('border-vibe-border');
+    expect(severity).toHaveClass('bg-vibe-surface');
+    expect(severity).toHaveClass('text-vibe-muted');
+  });
+
+  it('keeps the neutral severity chip and not-reviewed credential on an unreviewed row', () => {
+    render(
+      withProviders(
+        <PostCard
+          post={{ ...post, aiReviewed: 0, aiReviewScore: 0, reviewSeverity: null }}
+          variant="home"
+        />,
+      ),
+    );
+
+    const credential = screen.getByTestId('ai-credential');
+    expect(credential).toHaveTextContent('not reviewed');
+    expect(credential).not.toHaveTextContent('/100');
+    const severity = screen.getByTestId('severity-chip');
+    expect(severity).toHaveTextContent('Severity');
+    expect(severity).toHaveTextContent('pending');
+    expect(severity).toHaveClass('border-vibe-border');
+    expect(severity).toHaveClass('text-vibe-muted');
+  });
+
   it('renders a score/100 chip in the danger tone for a low score and a pending label for unknown severity', () => {
     render(
       withProviders(
