@@ -60,6 +60,8 @@ interface CommentSentimentFilterProps {
   comments: Comment[];
   /** Renders one row; the component owns the order and the grouping. */
   renderComment: (comment: Comment, index: number) => ReactNode;
+  /** Optional section heading rendered beside the filter chips (post detail). */
+  heading?: ReactNode;
 }
 
 /**
@@ -70,6 +72,7 @@ interface CommentSentimentFilterProps {
 export default function CommentSentimentFilter({
   comments,
   renderComment,
+  heading,
 }: CommentSentimentFilterProps) {
   const { t } = useTranslation('post');
   const [filter, setFilter] = useState<SentimentFilter>('all');
@@ -77,30 +80,33 @@ export default function CommentSentimentFilter({
 
   return (
     <div>
-      <div
-        role="group"
-        aria-label={t('sentiment.groupAria')}
-        className="flex flex-wrap items-center gap-2"
-      >
-        {FILTERS.map((option) => {
-          const active = option.value === filter;
-          return (
-            <button
-              key={option.value}
-              type="button"
-              aria-pressed={active}
-              onClick={() => setFilter(option.value)}
-              className={
-                'rounded-full border px-2.5 py-1 text-xs transition-colors '
-                + (active
-                  ? 'border-vibe-text/30 bg-vibe-text/10 text-vibe-text'
-                  : 'border-vibe-border bg-vibe-surface text-vibe-muted hover:border-vibe-text/25 hover:text-vibe-text')
-              }
-            >
-              {t('sentiment.' + option.labelKey)} ({countComments(comments, option.value)})
-            </button>
-          );
-        })}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        {heading}
+        <div
+          role="group"
+          aria-label={t('sentiment.groupAria')}
+          className="flex flex-wrap items-center gap-2"
+        >
+          {FILTERS.map((option) => {
+            const active = option.value === filter;
+            return (
+              <button
+                key={option.value}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setFilter(option.value)}
+                className={
+                  'rounded-full border px-2.5 py-1 text-xs transition-colors '
+                  + (active
+                    ? 'border-vibe-text/30 bg-vibe-text/10 text-vibe-text'
+                    : 'border-vibe-border bg-vibe-surface text-vibe-muted hover:border-vibe-text/25 hover:text-vibe-text')
+                }
+              >
+                {t('sentiment.' + option.labelKey)} ({countComments(comments, option.value)})
+              </button>
+            );
+          })}
+        </div>
       </div>
       <p className="mt-1.5 mb-4 text-xs text-vibe-faint">
         {t('sentiment.explanation')}

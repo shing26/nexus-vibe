@@ -4,6 +4,7 @@
    content: string;
    summary: string;
    authorName: string;
+   authorAvatar?: string | null;
    categoryName: string;
   viewCount: number;
   likeCount: number;
@@ -21,6 +22,8 @@
    * list path did not batch-load it. Rendered only for reviewed rows.
    */
   reviewSeverity?: string | null;
+  /** Tag names attached to the post; the detail endpoint returns them when present. */
+  tags?: string[] | null;
    postType?: string;
    promptMetadata?: string;
    forkedFromId?: string;

@@ -12,7 +12,7 @@
   <img src="https://img.shields.io/badge/Java-18-orange?logo=openjdk&logoColor=white&style=flat-square" alt="Java 18">
   <img src="https://img.shields.io/badge/Spring%20Boot-3.3.5-6DB33F?logo=springboot&logoColor=white&style=flat-square" alt="Spring Boot 3.3.5">
   <img src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white&style=flat-square" alt="React 19">
-  <img src="https://img.shields.io/badge/tests-658%20Java%20%2B%20326%20frontend-brightgreen?style=flat-square" alt="658 Java tests + 326 frontend tests">
+  <img src="https://img.shields.io/badge/tests-658%20Java%20%2B%20334%20frontend-brightgreen?style=flat-square" alt="658 Java tests + 334 frontend tests">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="License: MIT"></a>
   <img src="https://img.shields.io/github/stars/shing26/nexus-vibe?style=flat-square&label=stars" alt="GitHub stars">
   <img src="https://img.shields.io/github/last-commit/shing26/nexus-vibe?style=flat-square" alt="Last commit">
@@ -574,8 +574,8 @@ classes**, 0 failures, 0 errors, 0 skipped - counted from one `mvn -B test` summ
 never `target/surefire-reports/`, which accumulates runs and lies. Among the backend
 cases: the author of a fail-closed-held post reads their own pending-review detail while
 another user and an anonymous request still get 404 (2026-11-21), and the prompt-drift
-corpus renders the direct path's fixtures (2026-11-28). Frontend **326 tests /
-61 files**: the NX-GRAFT-2 surface increments (the returning-visitor hero collapse and
+corpus renders the direct path's fixtures (2026-11-28). Frontend **334 tests /
+62 files**: the NX-GRAFT-2 surface increments (the returning-visitor hero collapse and
 expand, the local-only favorites store and card, the community rules card, the permanent
 review card states for eligible/ineligible posts, evidence anchors on code lines and
 their jump/active highlight, the review loop and refresh action, same-channel related
@@ -619,7 +619,7 @@ command palette's second destination (the modifier copies the row's absolute URL
 call-site scan, and the crash reporter (one
 report per unique crash, five per window, oversized fields truncated, a failed fetch
 swallowed, an unhandled rejection and a boundary error each reported with the component
-stack), and the error boundary layering (a broken route's section boundary contains it while the layout shell stays mounted, the outer boundary never fires, one crash report sent, and the section fallback names what failed). The alert bridge carries
+stack), and the error boundary layering (a broken route's section boundary contains it while the layout shell stays mounted, the outer boundary never fires, one crash report sent, and the section fallback names what failed), and the post detail visual alignment (header AI-review and always-present severity chips, compact review rail with clamped findings and inline provenance, clickable anchored code lines and copyable code header, re-review loop states without an invented queue position, chronological review-history summary, in-row favorite labels and the comments heading/composer hint). The alert bridge carries
 **28** Python tests; the AI eval harness carries **38** more that validate both
 corpora and the regression maths against a stub server, with no model call.
 
@@ -639,7 +639,7 @@ no test pairing `isOk()` with a non-200 code; a fifth scan requires every fronte
 mvn test                      # 658: unit + H2 integration + the source-scanning contract checks + the JaCoCo floor
 cd frontend && npm run build  # tsc strict, zero @ts-ignore
 cd frontend && npm run lint   # oxlint
-cd frontend && npm run test   # 326
+cd frontend && npm run test   # 334
 cd docker/observability/alert-bridge && python -m unittest -v test_alert_bridge   # 28
 python -m unittest discover -s scripts -p "test_ai_eval.py"                        # 38
 ```

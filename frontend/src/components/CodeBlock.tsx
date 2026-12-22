@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, KeyboardEvent } from 'react';
 import PrismLight from 'react-syntax-highlighter/dist/esm/prism-light';
 import { oneDark } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import { useThemeStore } from '../stores/themeStore';
@@ -157,6 +157,8 @@ export default function CodeBlock({
   anchorLines,
   activeAnchorLine,
   anchorIdPrefix,
+  showLineNumbers = false,
+  onAnchorClick,
 }: {
   language: string;
   code: string;
@@ -168,6 +170,11 @@ export default function CodeBlock({
   activeAnchorLine?: number | null;
   /** Prefix for the per-line element id, e.g. `code-anchor-0` → `code-anchor-0-3`. */
   anchorIdPrefix?: string;
+  /** Render a visible 1-based gutter. Off by default so existing call sites keep
+   *  their exact layout; the post detail page turns it on to match the sample. */
+  showLineNumbers?: boolean;
+  /** Called when a review-anchored line is clicked (the reader selects its evidence). */
+  onAnchorClick?: (lineNumber: number) => void;
 }) {
   const dark = useThemeStore((s) => s.dark);
   const normalized = LANGUAGE_ALIASES[language.toLowerCase()] ?? language.toLowerCase();
@@ -175,24 +182,28 @@ export default function CodeBlock({
   const anchored = anchorLines ?? [];
   const hasAnchors = anchored.length > 0;
   const hasLines = marked.length > 0 || hasAnchors;
+  const numbered = hasLines || showLineNumbers;
   const lineId = (lineNumber: number) =>
     anchorIdPrefix ? `${anchorIdPrefix}-${lineNumber}` : undefined;
+  const anchorHighlight = (isActive: boolean) => ({
+    borderLeft: `2px solid ${isActive ? 'var(--color-vibe-warning, #b7791f)' : 'rgba(183, 121, 31, 0.75)'}`,
+    backgroundColor: isActive ? 'rgba(255, 236, 150, 0.55)' : 'rgba(255, 236, 150, 0.35)',
+    paddingLeft: '0.5rem',
+  });
   if (!SUPPORTED_LANGUAGES.has(normalized)) {
     return (
-      <pre className="overflow-x-auto bg-vibe-bg p-4 text-xs text-vibe-text">
-        {hasLines
+      <pre className="overflow-x-auto bg-vibe-card p-4 font-mono text-xs text-vibe-text">
+        {numbered
           ? code.split('\n').map((line, index) => {
               const lineNumber = index + 1;
               const isMarked = marked.includes(lineNumber);
               const isAnchored = anchored.includes(lineNumber);
               const isActive = isAnchored && activeAnchorLine === lineNumber;
               const classes = isMarked
-                ? 'block border-l-2 border-vibe-warning bg-vibe-warning/10 pl-2'
-                : isActive
-                  ? 'block border-l-2 border-vibe-accent bg-vibe-accent/20 pl-2'
-                  : isAnchored
-                    ? 'block border-l-2 border-vibe-accent bg-vibe-accent/10 pl-2'
-                    : 'block';
+                ? 'flex border-l-2 border-vibe-warning bg-vibe-warning/10 pl-2'
+                : isAnchored
+                  ? 'flex border-l-2 border-vibe-warning bg-vibe-warning/20 pl-2'
+                  : 'flex';
               return (
                 <span
                   key={index}
@@ -201,9 +212,15 @@ export default function CodeBlock({
                     isMarked ? 'code-highlight-line' : isAnchored ? 'code-anchor-line' : undefined
                   }
                   data-anchor-active={isActive ? 'true' : undefined}
-                  className={classes}
+                  onClick={isAnchored && onAnchorClick ? () => onAnchorClick(lineNumber) : undefined}
+                  className={classes + (isAnchored && onAnchorClick ? ' cursor-pointer' : '')}
                 >
-                  {line || ' '}
+                  {showLineNumbers && (
+                    <span className="w-8 shrink-0 select-none pr-3 text-right text-vibe-faint">
+                      {lineNumber}
+                    </span>
+                  )}
+                  <span>{line || ' '}</span>
                 </span>
               );
             })
@@ -217,36 +234,56 @@ export default function CodeBlock({
       style={dark ? oneDark : githubLight}
       language={normalized}
       PreTag="div"
-      wrapLines={hasLines}
+      wrapLines={numbered}
       // `lineProps` only receives a real line number when the generator is asked
-      // for line numbers; the column itself is hidden, we only want the number.
-      showLineNumbers={hasLines}
-      lineNumberContainerStyle={{ display: 'none' }}
-      lineNumberStyle={{ display: 'none' }}
+      // for line numbers. The gutter is hidden unless the caller asks for it.
+      showLineNumbers={numbered}
+      showInlineLineNumbers
+      lineNumberStyle={
+        showLineNumbers
+          ? {
+              display: 'inline-block',
+              minWidth: '2rem',
+              paddingRight: '1rem',
+              textAlign: 'right',
+              color: dark ? '#8b949e' : '#6e7781',
+              userSelect: 'none',
+              opacity: 0.9,
+            }
+          : { display: 'none' }
+      }
       lineProps={
-        hasLines
+        numbered
           ? (lineNumber: number) => {
               const isMarked = marked.includes(lineNumber);
               const isAnchored = anchored.includes(lineNumber);
               const isActive = isAnchored && activeAnchorLine === lineNumber;
+              const clickable = isAnchored && !!onAnchorClick;
               return {
                 id: isAnchored ? lineId(lineNumber) : undefined,
+                onClick: clickable ? () => onAnchorClick(lineNumber) : undefined,
+                role: clickable ? 'button' : undefined,
+                tabIndex: clickable ? 0 : undefined,
+                onKeyDown: clickable
+                  ? (event: KeyboardEvent) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        onAnchorClick(lineNumber);
+                      }
+                    }
+                  : undefined,
+                title: clickable ? `L${lineNumber}` : undefined,
                 style: {
                   display: 'block',
+                  cursor: clickable ? 'pointer' : undefined,
                   ...(isMarked
                     ? {
-                        borderLeft: '2px solid var(--color-vibe-warning, #d9a13b)',
-                        backgroundColor: 'rgba(217, 161, 59, 0.12)',
+                        borderLeft: '2px solid var(--color-vibe-warning, #b7791f)',
+                        backgroundColor: 'rgba(183, 121, 31, 0.12)',
                         paddingLeft: '0.5rem',
                       }
                     : isAnchored
-                      ? {
-                          borderLeft: `2px solid ${isActive ? 'var(--color-vibe-accent, #5aa9ff)' : 'rgba(90, 169, 255, 0.75)'}`,
-                          backgroundColor: isActive
-                            ? 'rgba(90, 169, 255, 0.22)'
-                            : 'rgba(90, 169, 255, 0.12)',
-                          paddingLeft: '0.5rem',
-                        }
+                      ? anchorHighlight(isActive)
                       : {}),
                 },
                 'data-testid': isMarked
@@ -270,6 +307,7 @@ export default function CodeBlock({
         maxWidth: '100%',
         overflowX: 'auto',
         WebkitOverflowScrolling: 'touch',
+        padding: showLineNumbers ? '0.75rem 0.75rem 0.75rem 0.5rem' : undefined,
       }}
     >
       {code}
