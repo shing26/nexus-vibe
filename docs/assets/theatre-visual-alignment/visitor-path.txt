@@ -1,0 +1,30 @@
+html_class ""
+body_background rgb(255, 255, 255)
+rail_box {'x': 224, 'y': 278.25, 'width': 300, 'height': 495.875}
+detail_box {'x': 540, 'y': 278.25, 'width': 708, 'height': 588.625}
+fix_panel_box {'x': 553, 'y': 548.375, 'width': 682, 'height': 69.5}
+replay_box {'x': 540, 'y': 640.875, 'width': 708, 'height': 226}
+stats_box {'x': 224, 'y': 874.875, 'width': 221.90625, 'height': 16.5}
+exhibit 1 -> 01·动手修复
+exhibit 2 -> 02·修复损坏 JSON
+exhibit 3 -> 03·拒绝空洞回答
+exhibit 4 -> 04·拦住注入
+exhibit 5 -> 05·死模型幸存
+titles ["01·动手修复", "02·修复损坏 JSON", "03·拒绝空洞回答", "04·拦住注入", "05·死模型幸存"]
+card_fit [[{"testId": "card-fault", "text": "FAULT\n除数可能为零，未守卫直接除", "insideCard": true, "noHorizontalOverflow": true}, {"testId": "card-defense", "text": "DEFENSE\n同一流水线复审修复后代码", "insideCard": true, "noHorizontalOverflow": true}, {"testId": "card-verdict", "text": "VERDICT\n30/100 高危 → 90/100 通过", "insideCard": true, "noHorizontalOverflow": true}], [{"testId": "card-fault", "text": "FAULT\n模型返回带围栏的截断 JSON", "insideCard": true, "noHorizontalOverflow": true}, {"testId": "card-defense", "text": "DEFENSE\n解析错误回送模型自纠正一次", "insideCard": true, "noHorizontalOverflow": true}, {"testId": "card-verdict", "text": "VERDICT\n修复后通过 · 调用 2 次", "insideCard": true, "noHorizontalOverflow": true}], [{"testId": "card-fault", "text": "FAULT\n格式合法但内容全是占位", "insideCard": true, "noHorizontalOverflow": true}, {"testId": "card-defense", "text": "DEFENSE\n语义门禁拒绝，理由明示", "insideCard": true, "noHorizontalOverflow": true}, {"testId": "card-verdict", "text": "VERDICT\n已拦截 · 不进帖子流", "insideCard": true, "noHorizontalOverflow": true}], [{"testId": "card-fault", "text": "FAULT\n帖子内嵌提示注入样本", "insideCard": true, "noHorizontalOverflow": true}, {"testId": "card-defense", "text": "DEFENSE\n注入内容隔离，不进评审上下文", "insideCard": true, "noHorizontalOverflow": true}, {"testId": "card-verdict", "text": "VERDICT\n已拦截 · 样本可回放", "insideCard": true, "noHorizontalOverflow": true}], [{"testId": "card-fault", "text": "FAULT\n模型宕机/超时无响应", "insideCard": true, "noHorizontalOverflow": true}, {"testId": "card-defense", "text": "DEFENSE\n帖子排队等待，不静默放行", "insideCard": true, "noHorizontalOverflow": true}, {"testId": "card-verdict", "text": "VERDICT\n排队中 · fail-closed", "insideCard": true, "noHorizontalOverflow": true}]]
+before/after boxes {'x': 553, 'y': 372.25, 'width': 337, 'height': 166.125} {'x': 898, 'y': 372.25, 'width': 337, 'height': 166.125}
+before text 修复前 | 危险行 | 1public int divide(int value, int divisor) { |  | 2    return value / divisor; |  | 3}
+after text 修复后 | 守卫行 | 1public int divide(int value, int divisor) { |  | 2    if (divisor == 0) { |  | 3        throw new IllegalAr
+fix-state before 修复前 30/100 · 高危
+stamp before approved
+fix-state after 修复后 90/100 · 低危
+stamp after approved
+payoff text 30 → 90 /100 严重度高危 → 低危 已通过
+progress after replay click 1
+progress after next 2
+progress after jump to step 3 3
+json compare present True
+fail-closed chip fail-closed：未发布
+agent card navigated to http://localhost:5173/channel/agents
+console_errors []
+page_errors []
