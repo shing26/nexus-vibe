@@ -762,29 +762,29 @@
     }
   },
   "editor": {
-    "studioTitle": "Vibe Prompt 工坊",
-    "studioSubtitle": "撰写并发布你的 AI prompt / 代码片段",
+    "studioTitle": "发布帖子",
+    "studioSubtitle": "",
     "insertScaffold": "插入 Prompt 骨架",
     "insertScaffoldTitle": "插入 AI prompt 模板",
     "templateWizard": "模板向导",
-    "templateWizardHint": "选一个任务来预填工坊",
+    "templateWizardHint": "1 选模板 → 2 写内容 → 3 预检发布",
     "templates": {
       "debug": {
-        "label": "Debug",
+        "label": "代码求助",
         "desc": "贴报错上下文",
         "scaffold": "## 现象\n<!-- 描述发生了什么，期望结果是什么 -->\n\n## 报错上下文\n```text\n粘贴报错信息\n```\n\n## 已尝试\n- \n\n## 补充信息\n- 语言/框架：\n- 运行环境："
       },
       "prompt": {
-        "label": "Prompt",
+        "label": "Prompt 分享",
         "desc": "System Prompt 模板"
       },
       "showcase": {
-        "label": "Showcase",
+        "label": "作品展示",
         "desc": "Vibe Coding 成品",
         "scaffold": "## 作品简介\n<!-- 一句话说明这是什么 -->\n\n## 技术亮点\n- \n\n## 演示 / 链接\n- [项目链接]()\n\n## 说明\n<!-- 运行方式、截图或补充背景 -->"
       },
       "agents": {
-        "label": "Agent",
+        "label": "Agent 复盘",
         "desc": "Agent 实战案例",
         "scaffold": "## Agent 目标\n<!-- 这个 Agent 要完成什么任务 -->\n\n## 架构与工具\n- \n\n## 运行效果\n- \n\n## 踩坑与经验\n- "
       }
@@ -812,7 +812,10 @@
       "exampleInputPlaceholder": "读者会粘贴进这个 Prompt 的内容...",
       "exampleOutput": "示例输出（可选）",
       "exampleOutputPlaceholder": "这个 Prompt 对该输入产出的内容...",
-      "workedExampleHeading": "worked_example — 与此 Prompt 一起存储"
+      "workedExampleHeading": "worked_example — 与此 Prompt 一起存储",
+      "modelLed": "模型",
+      "context": "上下文",
+      "advanced": "高级"
     },
     "adminNotice": "# 公告频道 — 仅管理员",
     "editorTabs": {
@@ -865,7 +868,7 @@
     },
     "promptScaffold": "## System Prompt\nYou are an expert coding assistant. Follow these guidelines:\n- Write clean, well-documented code\n- Prioritize readability over brevity\n- Include error handling\n\n## User Request\n",
     "precheck": {
-      "title": "评审预检",
+      "title": "发布预检",
       "caption": "本地规则估算，不是 AI 评审结果；正式分数以发布后的异步评审为准。",
       "estimatedLabel": "预计分",
       "band": {
@@ -891,14 +894,60 @@
       "checkFundsLabel": "涉资门禁",
       "checkFundsOk": "未检测到涉资表述",
       "checkFundsWarn": "检测到涉资表述",
-      "fundsTitle": "涉资门禁警告",
+      "fundsTitle": "检出涉资动作 {{words}}，未声明人工门禁超时策略",
       "fundsBody": "内容涉及资金往来、投资承诺、收款转账或凭证索要。社区规则要求此类内容先经人工复核；发布后安全评审可能将其转入待审核队列。请删除涉资表述，或做好等待人工审核的准备。",
       "matchedWords": "命中：{{words}}",
       "safetyTitle": "安全门禁警告",
       "safetyBody": "命中服务端默认 critical 敏感词（{{words}}）：服务端会直接转入待审核队列，请替换或删除后再发布。",
       "injectionTitle": "疑似提示注入",
-      "injectionBody": "检测到指令性语句（如要求模型忽略先前指令）。安全评审可能将其转人工复核，请移除这类语句。"
-    }
+      "injectionBody": "检测到指令性语句（如要求模型忽略先前指令）。安全评审可能将其转人工复核，请移除这类语句。",
+      "hint": "证据待补 1 项：缺一次真实运行日志",
+      "degradeHint": "模型不可用时排队评审，不静默放行",
+      "queueNote": "发布后进入 AI 评审队列，评审通过才进帖子流",
+      "hintCount": "证据待补 {{count}} 项",
+      "allClear": "证据与门禁检查均已通过",
+      "runButton": "跑预检",
+      "ranAt": "预检于 {{time}} 运行",
+      "fundsTitleLegacy": "涉资门禁警告"
+    },
+    "templateOrder": [
+      "agents",
+      "debug",
+      "prompt",
+      "showcase"
+    ],
+    "channelLabel": "频道",
+    "tagsLabel": "标签",
+    "addTag": "+ 添加标签",
+    "channelSuffix": "·",
+    "draftAutosave": "本地草稿已自动保存 {{time}} · {{chars}} 字",
+    "changeNoteLabel": "本版变更说明",
+    "willPublishVersion": "将发布为 v{{version}}",
+    "goPrecheck": "跑预检",
+    "removeTagAria": "移除标签 {{name}}",
+    "tagsAria": "添加标签",
+    "publishRailAria": "发布侧栏",
+    "rail": {
+      "my": "我的",
+      "drafts": "草稿箱",
+      "creations": "创作物库",
+      "flow": "投稿流程",
+      "messages": "消息",
+      "notRecorded": "—",
+      "account": "账号",
+      "settings": "设置（资料 / 头像 / 改密码）",
+      "profile": "用户主页",
+      "maintenance": "维护工具",
+      "adminVisible": "管理员可见",
+      "auditQueue": "人工复核队列",
+      "dashboard": "管理概览",
+      "agentLogs": "评审记录",
+      "localDraftTitle": "本地草稿",
+      "localDraftBody": "草稿存在本机浏览器，登录后自动同步到草稿箱；换设备前先登录。"
+    },
+    "guestBanner": "你尚未登录：可以先写，点发布时会先让你登录，本地草稿不会丢。",
+    "guestLogin": "登录",
+    "guestRegister": "注册"
   },
   "auth": {
     "login": {
@@ -1531,45 +1580,87 @@
   "discover": {
     "eyebrow": "社区发现",
     "title": "社区发现",
-    "subtitle": "话题、求助、排行榜、本周活跃，以及无需登录的公开演示。",
+    "subtitle": "",
     "loading": "加载中…",
     "retry": "重试",
     "topics": {
       "title": "话题",
-      "desc": "按标签浏览正在被讨论的主题",
+      "desc": "",
       "empty": "暂无话题标签",
       "failed": "话题加载失败",
-      "postCount": "{{count}} 篇"
+      "postCount": "{{count}} 帖",
+      "postCountNeutral": "{{count}} 帖",
+      "weeklyGain": "· 本周 +{{count}}"
     },
     "help": {
-      "title": "求助",
-      "desc": "还没有回复的帖子，等待社区一起定位问题",
-      "empty": "目前没有待回复的求助帖",
+      "title": "求助问答",
+      "desc": "",
+      "empty": "暂未发现待回复的求助帖",
       "failed": "求助帖加载失败",
-      "open": "打开"
+      "open": "打开",
+      "status": {
+        "pending": "待评审",
+        "reviewing": "复核中",
+        "resolved": "已解决"
+      },
+      "replies": "{{count}} 回答",
+      "adopted": "已采纳"
     },
     "leaderboard": {
-      "title": "排行榜",
-      "desc": "按点赞数排序的公开帖子",
-      "empty": "暂无排行数据",
+      "title": "本周热帖",
+      "desc": "按重力衰减排序：新帖占优，点赞与评论顶起，老帖自然下沉",
+      "empty": "暂无本周热帖",
       "failed": "排行榜加载失败",
-      "likes": "{{count}} 赞"
+      "likes": "{{count}} 赞",
+      "comments": "{{count}} 评论",
+      "emptyLegacy": "暂无排行数据"
     },
     "active": {
       "title": "本周活跃",
-      "desc": "最近 7 天发帖的作者（按发帖数，仅统计帖子）",
+      "desc": "",
       "empty": "最近 7 天没有发帖作者",
       "failed": "活跃作者加载失败",
-      "posts": "{{count}} 篇"
+      "posts": "发帖 {{count}} · 评论 {{comments}}",
+      "postsNeutral": "发帖 {{count}}"
     },
     "demo": {
       "title": "公开演示",
-      "desc": "无需登录：一条真实记录的评审，以及五件可玩的失败展品",
+      "desc": "无需账号读帖子流与真实评审回放；演示数据可复现，不含真实用户内容。",
       "showcaseEmpty": "当前部署未配置公开演示帖；剧场始终开放。",
       "theatreTitle": "混乱剧场",
       "theatreDesc": "五件可玩展品：场景索引、before-after 代码对照、应用修复与回放。",
-      "openTheatre": "进入剧场"
+      "openTheatre": "进入剧场",
+      "pill": "Read-only demo",
+      "entry": "进入演示 →",
+      "entryHint": "剧场入口在首页",
+      "showcaseEmptyLegacy": "当前部署未配置公开演示帖；剧场始终开放。"
     },
-    "loadFailed": "加载失败"
+    "loadFailed": "加载失败",
+    "nav": {
+      "leaderboard": "排行榜",
+      "topics": "话题",
+      "help": "求助问答",
+      "week": "本周",
+      "allChannels": "全频道",
+      "allTags": "全部标签 →",
+      "ask": "+ 提问题",
+      "askLink": "/post/new"
+    },
+    "rules": {
+      "title": "社区规则",
+      "rule1": "发帖带可运行的代码块，评审才跑得起来",
+      "rule2": "贴真实报错与日志，不贴截图猜问题",
+      "rule3": "涉资 / 删除类动作必须声明人工门禁",
+      "rule4": "评审分数是参考，不是模型准确率声明",
+      "full": "查看完整规则 →"
+    },
+    "aiChipLabel": "AI 评审",
+    "aiChipNotReviewed": "未评审",
+    "railAria": "社区侧栏",
+    "favorite": {
+      "add": "收藏",
+      "saved": "已收藏"
+    },
+    "titleLegacy": "社区发现"
   }
 }
