@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import i18next from 'i18next';
 import TheatrePage from './TheatrePage';
 import { apiClient } from '../api/client';
 
@@ -64,7 +65,8 @@ function renderPage() {
 }
 
 describe('TheatrePage graft: agent observations as an entry card', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
+    await i18next.changeLanguage('en');
     get.mockReset();
     get.mockImplementation(async (url: string) => {
       if (url === '/demo/chaos-scenarios') {

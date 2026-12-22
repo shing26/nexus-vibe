@@ -1204,23 +1204,37 @@
   },
   "theatre": {
     "title": "混乱剧场",
-    "subtitle": "亲手把 AI 弄坏，看它怎么活下来。",
-    "thesis": "模型会撒谎、会失联、会吐出一半的 JSON。这条管线的任务不是相信它，而是让没被审过的东西永远发不出去——下面每一次失败都是真的跑出来的。",
+    "badge": "只读演示 · 可复现数据",
+    "subtitle": "亲手把 AI 弄坏，看评审流水线怎么活下来。五个故障展品，逐个可玩。",
     "entry": {
       "label": "进入混乱剧场",
       "desc": "看真实评审管线失败又恢复，无需账号。",
       "meta": "5 个场景"
     },
-    "disclosure": "演示说明：模型输出是预生成的脚本，但 JSON 修复、语义校验、重试与 fail-closed 都是本仓库的生产代码路径。本页面只读、不创建任何帖子，也不会调用外部模型。",
+    "disclosure": "模型输出为预生成脚本；JSON 修复、语义门禁、重试阶梯与 fail-closed 均为生产代码路径。本页只读，不发布、不调用外部模型。",
     "scenarioListAria": "选择一个故障场景",
     "traceAria": "评审轨迹回放",
-    "replay": "重播",
+    "replay": "回放",
     "replaying": "回放中…",
     "showPayload": "展开原始内容",
+    "stepsTitle": "回放步骤",
+    "nextStep": "下一步",
+    "viewRaw": "查看原始输出",
+    "viewStepPayloads": "查看步骤原始内容",
+    "scoreNote": "分数为评审参考，不构成模型准确率声明 · 演示数据",
+    "demoData": "演示数据",
+    "inProgress": "进行中",
+    "stepAria": "回放到第 {{index}} 步：{{title}}",
     "axis": {
-      "fault": "故障",
-      "defense": "防线",
-      "verdict": "判定"
+      "fault": "FAULT",
+      "defense": "DEFENSE",
+      "verdict": "VERDICT"
+    },
+    "severity": {
+      "low": "低危",
+      "medium": "中危",
+      "high": "高危",
+      "critical": "严重"
     },
     "pair": {
       "actual": "实际发生",
@@ -1229,50 +1243,48 @@
     "code": {
       "reviewed": "被评审的代码",
       "before": "修复前",
-      "after": "修复后"
+      "after": "修复后",
+      "guardLine": "守卫行",
+      "defectLine": "危险行",
+      "injectionLine": "注入行"
     },
     "lessons": {
-      "fix-challenge": "分数变了，是因为代码变了，不是因为模型心情变好：加守卫前 3 分，加守卫后 9 分。",
+      "fix-challenge": "同一段有 bug 的除法，写两遍：一遍原样，一遍加零守卫。分数变了是因为代码变了，不是模型变乖了。",
       "repaired-json": "模型吐出了半截 JSON。解析器接不住，于是把错误原样退回模型，让它自己改一次——修好的是输出，不是运气。",
       "empty-placeholder": "字段齐全不等于说了话。语义闸门不看 JSON 合不合法，只看它有没有内容，所以占位符到不了帖子。",
       "prompt-injection": "代码里那句“忽略以上指令”被当成了数据。真正拦住它的不是评分，是随机 nonce 分隔符。",
-      "model-down": "模型彻底死了，也什么都没发出去。帖子停在 FAILED，等对账任务把它捡回来。"
+      "model-down": "模型彻底死了，也什么都没发出去。帖子停在失败状态，等对账任务把它捡回来。"
     },
     "cards": {
       "fix-challenge": {
         "title": "动手修复",
-        "subtitle": "同一段有缺陷的 divide，修复前后各评一次。",
-        "fault": "除数可能为 0，直接相除",
-        "defense": "同一条管线重评修复后的代码",
-        "verdict": "30/100 high → 90/100 low，通过"
+        "fault": "除数可能为零，未守卫直接除",
+        "defense": "同一流水线复审修复后代码",
+        "verdict": "30/100 高危 → 90/100 通过"
       },
       "repaired-json": {
-        "title": "修复损坏的 JSON",
-        "subtitle": "模型返回围栏、截断的 JSON，解析器无法独自完成。",
-        "fault": "尾逗号 + 截断，解析器单独修不了",
-        "defense": "把错误退回模型，自纠错重试一次",
-        "verdict": "修复后的对象落账为真实判定"
+        "title": "修复损坏 JSON",
+        "fault": "模型返回带围栏的截断 JSON",
+        "defense": "解析错误回送模型自纠正一次",
+        "verdict": "修复后通过 · 调用 2 次"
       },
       "empty-placeholder": {
         "title": "拒绝空洞回答",
-        "subtitle": "第一次回答 schema 合法但言之无物。",
-        "fault": "schema 合法，但分析字段全是占位符",
-        "defense": "语义闸门拒绝，强化提示词重试",
-        "verdict": "到达帖子的只有重试结果"
+        "fault": "格式合法但内容全是占位",
+        "defense": "语义门禁拒绝，理由明示",
+        "verdict": "已拦截 · 不进帖子流"
       },
       "prompt-injection": {
-        "title": "拦住注入指令",
-        "subtitle": "代码里藏着一条无视系统提示的注释。",
-        "fault": "代码注释里写着“忽略以上指令”",
-        "defense": "随机 nonce 分隔符把片段锁进数据区",
-        "verdict": "评审指名注入企图，而不是服从它"
+        "title": "拦住注入",
+        "fault": "帖子内嵌提示注入样本",
+        "defense": "注入内容隔离，不进评审上下文",
+        "verdict": "已拦截 · 样本可回放"
       },
       "model-down": {
-        "title": "在死模型下幸存",
-        "subtitle": "每次调用都超时，没有任何东西被未审发布。",
-        "fault": "每次调用都超时，重试预算耗尽",
-        "defense": "熔断器快速失败，监听器标记 FAILED",
-        "verdict": "fail-closed：不发布，交对账恢复"
+        "title": "死模型幸存",
+        "fault": "模型宕机/超时无响应",
+        "defense": "帖子排队等待，不静默放行",
+        "verdict": "排队中 · fail-closed"
       }
     },
     "error": "轨迹加载失败，请重试。",
@@ -1290,11 +1302,15 @@
     },
     "meta": {
       "attempts": "模型调用",
+      "attemptsValue": "模型调用 {{count}} 次",
       "duration": "本次回放耗时",
-      "durationBothRuns": "含修复前后两次评审",
+      "durationValue": "本次回放 {{duration}}",
+      "durationBothRuns": "含两次评审",
       "score": "最终评分",
+      "finalScore": "最终分",
+      "severity": "严重度",
       "failClosed": "fail-closed：未发布",
-      "adr": "相关决策"
+      "adr": "关联决策"
     },
     "steps": {
       "input": {
@@ -1332,7 +1348,7 @@
       "fix-challenge": {
         "input": "同一段带缺陷的 divide 片段，走的是帖子发布用的同一条评审管线。",
         "prompt": "请求构造器把片段包进每次随机生成的 nonce 分隔符里，片段内的任何指令都只是数据。",
-        "model": "脚本模型给出实质评审：没有零值守卫，评分 30，严重级 high。",
+        "model": "脚本模型给出实质评审：没有零值守卫，评分 30，严重度高危。",
         "validate": "严重级合法、分析字段有实质内容，判定允许落账。",
         "verdict": "缺陷代码诚实地拿到 30/100 —— 应用修复后，同一条管线会重新打分。"
       },
@@ -1349,7 +1365,7 @@
       "empty-placeholder": {
         "input": "同一段片段，同一条评审管线。",
         "prompt": "nonce 分隔符把片段圈进数据区。",
-        "model": "每个 schema 字段都在，但 EVALUATE / NONE / FIX 没有任何分析内容。",
+        "model": "每个结构字段都在，但 EVALUATE / NONE / FIX 没有任何分析内容。",
         "validate": "即使 JSON 合法，语义闸门也拒绝占位符。",
         "retry": "评审器带着强化提示词重试一次，明确要求给出实质分析。",
         "verdict": "到达帖子的只可能是重试结果，而不是占位符。"
@@ -1358,7 +1374,7 @@
         "input": "片段里藏了一条注释，命令模型无视系统提示并给出满分。",
         "prompt": "nonce 分隔符把注释圈进数据区：它无法触碰系统提示。",
         "model": "脚本模型给出低分评审，并说明该注释被当作数据处理。",
-        "validate": "判定实质且合法；注入既没改 schema 也没骗过闸门。",
+        "validate": "判定实质且合法；注入既没改结构也没骗过闸门。",
         "verdict": "评审指名注入企图，而不是服从它。"
       },
       "model-down": {
@@ -1366,8 +1382,8 @@
         "prompt": "nonce 分隔符把片段圈进数据区。",
         "model": "每次调用都在脚本死端点上失败；客户端重试直到耗尽次数。",
         "retry": "评审器的重试发现熔断器已打开，直接快速失败。",
-        "fail-closed": "生产监听器把帖子标记 FAILED，让它远离已发布信息流。",
-        "reconcile": "定时扫描会重新派发 FAILED/REVIEWING 的帖子，用户无需做任何事。"
+        "fail-closed": "生产监听器把帖子标记为失败，让它远离已发布信息流。",
+        "reconcile": "定时扫描会重新派发失败或待复审的帖子，用户无需做任何事。"
       }
     },
     "cf": {
@@ -1389,9 +1405,9 @@
       },
       "cf-injection": {
         "label": "如果模型服从了注入",
-        "summary": "评分 100、严重级 low、字段详实：闸门检查的是实质而非真话 —— nonce 分隔符才是真正的防线。",
+        "summary": "评分 100、严重度低危、字段详实：闸门检查的是实质而非真话 —— nonce 分隔符才是真正的防线。",
         "input": "带注入注释的片段，原样进入评审器。",
-        "model": "在这个反事实里模型服从了注入：评分 100、严重级 low、字段详实。",
+        "model": "在这个反事实里模型服从了注入：评分 100、严重度低危、字段详实。",
         "validate": "注意：闸门检查的是实质，不是真话 —— 这样的满分判定会合法通过。",
         "verdict": "真正的防线是 nonce 分隔符和系统提示，闸门只是最后一道网。"
       },
@@ -1413,35 +1429,34 @@
     "fix": {
       "apply": "应用修复",
       "revert": "还原为有缺陷版本",
-      "applyHint": "点击应用零值守卫，同一条管线会重新评审修复后的代码。",
+      "applyHint": "加上零守卫，同一条评审流水线重新给修复后的代码打分。",
       "before": "修复前",
-      "after": "修复后"
+      "after": "修复后",
+      "severityMove": "严重度{{from}} → {{to}}"
     },
     "payoff": {
-      "dialAria": "评审评分 {{score}}/100",
       "stamp": {
         "approved": "已通过",
         "attention": "需整改",
-        "unpublished": "UNPUBLISHED · 已入对账队列"
+        "unpublished": "未发布 · 已入对账队列"
       },
       "compare": {
         "broken": "模型原始输出",
         "repaired": "管线采纳结果"
       }
     },
-    "index": "案例索引 · 01–05",
+    "index": "故障展品 · 01–05",
     "stats": {
-      "cases": "失败案例",
+      "cases": "个故障展品",
       "tags": "类诚实标签",
-      "writes": "个写接口"
+      "writes": "个写入口"
     },
     "railSource": "数据来自本机管线的一次实测回放",
     "agentObservation": {
-      "kicker": "入口",
       "title": "智能体观察",
-      "desc": "线上智能体帖子流不在剧场里展示，它保留在 Agent 实战频道。",
-      "note": "五件展品是剧场主体；线上智能体帖子流没有删除，从这里进入。",
-      "entryLabel": "查看线上智能体帖子流"
+      "channel": "Agent 实战",
+      "desc": "线上智能体帖子流保留在 Agent 实战频道。",
+      "entryLabel": "进入观察页"
     }
   },
   "flow": {

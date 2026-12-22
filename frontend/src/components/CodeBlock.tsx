@@ -154,6 +154,8 @@ export default function CodeBlock({
   language,
   code,
   highlightLines,
+  highlightTone = 'warning',
+  background,
   anchorLines,
   activeAnchorLine,
   anchorIdPrefix,
@@ -163,6 +165,13 @@ export default function CodeBlock({
   language: string;
   code: string;
   highlightLines?: number[];
+  /** Colour of the `highlightLines` rail. Defaults to the warning tone so
+   *  existing call sites keep their exact look; the Chaos Theatre uses danger
+   *  for the defect line and success for the guard line. */
+  highlightTone?: 'warning' | 'danger' | 'success';
+  /** Optional background override for the code surface. Omitted keeps the
+   *  theme's default (white in light mode). */
+  background?: string;
   /** Review-evidence lines (1-based). Drawn with the accent rail, distinct from
    *  the warning rail that `highlightLines` uses in the Chaos Theatre. */
   anchorLines?: number[];
@@ -185,25 +194,48 @@ export default function CodeBlock({
   const numbered = hasLines || showLineNumbers;
   const lineId = (lineNumber: number) =>
     anchorIdPrefix ? `${anchorIdPrefix}-${lineNumber}` : undefined;
+  const toneColors = {
+    warning: { border: 'var(--color-vibe-warning, #b7791f)', bg: 'rgba(183, 121, 31, 0.12)' },
+    danger: { border: 'rgb(var(--vibe-danger))', bg: 'rgba(207, 34, 46, 0.10)' },
+    success: { border: 'rgb(var(--vibe-success))', bg: 'rgba(26, 127, 55, 0.12)' },
+  }[highlightTone];
   const anchorHighlight = (isActive: boolean) => ({
     borderLeft: `2px solid ${isActive ? 'var(--color-vibe-warning, #b7791f)' : 'rgba(183, 121, 31, 0.75)'}`,
     backgroundColor: isActive ? 'rgba(255, 236, 150, 0.55)' : 'rgba(255, 236, 150, 0.35)',
     paddingLeft: '0.5rem',
   });
+  const baseStyle = dark ? oneDark : githubLight;
+  const backgroundColor = dark ? undefined : background;
+  const style = backgroundColor
+    ? {
+        ...baseStyle,
+        'pre[class*="language-"]': {
+          ...(baseStyle['pre[class*="language-"]'] as CSSProperties),
+          background: backgroundColor,
+        },
+        'code[class*="language-"]': {
+          ...(baseStyle['code[class*="language-"]'] as CSSProperties),
+          background: backgroundColor,
+        },
+      }
+    : baseStyle;
   if (!SUPPORTED_LANGUAGES.has(normalized)) {
     return (
-      <pre className="overflow-x-auto bg-vibe-card p-4 font-mono text-xs text-vibe-text">
+      <pre
+        className="overflow-x-auto p-4 font-mono text-xs text-vibe-text"
+        style={{ background: backgroundColor ?? 'rgb(var(--vibe-card))' }}
+      >
         {numbered
           ? code.split('\n').map((line, index) => {
               const lineNumber = index + 1;
               const isMarked = marked.includes(lineNumber);
               const isAnchored = anchored.includes(lineNumber);
               const isActive = isAnchored && activeAnchorLine === lineNumber;
-              const classes = isMarked
-                ? 'flex border-l-2 border-vibe-warning bg-vibe-warning/10 pl-2'
+              const lineStyle = isMarked
+                ? { borderLeft: `2px solid ${toneColors.border}`, background: toneColors.bg, paddingLeft: '0.5rem' }
                 : isAnchored
-                  ? 'flex border-l-2 border-vibe-warning bg-vibe-warning/20 pl-2'
-                  : 'flex';
+                  ? anchorHighlight(isActive)
+                  : undefined;
               return (
                 <span
                   key={index}
@@ -213,7 +245,8 @@ export default function CodeBlock({
                   }
                   data-anchor-active={isActive ? 'true' : undefined}
                   onClick={isAnchored && onAnchorClick ? () => onAnchorClick(lineNumber) : undefined}
-                  className={classes + (isAnchored && onAnchorClick ? ' cursor-pointer' : '')}
+                  className={'flex' + (isAnchored && onAnchorClick ? ' cursor-pointer' : '')}
+                  style={lineStyle}
                 >
                   {showLineNumbers && (
                     <span className="w-8 shrink-0 select-none pr-3 text-right text-vibe-faint">
@@ -231,7 +264,7 @@ export default function CodeBlock({
 
   return (
     <PrismLight
-      style={dark ? oneDark : githubLight}
+      style={style}
       language={normalized}
       PreTag="div"
       wrapLines={numbered}
@@ -278,8 +311,8 @@ export default function CodeBlock({
                   cursor: clickable ? 'pointer' : undefined,
                   ...(isMarked
                     ? {
-                        borderLeft: '2px solid var(--color-vibe-warning, #b7791f)',
-                        backgroundColor: 'rgba(183, 121, 31, 0.12)',
+                        borderLeft: `2px solid ${toneColors.border}`,
+                        backgroundColor: toneColors.bg,
                         paddingLeft: '0.5rem',
                       }
                     : isAnchored
