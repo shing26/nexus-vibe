@@ -762,20 +762,20 @@
     }
   },
   "editor": {
-    "studioTitle": "Vibe Prompt Studio",
-    "studioSubtitle": "Compose & publish your AI prompt / code snippet",
+    "studioTitle": "Publish post",
+    "studioSubtitle": "",
     "insertScaffold": "Insert prompt scaffold",
     "insertScaffoldTitle": "Insert AI prompt template",
     "templateWizard": "Template Wizard",
-    "templateWizardHint": "Select a mission to prefill the studio",
+    "templateWizardHint": "1 Pick a template → 2 Write content → 3 Pre-check & publish",
     "templates": {
       "debug": {
-        "label": "Debug",
+        "label": "Code help",
         "desc": "Post error context",
         "scaffold": "## Symptom\n<!-- Describe what happened and what you expected -->\n\n## Error context\n```text\nPaste the error output\n```\n\n## What you tried\n- \n\n## Extra details\n- Language/framework:\n- Runtime:"
       },
       "prompt": {
-        "label": "Prompt",
+        "label": "Prompt share",
         "desc": "System Prompt template"
       },
       "showcase": {
@@ -784,7 +784,7 @@
         "scaffold": "## What it is\n<!-- One sentence describing the build -->\n\n## Technical highlights\n- \n\n## Demo / link\n- [Project link]()\n\n## Notes\n<!-- How to run it, screenshots, or extra background -->"
       },
       "agents": {
-        "label": "Agent",
+        "label": "Agent recap",
         "desc": "Agent case study",
         "scaffold": "## Agent goal\n<!-- What is this agent supposed to accomplish -->\n\n## Architecture and tools\n- \n\n## Results\n- \n\n## Pitfalls and lessons\n- "
       }
@@ -812,7 +812,10 @@
       "exampleInputPlaceholder": "What a reader would paste into this prompt...",
       "exampleOutput": "Example output (optional)",
       "exampleOutputPlaceholder": "What this prompt produced for that input...",
-      "workedExampleHeading": "worked_example — stored with this prompt"
+      "workedExampleHeading": "worked_example — stored with this prompt",
+      "modelLed": "Model",
+      "context": "Context",
+      "advanced": "Advanced"
     },
     "adminNotice": "# Announcements channel — admin only",
     "editorTabs": {
@@ -865,7 +868,7 @@
     },
     "promptScaffold": "## System Prompt\nYou are an expert coding assistant. Follow these guidelines:\n- Write clean, well-documented code\n- Prioritize readability over brevity\n- Include error handling\n\n## User Request\n",
     "precheck": {
-      "title": "Review pre-check",
+      "title": "Publish pre-check",
       "caption": "Local rule-based estimate, not the model's verdict; the real score comes from the asynchronous review after publishing.",
       "estimatedLabel": "Est. score",
       "band": {
@@ -891,14 +894,59 @@
       "checkFundsLabel": "Funds gate",
       "checkFundsOk": "No funds wording detected",
       "checkFundsWarn": "Funds wording detected",
-      "fundsTitle": "Funds gate warning",
+      "fundsTitle": "Funds gate warning: {{words}} detected without a human-gate timeout policy",
       "fundsBody": "This content mentions money transfers, investment promises, payment requests or credential asks. Community rules require human review for such content; after publishing, safety review may hold it for the audit queue. Remove the funds wording, or be prepared to wait for human review.",
       "matchedWords": "Matched: {{words}}",
       "safetyTitle": "Safety gate warning",
       "safetyBody": "Critical server keywords matched ({{words}}): the server will hold this post for manual audit. Replace or remove them before publishing.",
       "injectionTitle": "Possible prompt injection",
-      "injectionBody": "Directive phrasing detected (e.g. asking a model to ignore earlier instructions). Safety review may hold the post; remove those lines."
-    }
+      "injectionBody": "Directive phrasing detected (e.g. asking a model to ignore earlier instructions). Safety review may hold the post; remove those lines.",
+      "hint": "1 evidence item missing: no real run log yet",
+      "degradeHint": "Queued for review when the model is unavailable; never silently passed",
+      "queueNote": "After publishing, the post enters the AI review queue and reaches the feed only after passing",
+      "hintCount": "{{count}} evidence item(s) missing",
+      "allClear": "Evidence and gate checks passed",
+      "runButton": "Run pre-check",
+      "ranAt": "Pre-check ran at {{time}}",
+      "fundsTitleLegacy": "Funds gate warning"
+    },
+    "templateOrder": [
+      "agents",
+      "debug",
+      "prompt",
+      "showcase"
+    ],
+    "channelLabel": "Channel",
+    "tagsLabel": "Tags",
+    "addTag": "+ Add tag",
+    "draftAutosave": "Local draft auto-saved {{time}} · {{chars}} chars",
+    "changeNoteLabel": "Change note",
+    "willPublishVersion": "Will publish as v{{version}}",
+    "goPrecheck": "Run pre-check",
+    "removeTagAria": "Remove tag {{name}}",
+    "tagsAria": "Add tag",
+    "publishRailAria": "Publish rail",
+    "rail": {
+      "my": "Mine",
+      "drafts": "Drafts",
+      "creations": "Creations",
+      "flow": "Post flow",
+      "messages": "Messages",
+      "notRecorded": "—",
+      "account": "Account",
+      "settings": "Settings (profile / avatar / password)",
+      "profile": "Profile",
+      "maintenance": "Maintenance",
+      "adminVisible": "Admins only",
+      "auditQueue": "Human review queue",
+      "dashboard": "Overview",
+      "agentLogs": "Review log",
+      "localDraftTitle": "Local draft",
+      "localDraftBody": "Drafts stay in this browser and sync to your draft box after sign-in; sign in before switching devices."
+    },
+    "guestBanner": "Not signed in: you can start writing; publishing will ask you to sign in, and your local draft is kept.",
+    "guestLogin": "Sign in",
+    "guestRegister": "Register"
   },
   "auth": {
     "login": {
@@ -1529,38 +1577,50 @@
     "listAria": "Creation list"
   },
   "discover": {
-    "eyebrow": "DISCOVER",
+    "eyebrow": "Community discovery",
     "title": "Discover the community",
     "subtitle": "Topics, help requests, leaderboard, this week's active members, and public demos that need no sign-in.",
     "loading": "Loading…",
     "retry": "Retry",
     "topics": {
       "title": "Topics",
-      "desc": "Browse what is being discussed by tag",
+      "desc": "",
       "empty": "No topic tags yet",
       "failed": "Failed to load topics",
-      "postCount": "{{count}} posts"
+      "postCount": "{{count}} posts",
+      "postCountNeutral": "{{count}} posts",
+      "weeklyGain": "· this week +{{count}}"
     },
     "help": {
       "title": "Help requests",
-      "desc": "Posts with no replies yet, waiting for the community",
+      "desc": "",
       "empty": "No unanswered help requests right now",
       "failed": "Failed to load help requests",
-      "open": "Open"
+      "open": "Open",
+      "status": {
+        "pending": "Pending review",
+        "reviewing": "In re-review",
+        "resolved": "Resolved"
+      },
+      "replies": "{{count}} answers",
+      "adopted": "Accepted"
     },
     "leaderboard": {
       "title": "Leaderboard",
       "desc": "Public posts ranked by likes",
       "empty": "No ranking data yet",
       "failed": "Failed to load the leaderboard",
-      "likes": "{{count}} likes"
+      "likes": "{{count}} likes",
+      "comments": "{{count}} comments",
+      "emptyLegacy": "No ranking data yet"
     },
     "active": {
       "title": "Active this week",
       "desc": "Authors who posted in the last 7 days, by post count (posts only)",
       "empty": "No authors posted in the last 7 days",
       "failed": "Failed to load active authors",
-      "posts": "{{count}} posts"
+      "posts": "{{count}} posts",
+      "postsNeutral": "{{count}} posts"
     },
     "demo": {
       "title": "Public demos",
@@ -1568,8 +1628,38 @@
       "showcaseEmpty": "No showcase post is configured on this deployment; the theatre is always open.",
       "theatreTitle": "Chaos Theatre",
       "theatreDesc": "Five playable exhibits: case index, before-after code diff, apply fix and replay.",
-      "openTheatre": "Open the theatre"
+      "openTheatre": "Open the theatre",
+      "pill": "Read-only demo",
+      "entry": "Enter demo →",
+      "entryHint": "Theatre entry is on the home page",
+      "showcaseEmptyLegacy": "No showcase post is configured on this deployment; the theatre is always open."
     },
-    "loadFailed": "Failed to load"
+    "loadFailed": "Failed to load",
+    "nav": {
+      "leaderboard": "Leaderboard",
+      "topics": "Topics",
+      "help": "Help & Q&A",
+      "week": "This week",
+      "allChannels": "All channels",
+      "allTags": "All tags →",
+      "ask": "+ Ask",
+      "askLink": "/post/new"
+    },
+    "rules": {
+      "title": "Community rules",
+      "rule1": "Posts with runnable code blocks get reviewed",
+      "rule2": "Paste the real error and logs, not screenshots",
+      "rule3": "Funds and deletion actions must declare a human gate",
+      "rule4": "Review scores are guidance, not a model accuracy claim",
+      "full": "Read the full rules →"
+    },
+    "aiChipLabel": "AI review",
+    "aiChipNotReviewed": "Not reviewed",
+    "railAria": "Community rail",
+    "favorite": {
+      "add": "Save",
+      "saved": "Saved"
+    },
+    "titleLegacy": "Discover the community"
   }
 }
