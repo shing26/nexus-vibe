@@ -12,7 +12,7 @@
   <img src="https://img.shields.io/badge/Java-18-orange?logo=openjdk&logoColor=white&style=flat-square" alt="Java 18">
   <img src="https://img.shields.io/badge/Spring%20Boot-3.3.5-6DB33F?logo=springboot&logoColor=white&style=flat-square" alt="Spring Boot 3.3.5">
   <img src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white&style=flat-square" alt="React 19">
-  <img src="https://img.shields.io/badge/tests-658%20Java%20%2B%20346%20frontend-brightgreen?style=flat-square" alt="658 Java tests + 346 frontend tests">
+  <img src="https://img.shields.io/badge/tests-658%20Java%20%2B%20356%20frontend-brightgreen?style=flat-square" alt="658 Java tests + 356 frontend tests">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="License: MIT"></a>
   <img src="https://img.shields.io/github/stars/shing26/nexus-vibe?style=flat-square&label=stars" alt="GitHub stars">
   <img src="https://img.shields.io/github/last-commit/shing26/nexus-vibe?style=flat-square" alt="Last commit">
@@ -119,9 +119,9 @@ note below names the backend each one ran against.
 <td width="50%" valign="top">
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/readme/theatre-light.png">
-  <img src="docs/assets/readme/theatre-dark.png" alt="Chaos Theatre: five failure exhibits and the fix-challenge trace, showing score 3/10, severity high and Needs attention before the fix" width="100%">
+  <img src="docs/assets/readme/theatre-dark.png" alt="Chaos Theatre: five failure exhibits on a case rail, before/after code comparison, 30 to 90 apply-fix payoff and replay steps" width="100%">
 </picture><br>
-<sub><b>The Chaos Theatre.</b> Five failure cases on a sticky case rail, with a stage that shows the faulty and fixed code; three honesty counters and per-step REAL / scripted / policy badges.</sub>
+<sub><b>The Chaos Theatre.</b> Five failure cases on a left case rail, a light Chinese stage with side-by-side before/after code, a 30 → 90 apply-fix payoff, clickable replay steps and an agent-observation entry card.</sub>
 </td>
 </tr>
 <tr>
@@ -569,18 +569,18 @@ the restore rehearsal is [docs/runbook/restore.md](docs/runbook/restore.md).
 
 ## 🧪 Testing gates
 
-Measured 2026-12-21 on this machine: backend **658 tests / 107
+Measured 2026-12-23 on this machine: backend **658 tests / 107
 classes**, 0 failures, 0 errors, 0 skipped - counted from one `mvn -B test` summary line,
 never `target/surefire-reports/`, which accumulates runs and lies. Among the backend
 cases: the author of a fail-closed-held post reads their own pending-review detail while
 another user and an anonymous request still get 404 (2026-11-21), and the prompt-drift
-corpus renders the direct path's fixtures (2026-11-28). Frontend **346 tests /
-64 files**: the NX-GRAFT-2 surface increments (the returning-visitor hero collapse and
+corpus renders the direct path's fixtures (2026-11-28). Frontend **356 tests /
+65 files**: the NX-GRAFT-2 surface increments (the returning-visitor hero collapse and
 expand, the local-only favorites store and card, the community rules card, the permanent
 review card states for eligible/ineligible posts, evidence anchors on code lines and
 their jump/active highlight, the review loop and refresh action, same-channel related
 posts, the publish pre-check estimate with funds/safety warnings, the discover page
-sections, the publish/discover visual alignment (publish composer shell, guest notice, warning pre-check banner with evidence/funds lines and local run action, draft rail card; discover gravity-decay hot copy, always-present severity chip, neutral unreviewed score chip, conditional weekly topic gain, local favorites and rules card), and the theatre agent-observation entry card), the home layout (degraded queue
+sections, the publish/discover visual alignment (publish composer shell, guest notice, warning pre-check banner with evidence/funds lines and local run action, draft rail card; discover gravity-decay hot copy, always-present severity chip, neutral unreviewed score chip, conditional weekly topic gain, local favorites and rules card), and the theatre visual alignment (light Chinese copy, five FAULT/DEFENSE/VERDICT exhibit cards with no truncated text, side-by-side before/after code with line highlights, 30 → 90 text payoff without a ring gauge, top-right agent-observation entry card, replay controls and stats below the body)), the home layout (degraded queue
 banner with its feed-derived count, the first-visit start-here guide and the collapsed
 returning-visitor strip, the home post rows with avatar, /100 score and an always-present
 severity chip whose unrecorded case is the neutral undecided capsule, the device-local
@@ -589,14 +589,14 @@ rules, the nine-entry community rail with Discover kept in the home entry zone, 
 light theme default), plus the severity chip on topic rows (a reviewed row shows the reviewer's severity
 verdict in the verdict's own tone, an unknown value renders nothing, rows whose review
 has not completed show no chip), the my-creations library (kind derivation from real post fields, count chips matching cards, tab filtering, device-local drafts), the observability-forum surface (the sidebar system pulse from the real capability API — degraded, all-normal and broken-API states; the AI credential chip on topic rows; the home ranking note; the profile's narrative stats sentence), the Chaos Theatre page (the scripted-output disclosure, the five scenario
-buttons, per-step REAL/INJECTED/POLICY honesty badges, the score-dial/stamp payoff, the
-apply-the-fix toggle, the counterfactual panel, the fail-closed chip, and the
+buttons, per-step REAL/INJECTED/POLICY honesty badges, the 30 → 90 text payoff, the
+apply-the-fix control, the counterfactual panel, the fail-closed chip, and the
 error/retry panel), the profile score curve (one mark per returned record, oldest on the left, no
 SVG at all when the index is empty, a screen-reader table carrying date/score/title, the
 same 0-100 clamp as the voucher card), the Chaos Theatre's narrative pass (the reviewed
 snippet rendered with its defect line marked, the fix's guard line marked, no per-step stopwatch,
 scenario cards read as fault/defense/verdict, and the counterfactual open beside the actual trace),
-the C4 spine (a sticky case rail, the verdict ring and the apply action in one row, three real
+the C4 spine (a sticky case rail, the verdict payoff and the apply action in one row, three real
 counters), the sidebar review feed (five ticker rows with their own time and verdict, plus empty
 and failed states),
 the axios response interceptor (a 401 replayed once against the refreshed token,
@@ -639,7 +639,7 @@ no test pairing `isOk()` with a non-200 code; a fifth scan requires every fronte
 mvn test                      # 658: unit + H2 integration + the source-scanning contract checks + the JaCoCo floor
 cd frontend && npm run build  # tsc strict, zero @ts-ignore
 cd frontend && npm run lint   # oxlint
-cd frontend && npm run test   # 346
+cd frontend && npm run test   # 356
 cd docker/observability/alert-bridge && python -m unittest -v test_alert_bridge   # 28
 python -m unittest discover -s scripts -p "test_ai_eval.py"                        # 38
 ```

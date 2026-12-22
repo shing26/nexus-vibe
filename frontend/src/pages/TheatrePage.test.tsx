@@ -147,7 +147,8 @@ function stepBadges() {
 }
 
 describe('TheatrePage', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
+    await i18next.changeLanguage('en');
     get.mockReset();
   });
 
@@ -197,14 +198,17 @@ describe('TheatrePage', () => {
     expect(within(verdictRow).getByTestId('apply-fix')).toBeInTheDocument();
   });
 
-  it('renders a score dial with a severity stamp payoff', async () => {
+  it('presents the fix payoff as 30 → 90 text without a ring gauge', async () => {
     get.mockResolvedValue({ data: { code: 200, data: fiveScenarios() } });
 
     renderPage();
 
-    const dial = await screen.findByTestId('score-dial');
-    expect(dial).toHaveAttribute('data-score', '30');
-    expect(screen.getByTestId('verdict-stamp')).toHaveAttribute('data-stamp', 'attention');
+    const payoff = await screen.findByTestId('verdict-payoff');
+    expect(screen.queryByTestId('score-dial')).not.toBeInTheDocument();
+    expect(payoff).toHaveTextContent('30');
+    expect(payoff).toHaveTextContent('90');
+    expect(payoff).toHaveTextContent('/100');
+    expect(screen.getByTestId('verdict-stamp')).toHaveAttribute('data-stamp', 'approved');
   });
 
   it('applies the fix and stamps the after-verdict as approved', async () => {
@@ -323,29 +327,65 @@ describe('TheatrePage', () => {
 
     renderPage();
 
-    await screen.findByTestId('theatre-thesis');
+    await screen.findByTestId('case-rail');
     expect(screen.getAllByTestId('card-fault')).toHaveLength(5);
     expect(screen.getAllByTestId('card-defense')).toHaveLength(5);
     expect(screen.getAllByTestId('card-verdict')).toHaveLength(5);
   });
 
-  it('states the thesis before the disclosure', async () => {
+  it('removes the top thesis and keeps the disclosure in the header', async () => {
     get.mockResolvedValue({ data: { code: 200, data: fiveScenarios() } });
 
     const { container } = renderPage();
-    const thesis = await screen.findByTestId('theatre-thesis');
-    const disclosure = screen.getByTestId('theatre-disclosure');
+    const disclosure = await screen.findByTestId('theatre-disclosure');
 
-    expect(thesis).toHaveTextContent(/pipeline/);
-    expect(
-      thesis.compareDocumentPosition(disclosure) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    expect(screen.queryByTestId('theatre-thesis')).not.toBeInTheDocument();
+    expect(disclosure).toHaveTextContent(/production code paths/);
     expect(container.querySelector('[data-testid="trace-pair"]')).not.toBeInTheDocument();
+  });
+
+  it('replays step by step and lets the reader jump to a step', async () => {
+    const user = userEvent.setup();
+    get.mockResolvedValue({ data: { code: 200, data: fiveScenarios() } });
+
+    renderPage();
+
+    await screen.findByTestId('case-rail');
+    const stepButtons = screen.getAllByRole('button', { name: /Replay to step/ });
+    expect(stepButtons.length).toBeGreaterThanOrEqual(4);
+
+    await user.click(stepButtons[1]);
+    expect(screen.getByTestId('replay-progress')).toHaveAttribute('data-progress', '2');
+
+    await user.click(screen.getByTestId('step-next'));
+    expect(screen.getByTestId('replay-progress')).toHaveAttribute('data-progress', '3');
+  });
+
+  it('shows the replay steps heading and outcome labels', async () => {
+    get.mockResolvedValue({ data: { code: 200, data: fiveScenarios() } });
+
+    renderPage();
+
+    await screen.findByTestId('case-rail');
+    expect(screen.getByText(i18next.t('theatre:stepsTitle'))).toBeInTheDocument();
+    expect(screen.getAllByText(i18next.t('theatre:outcome.ok')).length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('keeps the agent observation entry card out of the exhibit body', async () => {
+    get.mockResolvedValue({ data: { code: 200, data: fiveScenarios() } });
+
+    renderPage();
+
+    const card = await screen.findByTestId('agent-observation-card');
+    expect(card).toHaveAttribute('href', '/channel/agents');
+    expect(screen.getByTestId('case-rail')).not.toContainElement(card);
+    expect(screen.getByTestId('theatre-stats')).not.toContainElement(card);
   });
 });
 
 describe('TheatreEntry', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
+    await i18next.changeLanguage('en');
     get.mockReset();
   });
 

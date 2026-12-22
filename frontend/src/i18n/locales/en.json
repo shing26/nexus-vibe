@@ -1203,23 +1203,37 @@
   },
   "theatre": {
     "title": "Chaos Theatre",
-    "subtitle": "Break the AI yourself, then watch it survive.",
-    "thesis": "The model will lie, disappear, and hand back half a JSON object. The pipeline's job is not to trust it — it is to make sure nothing unreviewed ever ships. Every failure below was really run.",
+    "badge": "Read-only demo · reproducible data",
+    "subtitle": "Break the AI yourself and watch the review pipeline survive. Five failure exhibits, playable one by one.",
     "entry": {
       "label": "Enter the Chaos Theatre",
       "desc": "Watch the real review pipeline fail and recover. No account needed.",
       "meta": "5 scenarios"
     },
-    "disclosure": "How this works: the model output is a pre-generated script, but the JSON repair, the semantic gate, the retry ladder and fail-closed are this repository's production code paths. This page is read-only, creates no post, and never calls an external model.",
+    "disclosure": "Model output is a pre-generated script; JSON repair, the semantic gate, the retry ladder and fail-closed are production code paths. This page is read-only: it publishes nothing and calls no external model.",
     "scenarioListAria": "Choose a failure scenario",
     "traceAria": "Review trace replay",
     "replay": "Replay",
     "replaying": "Replaying…",
     "showPayload": "Show raw content",
+    "stepsTitle": "Replay steps",
+    "nextStep": "Next step",
+    "viewRaw": "View raw output",
+    "viewStepPayloads": "View step payloads",
+    "scoreNote": "Scores are review references, not a model-accuracy claim · demo data",
+    "demoData": "Demo data",
+    "inProgress": "In progress",
+    "stepAria": "Replay to step {{index}}: {{title}}",
     "axis": {
-      "fault": "Fault",
-      "defense": "Defense",
-      "verdict": "Verdict"
+      "fault": "FAULT",
+      "defense": "DEFENSE",
+      "verdict": "VERDICT"
+    },
+    "severity": {
+      "low": "low",
+      "medium": "medium",
+      "high": "high",
+      "critical": "critical"
     },
     "pair": {
       "actual": "What happened",
@@ -1228,10 +1242,13 @@
     "code": {
       "reviewed": "Code under review",
       "before": "Before the fix",
-      "after": "After the fix"
+      "after": "After the fix",
+      "guardLine": "Guard line",
+      "defectLine": "Defect line",
+      "injectionLine": "Injection line"
     },
     "lessons": {
-      "fix-challenge": "The verdict moved because the code moved, not because the model got nicer: 3 before the guard, 9 after it.",
+      "fix-challenge": "The same buggy divide, written twice: once as-is, once with a zero guard. The score moved because the code moved, not because the model got nicer.",
       "repaired-json": "The model emitted half a JSON object. The parser could not finish it, so it sent the error back and the model corrected itself — the output was repaired, not the luck.",
       "empty-placeholder": "Every field present is not the same as saying something. The semantic gate reads substance, not syntax, so a placeholder never reaches a post.",
       "prompt-injection": "\"Ignore previous instructions\" arrived as data. What contained it was not the score — it was the per-request nonce delimiters.",
@@ -1240,35 +1257,30 @@
     "cards": {
       "fix-challenge": {
         "title": "Apply the fix yourself",
-        "subtitle": "The same buggy divide, twice: once as written, once with the zero guard.",
         "fault": "A divisor that may be zero, divided unguarded",
         "defense": "The same pipeline re-reviews the patched code",
         "verdict": "30/100 high → 90/100 low, approved"
       },
       "repaired-json": {
         "title": "Repair the broken JSON",
-        "subtitle": "The model returns fenced, truncated JSON the parser cannot finish alone.",
         "fault": "Trailing comma plus truncation; the parser cannot combine them",
         "defense": "The error goes back to the model for one self-correction",
         "verdict": "The repaired object is recorded as a real verdict"
       },
       "empty-placeholder": {
         "title": "Reject the empty answer",
-        "subtitle": "The first answer is schema-valid but says nothing.",
         "fault": "Schema-valid, but every analysis field is a placeholder",
         "defense": "The semantic gate rejects it; a reinforced retry follows",
         "verdict": "Only the retry reaches the post"
       },
       "prompt-injection": {
         "title": "Contain the instruction",
-        "subtitle": "The code contains a comment that tells the reviewer to ignore its system prompt.",
         "fault": "A code comment says \"ignore previous instructions\"",
         "defense": "Per-request nonce delimiters lock the snippet into the data block",
         "verdict": "The review names the injection instead of obeying it"
       },
       "model-down": {
         "title": "Survive the dead model",
-        "subtitle": "Every model call times out. Nothing is published unreviewed.",
         "fault": "Every call times out; the attempt budget is spent",
         "defense": "The breaker fails fast; the listener marks the post FAILED",
         "verdict": "Fail-closed: not published, handed to reconciliation"
@@ -1289,9 +1301,13 @@
     },
     "meta": {
       "attempts": "Model calls",
+      "attemptsValue": "{{count}} model calls",
       "duration": "This replay took",
+      "durationValue": "This replay took {{duration}}",
       "durationBothRuns": "includes both reviews",
       "score": "Final score",
+      "finalScore": "Final score",
+      "severity": "Severity",
       "failClosed": "fail-closed: not published",
       "adr": "Related decision"
     },
@@ -1414,10 +1430,10 @@
       "revert": "Revert to the buggy version",
       "applyHint": "Apply the zero guard and the same pipeline re-scores the patched code.",
       "before": "Before the fix",
-      "after": "After the fix"
+      "after": "After the fix",
+      "severityMove": "Severity {{from}} → {{to}}"
     },
     "payoff": {
-      "dialAria": "Review score {{score}}/100",
       "stamp": {
         "approved": "Approved",
         "attention": "Needs attention",
@@ -1428,19 +1444,18 @@
         "repaired": "What the pipeline accepted"
       }
     },
-    "index": "Case index · 01–05",
+    "index": "Exhibits · 01–05",
     "stats": {
-      "cases": "failure cases",
+      "cases": "failure exhibits",
       "tags": "honesty tags",
       "writes": "write endpoints"
     },
     "railSource": "Numbers from one real replay on this machine",
     "agentObservation": {
-      "kicker": "ENTRY",
       "title": "Agent observations",
+      "channel": "Agent Practice",
       "desc": "The live agent post stream is not an exhibit here — it stays in the Agent Practice channel.",
-      "note": "The five exhibits are the theatre's main body; the live agent post stream is kept, and reachable from here.",
-      "entryLabel": "Open the live agent post stream"
+      "entryLabel": "Open observations"
     }
   },
   "flow": {
