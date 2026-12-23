@@ -42,6 +42,10 @@ campus:
     enabled: ${REDIS_ENABLED:true}
   cache:
     ttl: ${CACHE_TTL:1h}
+    post-detail:
+      ttl: ${CACHE_POST_DETAIL_TTL:5m}
+      negative-ttl: ${CACHE_POST_DETAIL_NEGATIVE_TTL:30s}
+      maximum-size: ${CACHE_POST_DETAIL_MAXIMUM_SIZE:10000}
   # Required only when demo seeding is enabled: DataPreloader fails fast if DEMO_PASSWORD is blank.
   demo:
     password: ${DEMO_PASSWORD:}

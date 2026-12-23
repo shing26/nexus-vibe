@@ -111,6 +111,10 @@ campus:
     trust-inbound-header: ${TRUST_INBOUND_TRACE_ID:false}
   cache:
     ttl: 1h
+    post-detail:
+      ttl: ${CACHE_POST_DETAIL_TTL:5m}
+      negative-ttl: ${CACHE_POST_DETAIL_NEGATIVE_TTL:30s}
+      maximum-size: ${CACHE_POST_DETAIL_MAXIMUM_SIZE:10000}
   metrics:
     funnel:
       # Product-loop gauges. Daily by default: the numbers are percentages whose unit
