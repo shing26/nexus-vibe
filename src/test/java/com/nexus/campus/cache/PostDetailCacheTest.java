@@ -102,6 +102,44 @@ class PostDetailCacheTest {
     }
 
     @Test
+    void malformedRedisPayloadFallsBackToDatabaseAndRepairsBothLevels() throws Exception {
+        List<String> malformedPayloads = List.of(
+                "null",
+                "{}",
+                "",
+                "{bad",
+                mapper.writeValueAsString(post(999L, "wrong-id")));
+
+        for (String malformed : malformedPayloads) {
+            Map<String, String> store = new ConcurrentHashMap<>();
+            store.put(PostDetailCache.REDIS_KEY_PREFIX + "7", malformed);
+            StringRedisTemplate redis = redisWithStore(store);
+            AtomicInteger dbLoads = new AtomicInteger();
+            PostDetailCache cache = cache(redis, POSITIVE_TTL, NEGATIVE_TTL, Ticker.systemTicker());
+
+            PostPageVo loaded = cache.get(7L, id -> {
+                dbLoads.incrementAndGet();
+                return post(id, "repaired");
+            });
+
+            assertEquals("repaired", loaded.getTitle(), "payload: " + malformed);
+            assertEquals(7L, loaded.getId(), "payload: " + malformed);
+            assertEquals(1, dbLoads.get(), "malformed L2 must fall back to DB: " + malformed);
+            assertEquals(mapper.writeValueAsString(post(7L, "repaired")),
+                    store.get(PostDetailCache.REDIS_KEY_PREFIX + "7"),
+                    "DB fallback must repair the L2 value");
+
+            PostPageVo localHit = cache.get(7L, id -> {
+                dbLoads.incrementAndGet();
+                return post(id, "unexpected");
+            });
+            assertEquals("repaired", localHit.getTitle());
+            assertEquals(1, dbLoads.get(),
+                    "repaired value must occupy L1 without an extra DB load: " + malformed);
+        }
+    }
+
+    @Test
     void concurrentHotRebuildCoalescesToSingleDatabaseLoad() throws Exception {
         StringRedisTemplate redis = redisWithStore(new ConcurrentHashMap<>());
         AtomicInteger dbLoads = new AtomicInteger();

@@ -138,6 +138,7 @@ public class VibePostServiceImpl implements VibePostService {
             user.setCorePower(user.getCorePower() + 10);
             users.update(user);
         });
+        postDetailCache.evictAfterCommit(postId);
         return fork;
     }
 

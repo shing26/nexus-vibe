@@ -30,7 +30,9 @@ stable signal rather than a specific QPS multiplier.
 - The in-memory Redis adapter does not measure serialization network cost, Redis latency, or Pub/Sub delivery time. Production L2 misses pay those costs; L1 hits do not.
 - H2 and the seeded active-post dataset are a repeatable local oracle, not a representation of production table size or network topology.
 - The benchmark does not claim behavior under Redis outage or multi-node failure; those are covered by unit tests and ADR-0027's TTL bound.
-- `mvn -B test` passes 669 tests (0 failures) with JaCoCo enabled; `PostDetailCacheTest` passes 9 tests.
+- `mvn -B test` passes 671 tests (0 failures) with JaCoCo enabled; `PostDetailCacheTest` passes 10 tests and
+  `CacheMutationInvalidationTest` passes 3 tests. The additions cover JSON `null`, empty/malformed L2 payload
+  fallback and L1/L2 repair, plus forkPrompt after-commit invalidation.
 - `python -m unittest test_alert_bridge` in `docker/observability/alert-bridge` had one environment
   timeout in `AddressFallbackTest.test_a_blackholed_first_address_is_skipped_for_the_live_one` on
   the full 28-test run; the same test passes in isolation (1 test, OK). It is an unmodified

@@ -190,7 +190,11 @@ public class PostDetailCache {
             if (REDIS_MISS.equals(value)) {
                 return CachedPost.missing();
             }
-            return CachedPost.hit(objectMapper.readValue(value, PostPageVo.class));
+            PostPageVo payload = objectMapper.readValue(value, PostPageVo.class);
+            if (!isValidPayload(postId, payload)) {
+                throw new IllegalArgumentException("incomplete post detail payload");
+            }
+            return CachedPost.hit(payload);
         } catch (Exception e) {
             log.warn("[NEXUS-CACHE] Redis read failed for post {}: {}", postId, e.getMessage());
             try {
@@ -200,6 +204,12 @@ public class PostDetailCache {
             }
             return null;
         }
+    }
+
+    private boolean isValidPayload(Long postId, PostPageVo payload) {
+        return payload != null
+                && postId.equals(payload.getId())
+                && payload.getStatus() != null;
     }
 
     private void writeRedis(Long postId, CachedPost cached) {

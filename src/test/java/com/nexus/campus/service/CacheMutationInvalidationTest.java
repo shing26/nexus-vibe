@@ -18,6 +18,7 @@ import com.nexus.campus.service.impl.PromptVersionRecorder;
 import com.nexus.campus.service.impl.VibePostServiceImpl;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -89,5 +90,46 @@ class CacheMutationInvalidationTest {
 
         assertTrue(service.deletePost(55L, 9L));
         verify(cache).evictAfterCommit(55L);
+    }
+
+    @Test
+    void forkPromptInvalidatesSourcePostDetailAfterCommit() {
+        PostDetailCache cache = mock(PostDetailCache.class);
+        VibePostRepository posts = mock(VibePostRepository.class);
+        VibeTagRepository tags = mock(VibeTagRepository.class);
+        SysUserRepository users = mock(SysUserRepository.class);
+        PromptVersionRecorder versionRecorder = mock(PromptVersionRecorder.class);
+
+        VibePost source = new VibePost();
+        source.setId(77L);
+        source.setUserId(10L);
+        source.setCategoryId(2);
+        source.setTitle("Prompt template");
+        source.setContent("Body");
+        source.setPostType("prompt");
+        source.setStatus(1);
+        when(posts.findById(77L)).thenReturn(Optional.of(source));
+        when(tags.findByPostId(77L)).thenReturn(List.of());
+        when(users.findById(9L)).thenReturn(Optional.empty());
+
+        VibePostServiceImpl service = new VibePostServiceImpl(
+                mock(PostCreationService.class),
+                mock(PostEditService.class),
+                versionRecorder,
+                posts,
+                tags,
+                users,
+                mock(PromptVersionRepository.class),
+                mock(VibeCommentRepository.class),
+                mock(AiReviewLogRepository.class),
+                mock(PostSearchService.class),
+                mock(PostRankingService.class),
+                mock(SysMessageService.class),
+                mock(ProductMetrics.class),
+                cache);
+
+        service.forkPrompt(77L, 9L);
+
+        verify(cache).evictAfterCommit(77L);
     }
 }
