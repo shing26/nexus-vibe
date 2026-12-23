@@ -23,13 +23,17 @@ import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.data.redis.listener.ChannelTopic;
+import org.springframework.data.redis.connection.MessageListener;
+import org.springframework.data.redis.connection.Message;
 import org.springframework.data.redis.listener.RedisMessageListenerContainer;
 import org.springframework.data.redis.listener.adapter.MessageListenerAdapter;
 import org.springframework.data.redis.serializer.Jackson2JsonRedisSerializer;
 import org.springframework.data.redis.serializer.RedisSerializationContext;
 import org.springframework.data.redis.serializer.StringRedisSerializer;
 import org.springframework.core.io.ClassPathResource;
+import com.nexus.campus.cache.PostDetailCache;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
 
@@ -127,13 +131,26 @@ public class RedisConfig implements CachingConfigurer {
     }
 
     @Bean
+    MessageListener postDetailCacheInvalidationListener(PostDetailCache cache) {
+        return new MessageListener() {
+            @Override
+            public void onMessage(Message message, byte[] pattern) {
+                cache.onInvalidation(new String(message.getBody(), StandardCharsets.UTF_8));
+            }
+        };
+    }
+
+    @Bean
     RedisMessageListenerContainer redisMessageListenerContainer(
             RedisConnectionFactory connectionFactory,
-            MessageListenerAdapter sensitiveWordListenerAdapter) {
+            MessageListenerAdapter sensitiveWordListenerAdapter,
+            MessageListener postDetailCacheInvalidationListener) {
         RedisMessageListenerContainer container = new RedisMessageListenerContainer();
         container.setConnectionFactory(connectionFactory);
         container.addMessageListener(sensitiveWordListenerAdapter,
                 ChannelTopic.of("channel:sensitive:words:update"));
+        container.addMessageListener(postDetailCacheInvalidationListener,
+                ChannelTopic.of(PostDetailCache.INVALIDATION_CHANNEL));
         return container;
     }
 

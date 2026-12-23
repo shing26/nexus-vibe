@@ -6,6 +6,7 @@ import com.nexus.campus.dto.PostPageVo;
 import com.nexus.campus.dto.PostUpdateRequest;
 import com.nexus.campus.dto.PostVersionVo;
 import com.nexus.campus.agent.AiReviewLog;
+import com.nexus.campus.cache.PostDetailCache;
 import com.nexus.campus.entity.PromptVersion;
 import com.nexus.campus.entity.SysMessage;
 import com.nexus.campus.entity.SysUser;
@@ -56,6 +57,7 @@ public class VibePostServiceImpl implements VibePostService {
     private final PostRankingService ranking;
     private final SysMessageService messages;
     private final ProductMetrics productMetrics;
+    private final PostDetailCache postDetailCache;
 
     public VibePostServiceImpl(PostCreationService postCreationService,
                                PostEditService postEditService,
@@ -69,7 +71,8 @@ public class VibePostServiceImpl implements VibePostService {
                                PostSearchService search,
                                PostRankingService ranking,
                                SysMessageService messages,
-                               ProductMetrics productMetrics) {
+                               ProductMetrics productMetrics,
+                               PostDetailCache postDetailCache) {
         this.postCreationService = postCreationService;
         this.postEditService = postEditService;
         this.versionRecorder = versionRecorder;
@@ -83,6 +86,7 @@ public class VibePostServiceImpl implements VibePostService {
         this.ranking = ranking;
         this.messages = messages;
         this.productMetrics = productMetrics;
+        this.postDetailCache = postDetailCache;
     }
 
     @Override
@@ -182,6 +186,7 @@ public class VibePostServiceImpl implements VibePostService {
                 ? changeNote.trim() : "Restored from v" + version;
         versionRecorder.record(post, userId, note);
         posts.findWithDetails(postId).ifPresent(search::indexPost);
+        postDetailCache.evictAfterCommit(postId);
         return true;
     }
 
@@ -205,6 +210,7 @@ public class VibePostServiceImpl implements VibePostService {
         reviewLogs.deleteByPost(postId);
         posts.delete(postId);
         search.deletePost(postId);
+        postDetailCache.evictAfterCommit(postId);
         return true;
     }
 
@@ -281,12 +287,13 @@ public class VibePostServiceImpl implements VibePostService {
 
     @Override
     public PostPageVo getPostDetail(Long id, Long viewerId) {
-        VibePost post = posts.findWithDetails(id).orElse(null);
+        PostPageVo post = postDetailCache.get(id, postId ->
+                posts.findWithDetails(postId).map(this::convertToPageVo).orElse(null));
         if (post == null || post.getStatus() == null) {
             return null;
         }
         if (post.getStatus() == 1) {
-            return convertToPageVo(post);
+            return post;
         }
         // The author may read their own held post. A post the safety gate is still
         // reviewing exists — answering 404 told the author their submit vanished.
@@ -296,7 +303,7 @@ public class VibePostServiceImpl implements VibePostService {
                 && viewerId != null
                 && viewerId.equals(post.getUserId());
         if (authorReadingOwnPending) {
-            return convertToPageVo(post);
+            return post;
         }
         return null;
     }
@@ -317,6 +324,7 @@ public class VibePostServiceImpl implements VibePostService {
         if (posts.pin(postId) <= 0) {
             throw BusinessException.conflict("Post could not be pinned.");
         }
+        postDetailCache.evictAfterCommit(postId);
         log.info("Post {} pinned", postId);
     }
 
@@ -329,6 +337,7 @@ public class VibePostServiceImpl implements VibePostService {
         if (posts.unpin(postId) <= 0) {
             throw BusinessException.conflict("Post could not be unpinned.");
         }
+        postDetailCache.evictAfterCommit(postId);
         log.info("Post {} unpinned", postId);
     }
 
@@ -401,6 +410,7 @@ public class VibePostServiceImpl implements VibePostService {
             posts.findWithDetails(postId).ifPresent(search::indexPost);
             notifyAuthor(post, "你的帖子《" + post.getTitle() + "》已通过人工审核并发布。");
             productMetrics.recordPostAudited("approve");
+            postDetailCache.evictAfterCommit(postId);
         }
         return updated;
     }
@@ -420,6 +430,7 @@ public class VibePostServiceImpl implements VibePostService {
         if (updated) {
             notifyAuthor(post, "你的帖子《" + post.getTitle() + "》未通过人工审核，已被下架。如有疑问请联系管理员。");
             productMetrics.recordPostAudited("reject");
+            postDetailCache.evictAfterCommit(postId);
         }
         return updated;
     }

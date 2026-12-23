@@ -1,6 +1,7 @@
 package com.nexus.campus.service.impl;
 
 import com.nexus.campus.dto.PostUpdateRequest;
+import com.nexus.campus.cache.PostDetailCache;
 import com.nexus.campus.entity.Channel;
 import com.nexus.campus.entity.SysUser;
 import com.nexus.campus.entity.VibePost;
@@ -13,6 +14,7 @@ import com.nexus.campus.repository.VibeTagRepository;
 import com.nexus.campus.security.AdminGuard;
 import com.nexus.campus.service.PostSearchService;
 import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,6 +28,26 @@ public class PostEditService {
     private final PostSearchService search;
     private final PromptVersionRecorder versions;
     private final PostPublishGate publishGate;
+    private final PostDetailCache postDetailCache;
+
+    @Autowired
+    public PostEditService(VibePostRepository posts,
+                           SysUserRepository users,
+                           ChannelRepository channels,
+                           VibeTagRepository tags,
+                           PostSearchService search,
+                           PromptVersionRecorder versions,
+                           PostPublishGate publishGate,
+                           PostDetailCache postDetailCache) {
+        this.posts = posts;
+        this.users = users;
+        this.channels = channels;
+        this.tags = tags;
+        this.search = search;
+        this.versions = versions;
+        this.publishGate = publishGate;
+        this.postDetailCache = postDetailCache;
+    }
 
     public PostEditService(VibePostRepository posts,
                            SysUserRepository users,
@@ -34,13 +56,7 @@ public class PostEditService {
                            PostSearchService search,
                            PromptVersionRecorder versions,
                            PostPublishGate publishGate) {
-        this.posts = posts;
-        this.users = users;
-        this.channels = channels;
-        this.tags = tags;
-        this.search = search;
-        this.versions = versions;
-        this.publishGate = publishGate;
+        this(posts, users, channels, tags, search, versions, publishGate, null);
     }
 
     @Transactional
@@ -110,6 +126,9 @@ public class PostEditService {
         posts.findWithDetails(postId).ifPresent(search::indexPost);
 
         publishGate.dispatchForEditedPost(post, userId, titleChanged, contentChanged);
+        if (postDetailCache != null) {
+            postDetailCache.evictAfterCommit(postId);
+        }
         return post;
     }
 }
