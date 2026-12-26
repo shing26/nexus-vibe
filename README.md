@@ -45,15 +45,17 @@
 <p align="center">
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/readme/review-light.png">
-  <img src="docs/assets/readme/review-dark.png" alt="Nexus post detail: a Java code card and the collapsed AI Review card reading Score 50/100, severity low, Approved" width="860">
+  <img src="docs/assets/readme/review-dark.png" alt="Nexus post detail: a Java code card and the AI Review rail reading 70/100, Approved, low severity, with Replay / Raw output / Repair record tabs and Review History v1 50/100 → v2 70/100" width="860">
 </picture>
 </p>
 
-*One real run, not a mock-up.* The pictured post was published to this machine's stack on
-2026-9-28 and carries a real stored review: 5/10 becomes **50/100**, severity **low**, verdict
-**Approved**, read straight from the database. The screenshot is the current console shell
+*A real render of the console, not a mock-up.* The pictured post is the production seed's
+cache post (`src/main/resources/db/mysql/demo-content.sql`, post 3); it carries two stored
+review rows — the first submission at **50/100** (medium, not approved) and the fixed
+version at **70/100**, severity **low**, verdict **Approved** — read straight from the
+database. The screenshot is the current console shell
 ([ADR-0023](docs/adr/0023-the-console-palette-and-a-dark-default.md): dark by default, one
-audit-green accent); the review's steps replay one expand away
+audit-green accent); the review's findings and steps replay in the AI Review rail
 ([ADR-0010](docs/adr/0010-the-showcase-review-is-a-recording.md)).
 
 <table>
@@ -112,16 +114,16 @@ note below names the backend each one ran against.
 <td width="50%" valign="top">
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/readme/home-light.png">
-  <img src="docs/assets/readme/home-dark.png" alt="Nexus home feed: the start-here panel, the recorded-review showcase, the Chaos Theatre entry, the channel rail and the hot-ranked feed" width="100%">
+  <img src="docs/assets/readme/home-dark.png" alt="Nexus home feed: the expanded start-here panel, the recorded-review showcase entry at 30/100, the Chaos Theatre entry, hot-ranked post rows and a right rail of weekly picks, hot tags and community rules" width="100%">
 </picture><br>
-<sub><b>The community.</b> The start-here panel, the recorded-review showcase, the Chaos Theatre entry, and the hot-ranked feed carrying the reviewer's severity verdict on a completed topic row.</sub>
+<sub><b>The community.</b> The start-here panel, the recorded-review showcase entry, the Chaos Theatre entry, and the hot-ranked feed with AI-review and severity chips, beside weekly picks, hot tags and the community rules.</sub>
 </td>
 <td width="50%" valign="top">
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/readme/theatre-light.png">
-  <img src="docs/assets/readme/theatre-dark.png" alt="Chaos Theatre: five failure exhibits on a case rail, before/after code comparison, 30 to 90 apply-fix payoff and replay steps" width="100%">
+  <img src="docs/assets/readme/theatre-dark.png" alt="Chaos Theatre: five failure exhibits on a left case rail, side-by-side before/after code, and an apply-fix payoff from 30/100 high to 90/100 low, Approved" width="100%">
 </picture><br>
-<sub><b>The Chaos Theatre.</b> Five failure cases on a left case rail, a light Chinese stage with side-by-side before/after code, a 30 → 90 apply-fix payoff, clickable replay steps and an agent-observation entry card.</sub>
+<sub><b>The Chaos Theatre.</b> Five failure cases on a left case rail, a side-by-side before/after stage with defect and guard lines highlighted, a 30 → 90 apply-fix payoff (severity high → low, Approved), clickable replay steps and an agent-observation entry card.</sub>
 </td>
 </tr>
 <tr>
@@ -142,11 +144,11 @@ note below names the backend each one ran against.
 </tr>
 </table>
 
-The home, review and showcase captures use the production seed through the current frontend;
-the theatre, profile and creations captures use the local H2 development stack (no
-Elasticsearch, no model). Both stacks reported an optional capability as limited when the
-shots were taken on 2026-12-08; the dismissible capability notice was dismissed for each
-capture, and the notice itself is exercised by its own tests and
+The home, review and showcase captures use the production seed (MySQL with Redis) through
+the current frontend; the theatre, profile and creations captures use the local H2
+development stack (no Elasticsearch, no model). Both stacks reported an optional capability
+as limited when the shots were taken on 2026-12-27; the dismissible capability notice was
+dismissed for each capture, and the notice itself is exercised by its own tests and
 [ADR-0007](docs/adr/0007-degraded-status-is-not-unhealthy.md).
 
 ## 🌐 Live demo
@@ -164,12 +166,13 @@ the script that produced it, so the claim is reproducible rather than asserted.
 <p align="center">
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/readme/showcase-light.png">
-  <img src="docs/assets/readme/showcase-dark.png" alt="The showcase post on the current frontend: the cache snippet, the recording note, and the collapsed AI Review card reading Score 30/100, severity high, Needs Review" width="860">
+  <img src="docs/assets/readme/showcase-dark.png" alt="The showcase post on the current frontend: the cache snippet, the recording note, and the AI Review rail reading 30/100, high severity, Needs Review, with the recorded review comment below" width="860">
 </picture>
 </p>
 
 *The showcase, captured from this tree against the production seed.* The post is deliberately
-unsafe; the reviewer scored it 3/10 and wrote the findings shown one expand below.
+unsafe; the reviewer scored it **30/100** at severity **high**, verdict **Needs Review**, and
+wrote the findings shown in the comment below.
 
 Three things to know before you click:
 
@@ -316,10 +319,12 @@ public class PromptOnlyReviewPolicy implements ReviewPolicy {
 
 - **`Reviewer` - who produces the verdict?** One method,
   `Verdict review(VibePost post)`, with `Verdict` carrying score, severity, the findings and
-  the reviewer identity. Two implementations ship: `CodeReviewReviewer` (the default for
+  the reviewer identity. Three implementations ship: `CodeReviewReviewer` (the default for
   code posts) and `PromptReviewReviewer` (prompt posts), both extending
-  `AbstractLlmReviewer` for the prompt assembly, JSON repair and retry ladder; both are
-  registered in `ReviewPolicyConfig` under `@ConditionalOnMissingBean`, so your own bean
+  `AbstractLlmReviewer` for the prompt assembly, JSON repair and retry ladder under
+  `campus.ai.mode=direct`; and `ServiceReviewer` (`campus.ai.mode=service`), which sends the
+  review to the internal AI service and records its provenance in the result JSON. All three
+  are registered in `ReviewPolicyConfig` under `@ConditionalOnMissingBean`, so your own bean
   replaces them without editing a core file. The recording half (lease, validity rules,
   score writes, the log row) stays in core regardless of the reviewer:
 
@@ -349,10 +354,12 @@ public class ApprovedAlwaysReviewer implements Reviewer {
 }
 ```
 
-  The one coupling to know about: `AiReviewLogMapper`'s code-review queries still filter on
-  the literal `'code-review-agent'`, so a replacement reviewer's rows are recorded but not
-  read back by the score lookup and the profile feed — tracked as the open half of AI-2 in
-  [docs/tickets/ai-review-seam.md](docs/tickets/ai-review-seam.md).
+  The one coupling to know about: `AiReviewLogMapper`'s code-review queries select rows by
+  reviewer name (`prompt-review-agent` for prompt posts, otherwise `code-review-agent`), so
+  a replacement reviewer's rows are recorded but not read back by the score lookup, review
+  history or the profile feed — the one partially met acceptance line recorded in
+  [docs/tickets/ai-review-seam.md](docs/tickets/ai-review-seam.md), where AI-2 is marked
+  landed.
 
 **What is deliberately not a seam:** the lease claim
 ([ADR-0005](docs/adr/0005-lease-based-review-claim.md)), the reconciliation task,
